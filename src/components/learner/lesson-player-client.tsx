@@ -37,7 +37,6 @@ import { toast } from "sonner";
 import { courseTeacher } from "@/lib/tutor/course-teacher";
 import { LESSON_VIDEO_STATE_EVENT, type LessonVideoStateDetail } from "@/lib/tutor/lesson-seek";
 import { sanitizeLessonSelection } from "@/lib/tutor/runtime/ask";
-import { Toaster } from "@/components/ui/sonner";
 import { BlockRenderer, type Module, type ContentBlock, type Quiz } from "@/components/course-blocks";
 import {
   parseTutorSessionBlock,
@@ -565,7 +564,6 @@ export function LessonPlayerClient({
 
   return (
     <div className="app-surface fixed inset-0 z-50 flex h-[100dvh] w-screen overflow-hidden bg-[#f8fafc]">
-      <Toaster position="top-center" />
 
       {/* ── Desktop sidebar ─────────────────────────────────────────── */}
       <aside

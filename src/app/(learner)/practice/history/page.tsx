@@ -1,6 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Toaster } from "@/components/ui/sonner";
 import { SpeakingHistoryView } from "@/components/tutor/practice/SpeakingHistoryView";
 import { loadLearnerSessionHistory } from "@/lib/tutor/server/learner-overview";
 
@@ -14,14 +13,11 @@ export default async function PracticeHistoryPage() {
   const sessions = await loadLearnerSessionHistory(userId, { kind: "platform" }).catch(() => []);
 
   return (
-    <>
-      <Toaster />
-      <SpeakingHistoryView
-        initialSessions={sessions}
-        backHref="/practice"
-        backLabel="Back to Teacher"
-        sessionBasePath="/practice"
-      />
-    </>
+    <SpeakingHistoryView
+      initialSessions={sessions}
+      backHref="/practice"
+      backLabel="Back to Teacher"
+      sessionBasePath="/practice"
+    />
   );
 }

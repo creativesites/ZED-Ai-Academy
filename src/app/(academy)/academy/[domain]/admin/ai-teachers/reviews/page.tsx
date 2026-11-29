@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { Toaster } from "@/components/ui/sonner";
 import { requireTenantAdminPage } from "@/lib/tenants/admin-guard";
 import { canInTenant } from "@/lib/authz/context-server";
 import { listVivaReviewQueue } from "@/lib/tutor/server/viva";
@@ -66,9 +65,7 @@ export default async function TenantVivaReviewsPage({
   const base = `/academy/${company.slug}/admin/ai-teachers`;
 
   return (
-    <>
-      <Toaster />
-      <div className="container mx-auto max-w-4xl px-4 py-8 pb-24">
+    <div className="container mx-auto max-w-4xl px-4 py-8 pb-24">
         <Link href={base} className="text-sm text-slate-500 hover:text-ink">
           ‹ AI teachers
         </Link>
@@ -119,6 +116,5 @@ export default async function TenantVivaReviewsPage({
           )}
         </div>
       </div>
-    </>
   );
 }

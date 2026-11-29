@@ -112,9 +112,7 @@ export async function LessonStudioView({
     l ? { id: l.id, title: l.title, href: getLessonEditorPath(courseId, l.id, tenantSlug) } : null;
 
   return (
-    <>
-      <Toaster position="top-center" />
-      <div className="app-surface mx-auto w-full max-w-7xl">
+    <div className="app-surface mx-auto w-full max-w-7xl">
         <LessonEditorClient
           backHref={getCourseEditorPath(courseId, tenantSlug)}
           learnerHref={courseRow?.slug ? `/courses/${courseRow.slug}/learn?lesson=${lessonId}` : null}
@@ -146,6 +144,5 @@ export async function LessonStudioView({
           initialMoments={momentsRes.moments}
         />
       </div>
-    </>
   );
 }

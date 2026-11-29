@@ -10,7 +10,7 @@ BEGIN;
 -- -----------------------------------------------------------------------------
 ALTER TABLE public.live_session_services
   ADD COLUMN IF NOT EXISTS company_id text REFERENCES public.companies(id) ON DELETE CASCADE,
-  ADD COLUMN IF NOT EXISTS cohort_id text REFERENCES public.classroom_groups(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS cohort_id uuid REFERENCES public.classroom_groups(id) ON DELETE SET NULL;
 
 ALTER TABLE public.instructor_availability_rules
   ADD COLUMN IF NOT EXISTS company_id text REFERENCES public.companies(id) ON DELETE CASCADE;
@@ -20,7 +20,7 @@ ALTER TABLE public.instructor_availability_exceptions
 
 ALTER TABLE public.live_session_bookings
   ADD COLUMN IF NOT EXISTS company_id text REFERENCES public.companies(id) ON DELETE CASCADE,
-  ADD COLUMN IF NOT EXISTS cohort_id text REFERENCES public.classroom_groups(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS cohort_id uuid REFERENCES public.classroom_groups(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS reminder_24h_sent_at timestamptz,
   ADD COLUMN IF NOT EXISTS reminder_15m_sent_at timestamptz;
 

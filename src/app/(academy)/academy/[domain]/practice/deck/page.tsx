@@ -1,6 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
-import { Toaster } from "@/components/ui/sonner";
 import { TenantNavbar } from "@/components/tenant/TenantNavbar";
 import { VocabDeckReview } from "@/components/tutor/practice/VocabDeckReview";
 import { createClient } from "@/lib/supabase/server";
@@ -44,7 +43,6 @@ export default async function TenantPracticeDeckPage({
 
   return (
     <>
-      <Toaster />
       <TenantNavbar tenant={company} staffRole={staffRole} />
       <VocabDeckReview
         initialCards={cards}
