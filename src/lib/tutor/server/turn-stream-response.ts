@@ -6,8 +6,15 @@ import type { InteractionInput } from "../runtime/interactions.ts";
 import type { TurnPipelineResult } from "./turn-pipeline.ts";
 import { collectNoteEvidence } from "../mastery/evidence.ts";
 import { persistSessionMastery } from "../mastery/server.ts";
+import { shouldCheckpointAskMemory } from "../runtime/ask.ts";
 import { formatSse, sseComment, TURN_STREAM_EVENTS } from "../runtime/sse.ts";
-import type { SessionContext } from "./session-context.ts";
+import { summariseAskSessionInBackground } from "./ask-server.ts";
+import { warmTutorLineTts } from "./gemini-calls.ts";
+import {
+  personaPronunciationGlossary,
+  personaVoiceName,
+  type SessionContext,
+} from "./session-context.ts";
 import { runSessionTurnStream, TurnConflictError } from "./turn-runner.ts";
 
 // SSE body of POST /api/tutor/sessions/:id/turn?stream=1 (P1-05). The route has already authorised the learner,
@@ -73,6 +80,10 @@ export function turnStreamResponse(input: {
       }
     };
 
+    const warmTasks: Promise<unknown>[] = [];
+    const voiceName = personaVoiceName(input.ctx.persona);
+    const glossary = personaPronunciationGlossary(input.ctx.persona);
+
     send(sseComment("turn"));
     try {
       const result = await runSessionTurnStream({
@@ -85,7 +96,22 @@ export function turnStreamResponse(input: {
         deferTts: true,
         interaction: input.interaction ?? null,
         // The runner already stripped keys (createAnswerablePreparer); toClientEvent here is belt and braces.
-        onEvent: (event) => send(formatSse(TURN_STREAM_EVENTS.event, toClientEvent(event))),
+        onEvent: (event) => {
+          send(formatSse(TURN_STREAM_EVENTS.event, toClientEvent(event)));
+          // Warm TTS cache as soon as each `say` JSON object closes so synthesis overlaps with downstream generation.
+          if (event.type === "say" && !event.audioUrl && input.ctx.session.origin !== "ask") {
+            warmTasks.push(
+              warmTutorLineTts({
+                text: event.text,
+                voiceName,
+                glossary,
+                companyId: input.ctx.session.company_id,
+                userId: input.ctx.session.user_id,
+                sessionId: input.ctx.session.id,
+              }),
+            );
+          }
+        },
       });
       if (result.source !== "stream" && result.source !== "limit") {
         console.warn(`[tutor] streamed turn used ${result.source}${result.streamError ? `: ${result.streamError}` : ""}`);
@@ -93,7 +119,12 @@ export function turnStreamResponse(input: {
       // Same body as the non-stream response.
       send(formatSse(TURN_STREAM_EVENTS.done, turnResponseBody(input.idx, result, input.learnerText)));
       close();
-      if (input.ctx.session.origin === "ask") await recordAskEvidence(input.ctx, result.events);
+      if (input.ctx.session.origin === "ask") {
+        await recordAskEvidence(input.ctx, result.events);
+        if (shouldCheckpointAskMemory(input.idx)) {
+          await summariseAskSessionInBackground(input.ctx.session, input.ctx.courseId);
+        }
+      }
     } catch (err) {
       if (err instanceof TurnConflictError) {
         send(formatSse(TURN_STREAM_EVENTS.error, { error: "Another turn was saved at the same time. Try again.", status: 409 }));
@@ -103,6 +134,7 @@ export function turnStreamResponse(input: {
       }
     } finally {
       close();
+      if (warmTasks.length > 0) await Promise.allSettled(warmTasks);
       settleAfterWork();
     }
   }

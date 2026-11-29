@@ -337,7 +337,7 @@ export function TutorSession({
       playerRef.current?.stop();
       playerRef.current = null;
       recorder.cancel();
-      teacherAudio.stopPlayback();
+      teacherAudio.dispose();
       unsubscribeBlocked();
       if (holdTimerRef.current !== undefined) clearInterval(holdTimerRef.current);
       if (thinkingTimerRef.current !== undefined) clearTimeout(thinkingTimerRef.current);
@@ -495,23 +495,133 @@ export function TutorSession({
         setLastLearnerAudioUrl(nextUrl);
       }
 
-      const res = await api.turn(
-        sessionId,
+      const payload =
         input.kind === "text"
-          ? { kind: "text", text: input.text, ...(input.interaction ? { interaction: input.interaction } : {}) }
+          ? { kind: "text" as const, text: input.text, ...(input.interaction ? { interaction: input.interaction } : {}) }
           : input.kind === "image"
-            ? { kind: "image", file: input.file, text: input.text }
-            : { kind: "audio", blob: input.clip.blob, mimeType: input.clip.mimeType },
-      );
+            ? { kind: "image" as const, file: input.file, text: input.text }
+            : { kind: "audio" as const, blob: input.clip.blob, mimeType: input.clip.mimeType };
 
-      if (thinkingTimerRef.current !== undefined) {
-        clearTimeout(thinkingTimerRef.current);
-        thinkingTimerRef.current = undefined;
+      const clearThinkingState = () => {
+        if (thinkingTimerRef.current !== undefined) {
+          clearTimeout(thinkingTimerRef.current);
+          thinkingTimerRef.current = undefined;
+        }
+        setThinkingSlow(false);
+        avatarRef.current?.setThinking(false);
+        avatarRef.current?.lookAt(0, 0);
+        setThinking(false);
+      };
+
+      // Streamed turn path (SSE): start playing & prefetching the first `say` sentence immediately while downstream events arrive.
+      if (api.turnStream) {
+        const player = playerRef.current;
+        const streamController = player?.startStream() ?? null;
+        const seq = ++speakSeqRef.current;
+        let streamedCount = 0;
+        let firstTeacherEntryId: string | null = null;
+
+        const recordStreamedEvent = (ev: TutorEvent) => {
+          if (ev.type === "say") {
+            if (!ev.audioUrl) {
+              audioRef.current?.prefetch([ev.text]);
+            }
+            lastSayEventRef.current = ev;
+            setHasReplayLine(true);
+            const entryId = `teacher-${++entrySeqRef.current}`;
+            if (!firstTeacherEntryId) firstTeacherEntryId = entryId;
+            setTranscript((prev) => [
+              ...prev,
+              {
+                id: entryId,
+                role: "teacher",
+                text: ev.text,
+                roman: ev.romanization,
+                translation: ev.translation,
+                sayEvent: ev,
+              },
+            ]);
+          }
+          streamController?.push(ev);
+        };
+
+        const res = await api.turnStream(sessionId, payload, {
+          onEvent: (ev) => {
+            if (streamedCount === 0) {
+              clearThinkingState();
+              setTeacherSpeaking(true);
+            }
+            streamedCount += 1;
+            recordStreamedEvent(ev);
+          },
+        });
+
+        clearThinkingState();
+        busyRef.current = false;
+
+        if (!res.ok) {
+          streamController?.cancel();
+          if (seq === speakSeqRef.current) setTeacherSpeaking(false);
+          const ended =
+            res.failure.kind === "http" && res.failure.status === 409 && /not active/i.test(res.failure.error ?? "");
+          if (ended) {
+            void finalize("completed");
+            return;
+          }
+          setError(tutorErrorMessage(res.failure, "turn"));
+          return;
+        }
+
+        turnsRef.current += 1;
+        setTurnCount(turnsRef.current);
+        if (res.data.learnerText) {
+          setLastSaid(res.data.learnerText);
+          if (input.kind === "audio") {
+            const learnerText = res.data.learnerText;
+            const anchorId = firstTeacherEntryId;
+            setTranscript((prev) => {
+              const learnerEntry: TranscriptEntry = {
+                id: `learner-${++entrySeqRef.current}`,
+                role: "learner",
+                text: learnerText,
+              };
+              if (!anchorId) return [...prev, learnerEntry];
+              const idx = prev.findIndex((item) => item.id === anchorId);
+              if (idx < 0) return [...prev, learnerEntry];
+              return [...prev.slice(0, idx), learnerEntry, ...prev.slice(idx)];
+            });
+            if (expectedTarget) {
+              setResponseMatch(compareResponseToTarget(learnerText, expectedTarget));
+            }
+          }
+        }
+        if (res.data.ended) pendingEndRef.current = true;
+
+        if (streamedCount === 0) {
+          streamController?.cancel();
+          if (seq === speakSeqRef.current) setTeacherSpeaking(false);
+          await speakEvents(res.data.events);
+        } else {
+          // If server reparsing recovered extra tail events beyond what streamed, enqueue the remainder.
+          if (res.data.events.length > streamedCount) {
+            for (const extra of res.data.events.slice(streamedCount)) {
+              recordStreamedEvent(extra);
+            }
+          }
+          try {
+            await streamController?.finish();
+          } finally {
+            if (seq === speakSeqRef.current) setTeacherSpeaking(false);
+          }
+        }
+
+        if (pendingEndRef.current) void finalize("completed");
+        return;
       }
-      setThinkingSlow(false);
-      avatarRef.current?.setThinking(false);
-      avatarRef.current?.lookAt(0, 0);
-      setThinking(false);
+
+      const res = await api.turn(sessionId, payload);
+
+      clearThinkingState();
       busyRef.current = false;
 
       if (!res.ok) {
@@ -680,6 +790,7 @@ export function TutorSession({
       sessionIdRef.current = started.sessionId;
       personaLangRef.current = started.persona.languages?.[0] ?? "en";
       audioRef.current?.setLanguage(started.persona.languages?.[0]);
+      audioRef.current?.setSessionId(client ? null : started.sessionId);
       audioRef.current?.setTtsVoice(client ? null : started.persona.voiceName ?? null);
       setTeacherVoice(client ? null : started.persona.voiceName ?? null);
       audioRef.current?.setPronunciationGlossary(started.persona.pronunciationGlossary ?? []);

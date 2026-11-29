@@ -5,13 +5,18 @@ import {
   askEvidenceSummary,
   askResumeDecision,
   askSpokenText,
+  buildAskHistoryPreview,
   buildAskScenario,
   clientTurnsFromRows,
   deriveAskBoard,
   expandLegacyDirectives,
+  formatSelectionPrompt,
+  formatVideoMomentPrompt,
   isAskRuntimeEnabled,
   LEGACY_DIRECTIVE_MAP,
   safeBlockTitle,
+  sanitizeLessonSelection,
+  shouldCheckpointAskMemory,
   type AskThreadMessage,
 } from "./ask.ts";
 import { MAX_TURNS } from "../server/turn-pipeline.ts";
@@ -19,9 +24,13 @@ import type { TutorEvent } from "../events.ts";
 
 const BLOCK = "0b6f1c1e-1111-4a2b-9c3d-123456789abc";
 
-test("flag: only explicit on values enable the runtime; default off", () => {
-  for (const on of ["1", "true", "TRUE", " on ", "yes"]) assert.equal(isAskRuntimeEnabled(on), true, on);
-  for (const off of [undefined, null, "", "0", "false", "off", "enabled?"]) assert.equal(isAskRuntimeEnabled(off), false, String(off));
+test("flag: enabled by default unless explicitly set to a falsy toggle", () => {
+  for (const on of [undefined, null, "", "   ", "1", "true", "TRUE", " on ", "yes"]) {
+    assert.equal(isAskRuntimeEnabled(on), true, String(on));
+  }
+  for (const off of ["0", "false", "FALSE", " off ", "no", "NO"]) {
+    assert.equal(isAskRuntimeEnabled(off), false, String(off));
+  }
 });
 
 test("ask scenario lists only safe, known block references", () => {
@@ -189,4 +198,42 @@ test("every legacy widget the old dock prompt offered has a documented mapping",
   ]) {
     assert.ok(LEGACY_DIRECTIVE_MAP[name], name);
   }
+});
+
+test("contextual lesson selection and video moment prompt formatters sanitize and clip", () => {
+  assert.equal(sanitizeLessonSelection("short"), "");
+  assert.equal(
+    sanitizeLessonSelection("  Gross   margin :::board::: measures\nprofitability  "),
+    "Gross margin board measures profitability",
+  );
+  assert.ok(sanitizeLessonSelection("x".repeat(500)).length <= 320);
+
+  const defaultPrompt = formatSelectionPrompt("Gross margin measures unit profit after direct costs.");
+  assert.match(defaultPrompt, /^From the lesson: "Gross margin measures unit profit after direct costs\."/);
+  assert.match(defaultPrompt, /explain this passage simply/i);
+
+  const customPrompt = formatSelectionPrompt("Gross margin measures unit profit.", "How does this apply to a bakery?");
+  assert.match(customPrompt, /How does this apply to a bakery\?$/);
+
+  const videoPrompt = formatVideoMomentPrompt({
+    title: 'Cash Flow "Basics"',
+    blockId: BLOCK,
+    seconds: 134,
+    paused: true,
+  });
+  assert.match(videoPrompt, /paused the lesson video "Cash Flow Basics" at 2:14/);
+  assert.match(videoPrompt, new RegExp(`blockId=${BLOCK}, seconds=134`));
+});
+
+test("ask memory checkpoints and history preview formatting", () => {
+  assert.equal(shouldCheckpointAskMemory(0), false);
+  assert.equal(shouldCheckpointAskMemory(4), false);
+  assert.equal(shouldCheckpointAskMemory(5), true); // 6th turn
+  assert.equal(shouldCheckpointAskMemory(11), true); // 12th turn
+
+  assert.equal(
+    buildAskHistoryPreview('From the lesson: "Some quote"\n\nWhy does unit cost drop?', "Pricing"),
+    "Why does unit cost drop?",
+  );
+  assert.equal(buildAskHistoryPreview(null, "Pricing 101"), "Questions on Pricing 101");
 });

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { extractDockBoardFromText, formatSeekTime } from "./lesson-seek.ts";
+import {
+  extractDockBoardFromText,
+  formatSeekTime,
+  parseYouTubePlayerMessage,
+} from "./lesson-seek.ts";
 
 describe("tutor/lesson-seek", () => {
   it("formats seek timestamps as M:SS", () => {
@@ -25,5 +29,24 @@ describe("tutor/lesson-seek", () => {
     assert.equal(extracted.lessonRefs.length, 1);
     assert.equal(extracted.lessonRefs[0].blockId, "block-vid-1");
     assert.equal(extracted.lessonRefs[0].seconds, 95);
+  });
+
+  it("parses YouTube iframe postMessage payloads for currentTime and pause state", () => {
+    assert.deepEqual(
+      parseYouTubePlayerMessage(
+        JSON.stringify({ event: "infoDelivery", info: { currentTime: 134.8, playerState: 2 } }),
+      ),
+      { seconds: 134, paused: true },
+    );
+    assert.deepEqual(
+      parseYouTubePlayerMessage({ event: "infoDelivery", info: { currentTime: 42.1, playerState: 1 } }),
+      { seconds: 42, paused: false },
+    );
+    assert.deepEqual(
+      parseYouTubePlayerMessage(JSON.stringify({ event: "onStateChange", info: 2 })),
+      { paused: true },
+    );
+    assert.equal(parseYouTubePlayerMessage("not-json"), null);
+    assert.equal(parseYouTubePlayerMessage({ event: "otherEvent" }), null);
   });
 });

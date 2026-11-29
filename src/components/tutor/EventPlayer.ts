@@ -1,5 +1,6 @@
 import type { AvatarDriver, AvatarEvent } from "@/components/tutor/avatar/types";
 import type { TutorEvent } from "@/lib/tutor/events";
+import { createAsyncEventStream, type EventStreamController } from "@/lib/tutor/event-stream-queue";
 import { cardWaitMs, scheduleVisemes, toneTimeoutMs } from "@/lib/tutor/event-timing";
 import { visemeTimelineFromText } from "@/lib/tutor/visemes";
 
@@ -74,6 +75,7 @@ export class EventPlayer {
   private readonly onEventStart?: (event: TutorEvent) => void;
   private readonly speak?: SpeakHook;
   private speechAbort: AbortController | null = null;
+  private activeStream: EventStreamController<TutorEvent> | null = null;
   private token = 0;
   private pending = new Set<Pending>();
   private prev: TutorEvent | undefined;
@@ -89,6 +91,8 @@ export class EventPlayer {
 
   /** Plays events in order. Resolves when the turn ends, is stopped, or hits end_session. */
   async play(events: readonly TutorEvent[]): Promise<void> {
+    this.activeStream?.cancel();
+    this.activeStream = null;
     const token = ++this.token;
     const alive = () => token === this.token;
     this.prev = undefined;
@@ -101,9 +105,37 @@ export class EventPlayer {
     }
   }
 
+  /**
+   * Opens a progressive playback stream for SSE turns so events play immediately as they arrive
+   * while preserving single-turn choreography (`prev`, `end_session`, and `stop()` barge-in).
+   */
+  startStream(): EventStreamController<TutorEvent> {
+    this.activeStream?.cancel();
+    const token = ++this.token;
+    const alive = () => token === this.token;
+    this.prev = undefined;
+
+    const controller = createAsyncEventStream<TutorEvent>(async (ev) => {
+      if (!alive()) return false;
+      this.onEventStart?.(ev);
+      const keepGoing = await this.step(ev, alive);
+      this.prev = ev;
+      return keepGoing && alive();
+    });
+    this.activeStream = controller;
+    void controller.finish().finally(() => {
+      if (this.activeStream === controller) {
+        this.activeStream = null;
+      }
+    });
+    return controller;
+  }
+
   /** Cancels the running turn. Pending waits resolve as cancelled and timers are cleared. */
   stop(): void {
     this.token++;
+    this.activeStream?.cancel();
+    this.activeStream = null;
     this.speechAbort?.abort();
     this.speechAbort = null;
     for (const entry of [...this.pending]) this.settle(entry, false);

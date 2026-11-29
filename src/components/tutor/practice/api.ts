@@ -7,6 +7,7 @@ import type { PronunciationEntry } from "@/lib/tutor/pronunciation";
 import type { TutorReportContent } from "@/lib/tutor/report-model";
 import type { Mode } from "@/lib/tutor/scenario";
 import { uploadMimeType } from "@/lib/tutor/recording";
+import { executeTurnStream } from "@/lib/tutor/turn-stream-client";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: TutorFailure };
 
@@ -217,6 +218,11 @@ export type TutorTurnRequest =
 export type TutorApiClient = {
   start(input: TutorStartRequest): Promise<Result<StartResponse>>;
   turn(sessionId: string, input: TutorTurnRequest): Promise<Result<TurnResponse>>;
+  turnStream?(
+    sessionId: string,
+    input: TutorTurnRequest,
+    opts: { onEvent: (event: TutorEvent) => void; signal?: AbortSignal },
+  ): Promise<Result<TurnResponse>>;
   complete(
     sessionId: string,
     totals: { learnerSpeakingMs: number; teacherSpeakingMs: number },
@@ -232,5 +238,6 @@ export const httpTutorClient: TutorApiClient = {
       : input.kind === "image"
         ? sendTutorImage(sessionId, input.file, input.text)
         : sendTutorAudio(sessionId, input.blob, input.mimeType),
+  turnStream: (sessionId, input, opts) => executeTurnStream(sessionId, input, opts),
   complete: completeTutorSession,
 };

@@ -4,11 +4,19 @@ import type { TutorEvent } from "./events.ts";
 export type DockLessonRef = Extract<TutorEvent, { type: "show_lesson_ref" }>;
 
 export const LESSON_SEEK_EVENT = "zai:lesson-seek";
+export const LESSON_VIDEO_STATE_EVENT = "zai:lesson-video-state";
 
 export type LessonSeekDetail = {
   blockId?: string;
   seconds?: number;
   label?: string;
+};
+
+export type LessonVideoStateDetail = {
+  blockId?: string;
+  title?: string;
+  seconds: number;
+  paused: boolean;
 };
 
 /**
@@ -34,6 +42,53 @@ export function dispatchLessonSeek(detail: LessonSeekDetail): void {
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
   window.dispatchEvent(new CustomEvent<LessonSeekDetail>(LESSON_SEEK_EVENT, { detail }));
+}
+
+export function dispatchLessonVideoState(detail: LessonVideoStateDetail): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<LessonVideoStateDetail>(LESSON_VIDEO_STATE_EVENT, { detail }));
+}
+
+/**
+ * Parses YouTube IFrame JS API `postMessage` payloads (`infoDelivery` / `onStateChange`).
+ * Player states: `1` = playing, `2` = paused.
+ */
+export function parseYouTubePlayerMessage(raw: unknown): { seconds?: number; paused?: boolean } | null {
+  let payload: unknown = raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith("{")) return null;
+    try {
+      payload = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (!payload || typeof payload !== "object") return null;
+  const msg = payload as { event?: unknown; info?: unknown };
+
+  if (msg.event === "onStateChange" && typeof msg.info === "number") {
+    if (msg.info === 2) return { paused: true };
+    if (msg.info === 1) return { paused: false };
+    return null;
+  }
+
+  if (msg.event === "infoDelivery" && msg.info && typeof msg.info === "object") {
+    const info = msg.info as { currentTime?: unknown; playerState?: unknown };
+    const seconds =
+      typeof info.currentTime === "number" && Number.isFinite(info.currentTime) && info.currentTime >= 0
+        ? Math.floor(info.currentTime)
+        : undefined;
+    const paused =
+      info.playerState === 2 ? true : info.playerState === 1 ? false : undefined;
+    if (seconds === undefined && paused === undefined) return null;
+    return {
+      ...(seconds !== undefined ? { seconds } : {}),
+      ...(paused !== undefined ? { paused } : {}),
+    };
+  }
+
+  return null;
 }
 
 export type DockBoardExtraction = {

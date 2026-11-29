@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TutorEvent } from "@/lib/tutor/events";
-import { expandLegacyDirectives, type AskClientTurn } from "@/lib/tutor/runtime/ask";
+import {
+  expandLegacyDirectives,
+  type AskClientTurn,
+  type AskHistoryItem,
+} from "@/lib/tutor/runtime/ask";
 import { streamTutorText } from "@/components/tutor/practice/stream-api";
 import type { InteractionAnswer } from "@/components/tutor/practice/api";
 
@@ -60,8 +64,16 @@ async function ensureAskSession(lessonId: string, restart: boolean): Promise<Ens
   }
 }
 
-export function useAskRuntime(input: { lessonId: string; enabled: boolean } & AskRuntimeHooks) {
-  const { lessonId, enabled } = input;
+export type PastAskThreadView = {
+  sessionId: string;
+  lessonId: string | null;
+  lessonTitle: string | null;
+  startedAt: string;
+  messages: AskMessage[];
+};
+
+export function useAskRuntime(input: { courseId?: string; lessonId: string; enabled: boolean } & AskRuntimeHooks) {
+  const { courseId, lessonId, enabled } = input;
   // The outcome of the find-or-create call for a lesson. Status is derived, so a lesson change shows "checking"
   // until that lesson's conversation has loaded.
   const [loaded, setLoaded] = useState<{ lessonId: string; ok: boolean } | null>(null);
@@ -73,7 +85,15 @@ export function useAskRuntime(input: { lessonId: string; enabled: boolean } & As
         ? "ready"
         : "legacy";
   const [messages, setMessages] = useState<AskMessage[]>([]);
+  const [sessionState, setSessionState] = useState<{ lessonId: string; sessionId: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<AskHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [viewingPastState, setViewingPastState] = useState<{ forLessonId: string; view: PastAskThreadView } | null>(
+    null,
+  );
+  const sessionId = enabled && sessionState?.lessonId === lessonId ? sessionState.sessionId : null;
+  const viewingPast = enabled && viewingPastState?.forLessonId === lessonId ? viewingPastState.view : null;
   const sessionIdRef = useRef<string | null>(null);
   const endedRef = useRef(false);
   const busyRef = useRef(false);
@@ -96,6 +116,7 @@ export function useAskRuntime(input: { lessonId: string; enabled: boolean } & As
       if (cancelled) return;
       if (res) {
         sessionIdRef.current = res.sessionId;
+        setSessionState({ lessonId, sessionId: res.sessionId });
         setMessages(messagesFromTurns(res.turns));
       }
       setLoaded({ lessonId, ok: res !== null });
@@ -113,6 +134,7 @@ export function useAskRuntime(input: { lessonId: string; enabled: boolean } & As
     async (text: string, interaction?: InteractionAnswer) => {
       const trimmed = text.trim();
       if (!trimmed || busyRef.current) return;
+      setViewingPastState(null);
       busyRef.current = true;
       setBusy(true);
       try {
@@ -121,6 +143,7 @@ export function useAskRuntime(input: { lessonId: string; enabled: boolean } & As
           const fresh = await ensureAskSession(lessonId, false);
           if (fresh) {
             sessionIdRef.current = fresh.sessionId;
+            setSessionState({ lessonId, sessionId: fresh.sessionId });
             endedRef.current = false;
           }
         }
@@ -184,10 +207,86 @@ export function useAskRuntime(input: { lessonId: string; enabled: boolean } & As
     const res = await ensureAskSession(lessonId, true);
     if (!res) return false;
     sessionIdRef.current = res.sessionId;
+    setSessionState({ lessonId, sessionId: res.sessionId });
+    setViewingPastState(null);
     endedRef.current = false;
     setMessages(messagesFromTurns(res.turns));
     return true;
   }, [lessonId]);
 
-  return { status, messages, busy, send, restart };
+  const loadHistory = useCallback(async (): Promise<void> => {
+    if (!enabled || !courseId) return;
+    setHistoryLoading(true);
+    try {
+      const qs = new URLSearchParams({ courseId, lessonId });
+      const res = await fetch(`/api/tutor/ask?${qs.toString()}`, { credentials: "same-origin" });
+      if (!res.ok) return;
+      const body = (await res.json()) as { sessions?: unknown };
+      if (Array.isArray(body.sessions)) {
+        setHistory(body.sessions as AskHistoryItem[]);
+      }
+    } catch {
+      // Best-effort history load
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [courseId, enabled, lessonId]);
+
+  const openHistoryThread = useCallback(
+    async (targetSessionId: string): Promise<boolean> => {
+      if (targetSessionId === sessionIdRef.current) {
+        setViewingPastState(null);
+        return true;
+      }
+      setHistoryLoading(true);
+      try {
+        const qs = new URLSearchParams({ sessionId: targetSessionId });
+        const res = await fetch(`/api/tutor/ask?${qs.toString()}`, { credentials: "same-origin" });
+        if (!res.ok) return false;
+        const body = (await res.json()) as {
+          sessionId?: unknown;
+          lessonId?: unknown;
+          lessonTitle?: unknown;
+          startedAt?: unknown;
+          turns?: unknown;
+        };
+        if (typeof body.sessionId !== "string" || !Array.isArray(body.turns)) return false;
+        setViewingPastState({
+          forLessonId: lessonId,
+          view: {
+            sessionId: body.sessionId,
+            lessonId: typeof body.lessonId === "string" ? body.lessonId : null,
+            lessonTitle: typeof body.lessonTitle === "string" ? body.lessonTitle : null,
+            startedAt: typeof body.startedAt === "string" ? body.startedAt : new Date().toISOString(),
+            messages: messagesFromTurns(body.turns as AskClientTurn[]),
+          },
+        });
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setHistoryLoading(false);
+      }
+    },
+    [lessonId],
+  );
+
+  const exitPastThread = useCallback(() => {
+    setViewingPastState(null);
+  }, []);
+
+  return {
+    status,
+    sessionId,
+    messages,
+    busy,
+    history,
+    historyLoading,
+    viewingPast,
+    send,
+    restart,
+    loadHistory,
+    openHistoryThread,
+    exitPastThread,
+  };
 }
