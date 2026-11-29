@@ -1,20 +1,74 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { findOrCreateAskSession } from "@/lib/tutor/server/ask-server";
+import {
+  findOrCreateAskSession,
+  listCourseAskHistory,
+  loadOwnedAskThread,
+} from "@/lib/tutor/server/ask-server";
 import { readJson } from "@/lib/tutor/server/session-store";
 import { isAskRuntimeEnabled } from "@/lib/tutor/runtime/ask";
 
-// POST /api/tutor/ask: the lesson Ask dock on the Teacher Runtime (P1-06). Finds or creates the learner's `ask`
-// session for a lesson and returns its conversation from the server (no browser-stored conversation).
-// Body: { lessonId, restart? }. Turns then go to POST /api/tutor/sessions/:id/turn?stream=1.
-// Behind NEXT_PUBLIC_TEACHER_ASK_RUNTIME (default off); 404 when off and 503 when the schema cannot store `ask`
-// sessions, so the dock keeps using /api/ai/tutor exactly as before.
+// POST /api/tutor/ask: finds or creates the learner's active `ask` session for a lesson.
+// GET  /api/tutor/ask: lists recent `ask` conversations for the course (`?courseId=...&lessonId=...`)
+//                     or loads one past conversation (`?sessionId=...`).
 
-const bodySchema = z.object({
+const postBodySchema = z.object({
   lessonId: z.string().uuid(),
   restart: z.boolean().optional(),
 });
+
+const listQuerySchema = z.object({
+  courseId: z.string().uuid(),
+  lessonId: z.string().uuid(),
+});
+
+const sessionQuerySchema = z.object({
+  sessionId: z.string().uuid(),
+});
+
+export async function GET(req: NextRequest) {
+  if (!isAskRuntimeEnabled(process.env.NEXT_PUBLIC_TEACHER_ASK_RUNTIME)) {
+    return NextResponse.json({ error: "Not found", reason: "ask_runtime_disabled" }, { status: 404 });
+  }
+
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const sessionIdParam = req.nextUrl.searchParams.get("sessionId");
+  if (sessionIdParam !== null) {
+    const parsed = sessionQuerySchema.safeParse({ sessionId: sessionIdParam });
+    if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    const result = await loadOwnedAskThread({ userId, sessionId: parsed.data.sessionId });
+    if (!result.ok) {
+      return NextResponse.json({ error: "Unavailable", reason: result.reason }, { status: result.status });
+    }
+    return NextResponse.json({
+      sessionId: result.sessionId,
+      lessonId: result.lessonId,
+      lessonTitle: result.lessonTitle,
+      status: result.status,
+      startedAt: result.startedAt,
+      turns: result.turns,
+    });
+  }
+
+  const parsed = listQuerySchema.safeParse({
+    courseId: req.nextUrl.searchParams.get("courseId") ?? "",
+    lessonId: req.nextUrl.searchParams.get("lessonId") ?? "",
+  });
+  if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+
+  const result = await listCourseAskHistory({
+    userId,
+    courseId: parsed.data.courseId,
+    currentLessonId: parsed.data.lessonId,
+  });
+  if (!result.ok) {
+    return NextResponse.json({ error: "Unavailable", reason: result.reason }, { status: result.status });
+  }
+  return NextResponse.json({ sessions: result.sessions });
+}
 
 export async function POST(req: NextRequest) {
   if (!isAskRuntimeEnabled(process.env.NEXT_PUBLIC_TEACHER_ASK_RUNTIME)) {
@@ -24,7 +78,7 @@ export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const parsed = bodySchema.safeParse(await readJson(req));
+  const parsed = postBodySchema.safeParse(await readJson(req));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 
   const result = await findOrCreateAskSession({ userId, lessonId: parsed.data.lessonId, restart: parsed.data.restart });

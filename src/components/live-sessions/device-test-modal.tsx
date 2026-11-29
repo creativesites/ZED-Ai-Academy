@@ -1,11 +1,20 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { 
-  Video, Mic, Volume2, ShieldCheck, Check, 
-  Settings2, Loader2, AlertCircle, CameraOff, MicOff 
+import {
+  Video,
+  Mic,
+  Volume2,
+  ShieldCheck,
+  Check,
+  Loader2,
+  AlertCircle,
+  CameraOff,
+  MicOff,
+  Wifi,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -15,35 +24,58 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
-type DeviceTestModalProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirmJoin: () => void;
-  sessionTitle?: string;
+export type StudioJoinPreferences = {
+  audioDeviceId: string;
+  videoDeviceId: string;
+  startAudioMuted: boolean;
+  startVideoMuted: boolean;
+  dataSaverMode: boolean;
 };
 
-export function DeviceTestModal({
+type StudioGreenRoomProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirmJoin: (prefs: StudioJoinPreferences) => void;
+  sessionTitle?: string;
+  defaultDataSaver?: boolean;
+  defaultAudioMuted?: boolean;
+};
+
+export function StudioGreenRoom({
   open,
   onOpenChange,
   onConfirmJoin,
   sessionTitle = "Live Studio Session",
-}: DeviceTestModalProps) {
+  defaultDataSaver = false,
+  defaultAudioMuted = false,
+}: StudioGreenRoomProps) {
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedAudioInput, setSelectedAudioInput] = useState<string>("");
   const [selectedVideoInput, setSelectedVideoInput] = useState<string>("");
 
-  const [cameraEnabled, setCameraEnabled] = useState(true);
-  const [micEnabled, setMicEnabled] = useState(true);
+  const [dataSaverMode, setDataSaverMode] = useState(defaultDataSaver);
+  const [cameraEnabled, setCameraEnabled] = useState(!defaultDataSaver);
+  const [micEnabled, setMicEnabled] = useState(!defaultAudioMuted);
   const [audioLevel, setAudioLevel] = useState(0);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(true);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animFrameRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setDataSaverMode(defaultDataSaver);
+    if (defaultDataSaver) setCameraEnabled(false);
+  }, [defaultDataSaver]);
+
+  useEffect(() => {
+    setMicEnabled(!defaultAudioMuted);
+  }, [defaultAudioMuted]);
 
   // Initialize devices and default stream
   useEffect(() => {
@@ -137,16 +169,29 @@ export function DeviceTestModal({
 
   function stopCurrentStream() {
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    if (audioContextRef.current) audioContextRef.current.close().catch(() => {});
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
+    animFrameRef.current = null;
+    if (audioContextRef.current) {
+      audioContextRef.current.close().catch(() => {});
+      audioContextRef.current = null;
+    }
+    analyserRef.current = null;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
       setStream(null);
     }
     setAudioLevel(0);
   }
 
   function attachStream(newStream: MediaStream) {
+    streamRef.current = newStream;
     setStream(newStream);
+    newStream.getVideoTracks().forEach((t) => {
+      t.enabled = cameraEnabled && !dataSaverMode;
+    });
+    newStream.getAudioTracks().forEach((t) => {
+      t.enabled = micEnabled;
+    });
 
     if (videoRef.current) {
       videoRef.current.srcObject = newStream;
@@ -204,15 +249,38 @@ export function DeviceTestModal({
     }
   }
 
+  function handleToggleDataSaver(checked: boolean) {
+    setDataSaverMode(checked);
+    const nextCamera = !checked;
+    setCameraEnabled(nextCamera);
+    if (streamRef.current) {
+      streamRef.current.getVideoTracks().forEach((t) => {
+        t.enabled = nextCamera;
+      });
+    }
+  }
+
   function handleJoin() {
     stopCurrentStream();
     onOpenChange(false);
-    onConfirmJoin();
+    onConfirmJoin({
+      audioDeviceId: selectedAudioInput,
+      videoDeviceId: selectedVideoInput,
+      startAudioMuted: !micEnabled,
+      startVideoMuted: !cameraEnabled || dataSaverMode,
+      dataSaverMode,
+    });
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl rounded-[2.5rem] bg-ink text-white border border-white/10 p-6 md:p-8 shadow-2xl">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) stopCurrentStream();
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent className="max-w-2xl rounded-2xl bg-ink text-white border border-white/10 p-5 md:p-7 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 w-fit mb-2">
             <ShieldCheck className="h-3.5 w-3.5 text-brand-text" />
@@ -328,6 +396,26 @@ export function DeviceTestModal({
             </label>
           </div>
 
+          {/* Low-Bandwidth Data Saver Toggle */}
+          <div className="flex items-center justify-between gap-4 rounded-xl bg-white/5 border border-white/10 px-4 py-3">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/20 text-brand-electric">
+                <Wifi className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-white">Data Saver (Audio + Board)</p>
+                <p className="text-[11px] text-slate-300">
+                  Keeps audio and shared slides crisp while capping video bandwidth on mobile data.
+                </p>
+              </div>
+            </div>
+            <Switch
+              checked={dataSaverMode}
+              onCheckedChange={handleToggleDataSaver}
+              aria-label="Enable Data Saver Mode"
+            />
+          </div>
+
           {error && (
             <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-300">
               <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
@@ -362,3 +450,5 @@ export function DeviceTestModal({
     </Dialog>
   );
 }
+
+export const DeviceTestModal = StudioGreenRoom;

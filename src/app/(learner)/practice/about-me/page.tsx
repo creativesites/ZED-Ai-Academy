@@ -1,6 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Toaster } from "@/components/ui/sonner";
 import { WhatTeacherKnowsView } from "@/components/tutor/practice/WhatTeacherKnowsView";
 import { createServiceClient } from "@/lib/supabase/server";
 import { ZEDAI_TENANT_ID } from "@/lib/tenants/constants";
@@ -21,14 +20,11 @@ export default async function PracticeAboutMePage() {
   ]);
 
   return (
-    <>
-      <Toaster />
-      <WhatTeacherKnowsView
-        data={data}
-        domain={company?.slug ?? "zedai"}
-        backHref="/practice"
-        backLabel="Back to Teacher"
-      />
-    </>
+    <WhatTeacherKnowsView
+      data={data}
+      domain={company?.slug ?? "zedai"}
+      backHref="/practice"
+      backLabel="Back to Teacher"
+    />
   );
 }

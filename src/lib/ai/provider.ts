@@ -53,6 +53,17 @@ export type SpeechRequest = { model: string; text: string; voice: string };
 /** Audio as returned by the provider: base64 data plus its mime type (raw PCM or a container). */
 export type SpeechResult = { audio: { data: string; mimeType: string }; usage: AiUsage };
 
+export type EmbedTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
+
+export type EmbedRequest = {
+  model: string;
+  text: string;
+  dimensions?: number;
+  taskType?: EmbedTaskType;
+};
+
+export type EmbedResult = { values: number[]; usage: AiUsage };
+
 export type AiErrorCode = "no_key" | "auth" | "model" | "quota" | "bad_request" | "unavailable" | "unknown";
 
 export type AiErrorInfo = { code: AiErrorCode; status?: number; detail: string };
@@ -71,6 +82,8 @@ export interface SpeechModel {
 
 export interface AiProvider extends TextModel, StreamModel, SpeechModel {
   readonly name: string;
+  /** Optional vector embedding support (Gemini embedding-001 at 768 dimensions). */
+  embedText?(req: EmbedRequest): Promise<EmbedResult>;
   /** Classify a provider error so `aiCall` can decide whether another model is worth trying. */
   classifyError(err: unknown): AiErrorInfo;
 }

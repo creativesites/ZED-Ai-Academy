@@ -339,6 +339,8 @@ const scenarioInputSchema = z.object({
   visibility: z.enum(SCENARIO_VISIBILITIES).default("course"),
   style: z.enum(SCENARIO_STYLES).default("scene"),
   status: z.enum(["draft", "published", "archived"]).default("published"),
+  evalRunId: z.string().uuid().optional().nullable(),
+  gateOverrideNote: z.string().trim().max(400).optional().nullable(),
 });
 
 export type UpsertScenarioInput = z.infer<typeof scenarioInputSchema>;
@@ -636,7 +638,7 @@ const fixItSchema = z.object({
  */
 export async function createFixItFlowFromMisconception(
   input: z.input<typeof fixItSchema>,
-): Promise<{ id: string; title: string }> {
+): Promise<{ id: string; title: string; status: "draft" }> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
@@ -678,17 +680,188 @@ export async function createFixItFlowFromMisconception(
       scene: generated.scene,
       visibility: parsed.courseId ? "course" : "tenant_library",
       style: generated.style,
-      status: "published",
+      status: "draft",
       created_by: userId,
     })
-    .select("id, title")
+    .select("id, title, status")
     .single();
 
   if (error || !data) throw new Error(error?.message ?? "Could not create Fix-It flow");
 
   revalidatePath("/creator/ai-teachers");
   revalidatePath("/practice");
-  return { id: String(data.id), title: String(data.title) };
+  return { id: String(data.id), title: String(data.title), status: "draft" as const };
+}
+
+const targetedInterventionSchema = z.object({
+  companyId: z.string().min(1),
+  courseId: z.string().uuid().nullable().optional(),
+  objectiveKey: z.string().trim().min(1).max(160),
+  objectiveText: z.string().trim().min(3).max(400),
+  sampleDetails: z.array(z.string().max(400)).max(8).default([]),
+  misconceptionCount: z.number().int().min(0).default(0),
+  partialCount: z.number().int().min(0).default(0),
+  groupId: z.string().uuid().nullable().optional(),
+  targetUserIds: z.array(z.string().min(1).max(120)).max(100).optional(),
+  dueAt: z.string().nullable().optional(),
+});
+
+/**
+ * P3-06: Educator-confirmed 1-click Targeted Intervention.
+ * Publishes a focused Fix-It scenario, creates a `tutor_assignments` row, and snapshots
+ * `baseline_p_mastery` per targeted learner in `tutor_assignment_learners` so lift is tracked.
+ */
+export async function deployTargetedFixItIntervention(
+  input: z.infer<typeof targetedInterventionSchema>,
+): Promise<{
+  assignmentId: string;
+  scenarioId: string;
+  scenarioTitle: string;
+  targetCount: number;
+}> {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+
+  const parsed = targetedInterventionSchema.parse(input);
+  await requireTenantStaff(parsed.companyId, userId);
+  await assertTenantRefs(parsed.companyId, {
+    courseId: parsed.courseId ?? null,
+    groupId: parsed.groupId ?? null,
+  });
+
+  const db = createServiceClient();
+  const { data: personaRow } = await db
+    .from("ai_personas")
+    .select("id")
+    .eq("company_id", parsed.companyId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  const generated = buildFixItFlowFromMisconception({
+    objectiveText: parsed.objectiveText,
+    sampleDetails: parsed.sampleDetails,
+    misconceptionCount: parsed.misconceptionCount,
+    partialCount: parsed.partialCount,
+  });
+
+  const { data: scen, error: scenErr } = await db
+    .from("practice_scenarios")
+    .insert({
+      company_id: parsed.companyId,
+      course_id: parsed.courseId ?? null,
+      persona_id: personaRow?.id ?? null,
+      skill_pack: generated.skillPack,
+      title: generated.title,
+      goal: generated.goal,
+      beats: generated.beats as unknown as Json,
+      target_items: generated.targetItems as unknown as Json,
+      level: generated.level,
+      max_minutes: generated.maxMinutes,
+      allowed_modes: ["voice", "text"],
+      scene: generated.scene,
+      visibility: parsed.courseId ? "course" : "tenant_library",
+      style: generated.style,
+      status: "published",
+      created_by: userId,
+    })
+    .select("*")
+    .single();
+
+  if (scenErr || !scen) throw new Error(scenErr?.message ?? "Could not create Fix-It flow");
+
+  await recordScenarioVersion(db, {
+    row: scen as unknown as Record<string, unknown>,
+    userId,
+    note: "Educator-approved targeted Fix-It intervention",
+  });
+
+  const baseAssign = {
+    company_id: parsed.companyId,
+    scenario_id: scen.id,
+    group_id: parsed.groupId ?? null,
+    due_at: parsed.dueAt ? new Date(parsed.dueAt).toISOString() : null,
+    assigned_by: userId,
+  };
+  const extendedAssign = {
+    ...baseAssign,
+    course_id: parsed.courseId ?? null,
+    objective_key: parsed.objectiveKey,
+    intervention_kind: "fix_it",
+  };
+
+  let assignRes = await db
+    .from("tutor_assignments")
+    .insert(extendedAssign as typeof baseAssign)
+    .select("id")
+    .single();
+  if (assignRes.error && isSchemaUnavailableError(assignRes.error)) {
+    assignRes = await db.from("tutor_assignments").insert(baseAssign).select("id").single();
+  }
+  if (assignRes.error || !assignRes.data) {
+    throw new Error(assignRes.error?.message ?? "Could not create intervention assignment");
+  }
+
+  const uniqueUserIds = Array.from(new Set((parsed.targetUserIds ?? []).filter(Boolean)));
+  if (uniqueUserIds.length > 0) {
+    const masteryMap = new Map<string, number>();
+    const mRes = await (db as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (k: string, v: unknown) => {
+            eq: (k2: string, v2: unknown) => {
+              in: (k3: string, vals: unknown[]) => Promise<{
+                data: Array<{ user_id: string; level?: number; p_mastery?: number }> | null;
+                error: { code?: string; message?: string } | null;
+              }>;
+            };
+          };
+        };
+      };
+    })
+      .from("learner_mastery")
+      .select("user_id, level, p_mastery")
+      .eq("company_id", parsed.companyId)
+      .eq("objective_key", parsed.objectiveKey)
+      .in("user_id", uniqueUserIds);
+
+    if (!mRes.error && mRes.data) {
+      for (const m of mRes.data) {
+        const p =
+          typeof m.p_mastery === "number"
+            ? m.p_mastery
+            : Math.max(0, Math.min(1, Number(m.level ?? 0) / 3));
+        masteryMap.set(m.user_id, Math.round(p * 10000) / 10000);
+      }
+    }
+
+    const targetRows = uniqueUserIds.map((uid) => ({
+      assignment_id: assignRes.data!.id,
+      user_id: uid,
+      baseline_p_mastery: masteryMap.get(uid) ?? null,
+    }));
+
+    const targetInsert = await (db as unknown as {
+      from: (t: string) => {
+        insert: (vals: unknown) => Promise<{ error: { code?: string; message?: string } | null }>;
+      };
+    })
+      .from("tutor_assignment_learners")
+      .insert(targetRows);
+    if (targetInsert.error && !isSchemaUnavailableError(targetInsert.error)) {
+      console.warn("[tutor/interventions] target learners insert failed:", targetInsert.error.message);
+    }
+  }
+
+  revalidatePath("/practice");
+  revalidatePath("/creator/ai-teachers");
+  return {
+    assignmentId: assignRes.data.id,
+    scenarioId: scen.id,
+    scenarioTitle: scen.title,
+    targetCount: uniqueUserIds.length,
+  };
 }
 
 /** Seeds any missing starter cast personas (Lín Lǎoshī, Sofía, Camille, Nurse Tendai, Tinashe) for a tenant. */
@@ -869,8 +1042,14 @@ export async function upsertScenario(input: UpsertScenarioInput): Promise<Scenar
 
   if (error || !data) throw new Error(error?.message ?? "Failed to save scenario");
 
-  // Every save is a new published version; running sessions stay on the version they pinned.
-  await recordScenarioVersion(db, { row: data as Record<string, unknown>, userId });
+  // Snapshot version; published_version advances only when status === 'published'.
+  await recordScenarioVersion(db, {
+    row: data as Record<string, unknown>,
+    userId,
+    evalRunId: parsed.evalRunId ?? null,
+    gateOverrideNote: parsed.gateOverrideNote ?? null,
+    note: parsed.gateOverrideNote ? `Gate override: ${parsed.gateOverrideNote}` : null,
+  });
 
   revalidatePath("/practice");
   revalidatePath("/creator/ai-teachers");
@@ -1285,6 +1464,30 @@ export async function listStaffVisibleTutorSessions(
 
   if (error) throw new Error(error.message);
 
+  // P3-06: prefer dedicated tutor_session_reviews rows when migrated; fall back to tone_stats.teacher_review.
+  const sessionIds = (data ?? []).map((r) => String((r as unknown as Record<string, unknown>).id));
+  const structuredReviews = new Map<string, { notes: string; reviewed_at: string }>();
+  if (sessionIds.length > 0) {
+    const revRes = await (db as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          in: (k: string, vals: unknown[]) => Promise<{
+            data: Array<{ session_id: string; notes: string; updated_at: string }> | null;
+            error: { code?: string; message?: string } | null;
+          }>;
+        };
+      };
+    })
+      .from("tutor_session_reviews")
+      .select("session_id, notes, updated_at")
+      .in("session_id", sessionIds);
+    if (!revRes.error && revRes.data) {
+      for (const rv of revRes.data) {
+        structuredReviews.set(rv.session_id, { notes: rv.notes, reviewed_at: rv.updated_at });
+      }
+    }
+  }
+
   return (data ?? []).map((row) => {
     const r = row as unknown as Record<string, unknown>;
     const prof = (Array.isArray(r.profiles) ? r.profiles[0] : r.profiles) as
@@ -1299,10 +1502,12 @@ export async function listStaffVisibleTutorSessions(
       | { scores?: Record<string, number> | null; tone_stats?: unknown }
       | null
       | undefined;
-    const review = parseTeacherReview(rep?.tone_stats);
+    const sid = String(r.id);
+    const structured = structuredReviews.get(sid);
+    const legacyReview = parseTeacherReview(rep?.tone_stats);
 
     return {
-      id: String(r.id),
+      id: sid,
       origin: String(r.origin),
       mode: String(r.mode),
       status: String(r.status),
@@ -1314,9 +1519,9 @@ export async function listStaffVisibleTutorSessions(
       learner_name: prof?.full_name || prof?.email || "Learner",
       scenario_title: scen?.title || "Free practice",
       scores: rep?.scores ?? null,
-      has_teacher_review: Boolean(review),
-      teacher_review_notes: review?.notes ?? null,
-      teacher_reviewed_at: review?.reviewed_at ?? null,
+      has_teacher_review: Boolean(structured || legacyReview),
+      teacher_review_notes: structured?.notes ?? legacyReview?.notes ?? null,
+      teacher_reviewed_at: structured?.reviewed_at ?? legacyReview?.reviewed_at ?? null,
     };
   });
 }
@@ -1343,7 +1548,7 @@ export async function getStaffTutorSessionDetail(
     throw new Error(sessError?.message ?? "Speaking session not found");
   }
 
-  const [{ data: turnRows, error: turnsError }, { data: reportRow }] = await Promise.all([
+  const [{ data: turnRows, error: turnsError }, { data: reportRow }, structuredReviewRes] = await Promise.all([
     db
       .from("tutor_turns")
       .select("id, idx, learner_text, learner_audio_ms, latency_ms, events, created_at")
@@ -1352,6 +1557,22 @@ export async function getStaffTutorSessionDetail(
     db
       .from("tutor_reports")
       .select("session_id, scores, strengths, mistakes, tone_stats")
+      .eq("session_id", sessionId)
+      .maybeSingle(),
+    (db as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (k: string, v: unknown) => {
+            maybeSingle: () => Promise<{
+              data: { notes: string; reviewer_id: string | null; updated_at: string } | null;
+              error: { code?: string; message?: string } | null;
+            }>;
+          };
+        };
+      };
+    })
+      .from("tutor_session_reviews")
+      .select("notes, reviewer_id, updated_at")
       .eq("session_id", sessionId)
       .maybeSingle(),
   ]);
@@ -1433,11 +1654,21 @@ export async function getStaffTutorSessionDetail(
           }))
       : [];
 
+    const structuredRev =
+      !structuredReviewRes.error && structuredReviewRes.data
+        ? {
+            notes: structuredReviewRes.data.notes,
+            reviewed_by: structuredReviewRes.data.reviewer_id ?? "",
+            reviewed_by_name: null,
+            reviewed_at: structuredReviewRes.data.updated_at,
+          }
+        : null;
+
     parsedReport = {
       scores: cleanScores,
       strengths,
       mistakes,
-      teacher_review: parseTeacherReview(reportRow.tone_stats),
+      teacher_review: structuredRev ?? parseTeacherReview(reportRow.tone_stats),
     };
   }
 
@@ -1543,6 +1774,28 @@ export async function saveStaffSessionReview(
     };
     existingToneStats.teacher_review = savedReview;
 
+    // P3-06: upsert into dedicated tutor_session_reviews table when migrated (dual-write with tone_stats).
+    const decision = nextStatus === "flagged" ? "flagged_follow_up" : "reviewed";
+    const structuredUpsert = await (db as unknown as {
+      from: (t: string) => {
+        upsert: (vals: unknown, opts: { onConflict: string }) => Promise<{ error: { code?: string; message?: string } | null }>;
+      };
+    })
+      .from("tutor_session_reviews")
+      .upsert(
+        {
+          session_id: parsed.sessionId,
+          company_id: parsed.companyId,
+          reviewer_id: userId,
+          decision,
+          notes: trimmedNotes,
+        },
+        { onConflict: "session_id" },
+      );
+    if (structuredUpsert.error && !isSchemaUnavailableError(structuredUpsert.error)) {
+      console.warn("[tutor/reviews] structured upsert failed:", structuredUpsert.error.message);
+    }
+
     if (existingReport) {
       const { error: repErr } = await db
         .from("tutor_reports")
@@ -1561,6 +1814,15 @@ export async function saveStaffSessionReview(
     }
   } else if (existingReport && "teacher_review" in existingToneStats) {
     delete existingToneStats.teacher_review;
+    await (db as unknown as {
+      from: (t: string) => {
+        delete: () => { eq: (k: string, v: unknown) => Promise<unknown> };
+      };
+    })
+      .from("tutor_session_reviews")
+      .delete()
+      .eq("session_id", parsed.sessionId)
+      .catch(() => undefined);
     await db
       .from("tutor_reports")
       .update({ tone_stats: existingToneStats as unknown as Json })
@@ -1579,18 +1841,24 @@ export async function saveStaffSessionReview(
         if (scenRow?.title) scenarioTitle = scenRow.title;
       }
       const slug = company?.slug || "";
-      await db.from("notifications").insert({
-        user_id: sessionRow.user_id,
-        type: "tutor_review",
-        title: `Instructor Feedback: ${scenarioTitle}`,
-        body: trimmedNotes.slice(0, 180),
-        data: {
-          session_id: parsed.sessionId,
-          company_id: parsed.companyId,
-          company_slug: slug,
-          url: slug ? `/academy/${slug}/classroom?tab=progress` : "/dashboard",
-        } as unknown as Json,
-      } as any);
+      await (
+        db as unknown as {
+          from(table: "notifications"): { insert(row: Record<string, unknown>): Promise<unknown> };
+        }
+      )
+        .from("notifications")
+        .insert({
+          user_id: sessionRow.user_id,
+          type: "tutor_review",
+          title: `Instructor Feedback: ${scenarioTitle}`,
+          body: trimmedNotes.slice(0, 180),
+          data: {
+            session_id: parsed.sessionId,
+            company_id: parsed.companyId,
+            company_slug: slug,
+            url: slug ? `/academy/${slug}/classroom?tab=progress` : "/dashboard",
+          } as unknown as Json,
+        });
     } catch (notifErr) {
       console.warn("Unable to notify learner of tutor review:", notifErr);
     }

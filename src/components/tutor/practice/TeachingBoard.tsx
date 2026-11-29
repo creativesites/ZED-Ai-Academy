@@ -5,7 +5,6 @@ import { ArrowDown, BarChart3, BookmarkCheck, BookmarkPlus, Check, Copy, GitBran
 import type { ClipEvent, LessonRefEvent } from "@/components/tutor/EventPlayer";
 import { CONFIDENCE_LEVELS, type BoardState, type ConfidenceLevel } from "@/lib/tutor/board";
 import {
-  formatEquationDisplay,
   parseChartData,
   parseCompareData,
   parseDiagramNodes,
@@ -15,6 +14,9 @@ import {
 } from "@/lib/tutor/board-visuals";
 import { evaluateFormulaExpression, parseInteractiveFormula, type InteractiveFormula } from "@/lib/tutor/formula-sandbox";
 import { dispatchLessonSeek } from "@/lib/tutor/lesson-seek";
+import { isInteractiveWidgetKind, parseBoardWidget } from "@/lib/tutor/widgets/registry";
+import { InteractiveBoardWidget, type WidgetSubmitHandler } from "@/components/tutor/board/InteractiveWidgets";
+import { KaTeXEquation } from "@/components/tutor/board/KaTeXEquation";
 import styles from "./practice.module.css";
 import { BRAND_COLORS } from "@/lib/brand";
 
@@ -44,6 +46,11 @@ type TeachingBoardProps = {
   onSaveTakeaway?: (item: { key: string; term: string; meaning: string }) => void;
   /** Called when the learner taps an interactive diagram node, chart bar, compare card, or code line. */
   onInteract?: (prompt: string) => void;
+  /** Contract v4: submits gradable interactive board widgets (predict_output, fix_the_bug, editable_table). */
+  onAnswerWidget?: WidgetSubmitHandler;
+  /** Optional session/course context for live prompt-grading sandbox. */
+  sessionId?: string | null;
+  courseId?: string | null;
 };
 
 export function TeachingBoard({
@@ -62,6 +69,9 @@ export function TeachingBoard({
   savedKeys,
   onSaveTakeaway,
   onInteract,
+  onAnswerWidget,
+  sessionId,
+  courseId,
 }: TeachingBoardProps) {
   const empty = !board && !choice && !confidence && lessonRefs.length === 0 && !clip && !award;
   if (empty) return null;
@@ -90,10 +100,14 @@ export function TeachingBoard({
       {board && (
         <BoardContent
           board={board}
+          lite={lite}
           disabled={disabled}
           savedKeys={savedKeys}
           onSaveTakeaway={onSaveTakeaway}
           onInteract={onInteract}
+          onAnswerWidget={onAnswerWidget}
+          sessionId={sessionId}
+          courseId={courseId}
         />
       )}
 
@@ -180,19 +194,29 @@ const CODE_TOKEN_CLASS: Record<CodeTokenKind, string> = {
 
 function BoardContent({
   board,
+  lite,
   disabled,
   savedKeys,
   onSaveTakeaway,
   onInteract,
+  onAnswerWidget,
+  sessionId,
+  courseId,
 }: {
   board: BoardState;
+  lite: boolean;
   disabled: boolean;
   savedKeys?: ReadonlySet<string>;
   onSaveTakeaway?: (item: { key: string; term: string; meaning: string }) => void;
   onInteract?: (prompt: string) => void;
+  onAnswerWidget?: WidgetSubmitHandler;
+  sessionId?: string | null;
+  courseId?: string | null;
 }) {
   const [selectedCodeLine, setSelectedCodeLine] = useState<number | null>(null);
   const [copiedText, setCopiedText] = useState(false);
+  const parsedWidget = isInteractiveWidgetKind(board.kind) ? parseBoardWidget(board) : null;
+  const widgetInstanceKey = `${board.kind}:${board.checkId ?? board.title ?? ""}:${board.payload?.slice(0, 48) ?? board.text?.slice(0, 48) ?? ""}`;
 
   const handleCopy = (text: string) => {
     void navigator.clipboard?.writeText(text);
@@ -269,9 +293,7 @@ function BoardContent({
 
       {board.kind === "equation" && board.text && (
         <div className="space-y-2.5 rounded-xl border border-amber-200/70 bg-[#fffaf4] px-3 py-3 text-center">
-          <p className="whitespace-pre-wrap font-serif text-base font-bold tracking-wide leading-relaxed text-[var(--ink)] sm:text-lg">
-            {formatEquationDisplay(board.text)}
-          </p>
+          <KaTeXEquation latex={board.text} displayMode />
           <FormulaSandboxWidget
             equationText={board.text}
             disabled={disabled}
@@ -447,8 +469,23 @@ function BoardContent({
 
       {board.kind === "table" && board.rows && <BoardTable rows={board.rows} shown={board.shown} />}
 
+      {parsedWidget && (
+        <InteractiveBoardWidget
+          key={widgetInstanceKey}
+          widget={parsedWidget}
+          checkId={board.checkId}
+          sessionId={sessionId}
+          courseId={courseId}
+          lite={lite}
+          disabled={disabled}
+          onInteract={onInteract}
+          onAnswerWidget={onAnswerWidget}
+        />
+      )}
+
       {/* Graceful fallback if a new board kind didn't parse into specialized visual data */}
-      {board.kind !== "bullets" &&
+      {!parsedWidget &&
+        board.kind !== "bullets" &&
         board.kind !== "steps" &&
         !(board.kind === "diagram" && diagramNodes.length > 0) &&
         !(board.kind === "chart" && chartData.length > 0) &&

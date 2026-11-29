@@ -6,10 +6,16 @@ import { DEBUG_RAW_OUTPUT_TYPE, sessionLimitReason } from "../server/turn-pipeli
 // server (session scenario, resume rule, stored turns → client turns) and the dock (board state, quick actions,
 // legacy `:::directive:::` mapping). No I/O, so node:test runs it.
 
-/** Feature flag value of NEXT_PUBLIC_TEACHER_ASK_RUNTIME. Default off. */
+/**
+ * Feature flag value of NEXT_PUBLIC_TEACHER_ASK_RUNTIME.
+ * Defaults to ON (`true`) so signed-in learners use the unified server runtime automatically;
+ * set to `0`, `false`, `off`, or `no` to force the legacy `/api/ai/tutor` fallback.
+ */
 export function isAskRuntimeEnabled(value: string | undefined | null): boolean {
-  const v = (value ?? "").trim().toLowerCase();
-  return v === "1" || v === "true" || v === "on" || v === "yes";
+  if (value === undefined || value === null) return true;
+  const v = value.trim().toLowerCase();
+  if (!v) return true;
+  return v !== "0" && v !== "false" && v !== "off" && v !== "no";
 }
 
 /**
@@ -372,4 +378,112 @@ export function expandLegacyDirectives(events: readonly TutorEvent[]): TutorEven
 
 function dropUndefined(obj: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
+}
+
+const MIN_SELECTION_CHARS = 8;
+const MAX_SELECTION_CHARS = 320;
+const MAX_TURN_PROMPT_CHARS = 960;
+
+/**
+ * Cleans highlighted lesson text before attaching it to an Ask prompt.
+ * Returns `""` when the selection is too short or empty after stripping control/directive characters.
+ */
+export function sanitizeLessonSelection(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/:::/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length < MIN_SELECTION_CHARS) return "";
+  return cleaned.length > MAX_SELECTION_CHARS ? `${cleaned.slice(0, MAX_SELECTION_CHARS - 1).trimEnd()}…` : cleaned;
+}
+
+/**
+ * Combines a highlighted lesson passage with the learner's optional follow-up question,
+ * bounded below the 1000-character turn limit.
+ */
+export function formatSelectionPrompt(quote: string, question?: string | null): string {
+  const cleanQuote = sanitizeLessonSelection(quote);
+  const cleanQuestion = typeof question === "string" ? question.trim() : "";
+  if (!cleanQuote) return cleanQuestion.slice(0, MAX_TURN_PROMPT_CHARS);
+  const askPart = cleanQuestion || "Please explain this passage simply with a concrete example.";
+  const combined = `From the lesson: "${cleanQuote}"\n\n${askPart}`;
+  return combined.slice(0, MAX_TURN_PROMPT_CHARS);
+}
+
+function formatClock(seconds: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+/**
+ * Builds a contextual Ask prompt anchored to a specific lesson video timestamp (and optional blockId).
+ */
+export function formatVideoMomentPrompt(input: {
+  title?: string | null;
+  blockId?: string | null;
+  seconds: number;
+  paused?: boolean;
+}): string {
+  const stamp = formatClock(input.seconds);
+  const safeTitle = safeBlockTitle(input.title);
+  const validBlock = typeof input.blockId === "string" && UUID.test(input.blockId) ? input.blockId : null;
+  const action = input.paused ? "paused the lesson video" : "am watching the lesson video";
+  const refPart = [
+    safeTitle ? `"${safeTitle}"` : null,
+    `at ${stamp}`,
+    validBlock ? `(blockId=${validBlock}, seconds=${Math.max(0, Math.floor(input.seconds))})` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return `I ${action} ${refPart}. Walk me through what is being explained at this point.`.slice(0, MAX_TURN_PROMPT_CHARS);
+}
+
+/** Number of turns between periodic background memory extractions on open `ask` sessions. */
+export const ASK_MEMORY_CHECKPOINT_INTERVAL = 6;
+
+/**
+ * True when an `ask` turn index (`0`-based) reaches a periodic memory extraction milestone
+ * (every 6th turn: idx 5, 11, 17, …).
+ */
+export function shouldCheckpointAskMemory(turnIdx: number): boolean {
+  return (
+    Number.isInteger(turnIdx) &&
+    turnIdx >= ASK_MEMORY_CHECKPOINT_INTERVAL - 1 &&
+    (turnIdx + 1) % ASK_MEMORY_CHECKPOINT_INTERVAL === 0
+  );
+}
+
+export type AskHistoryItem = {
+  sessionId: string;
+  lessonId: string;
+  lessonTitle: string;
+  status: string;
+  startedAt: string;
+  turnCount: number;
+  preview: string;
+};
+
+/**
+ * Builds a clean single-line preview for an Ask history row from its first learner message.
+ */
+export function buildAskHistoryPreview(
+  firstLearnerText: string | null | undefined,
+  lessonTitle?: string | null,
+): string {
+  if (typeof firstLearnerText === "string") {
+    const cleaned = firstLearnerText
+      .replace(/^From the lesson:\s*"[^"]*"\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const candidate = cleaned || firstLearnerText.replace(/\s+/g, " ").trim();
+    if (candidate) {
+      return candidate.length > 90 ? `${candidate.slice(0, 89).trimEnd()}…` : candidate;
+    }
+  }
+  const safeLesson = safeBlockTitle(lessonTitle);
+  return safeLesson ? `Questions on ${safeLesson}` : "Lesson Q&A";
 }

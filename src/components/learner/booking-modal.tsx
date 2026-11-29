@@ -18,11 +18,12 @@ type BookingModalProps = {
   serviceId: string;
   courseId?: string;
   lessonId?: string;
+  existingBookingId?: string;
   trigger: React.ReactElement;
   onSuccess?: () => void;
 };
 
-export function BookingModal({ serviceId, courseId, lessonId, trigger, onSuccess }: BookingModalProps) {
+export function BookingModal({ serviceId, courseId, lessonId, existingBookingId, trigger, onSuccess }: BookingModalProps) {
   const [open, setOpen] = React.useState(false);
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
@@ -40,6 +41,7 @@ export function BookingModal({ serviceId, courseId, lessonId, trigger, onSuccess
             serviceId={serviceId}
             courseId={courseId}
             lessonId={lessonId}
+            existingBookingId={existingBookingId}
             onSuccess={handleSuccess}
             onClose={() => setOpen(false)}
           />

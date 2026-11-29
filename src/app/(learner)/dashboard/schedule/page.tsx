@@ -2,13 +2,13 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { CalendarDays, ArrowLeft, Building2 } from "lucide-react";
+import { CalendarDays, ArrowLeft } from "lucide-react";
 import { LearnerScheduleClient } from "@/components/learner/schedule-client";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Class Schedule & Timetable",
-  description: "View your weekly school schedule, recurring classes, live workshops, and sync with your calendar.",
+  description: "View your weekly school schedule, recurring classes, live workshops, and 1:1 sessions.",
 };
 
 export const dynamic = "force-dynamic";
@@ -19,37 +19,54 @@ export default async function LearnerSchedulePage() {
 
   const supabase = createClient();
 
-  // 1. Fetch user's active academy memberships
-  const { data: memberRows } = await supabase
-    .from("company_members")
-    .select(`
-      company_id,
-      companies (
-        id,
-        name,
-        slug,
-        is_session_active,
-        active_room_name
-      )
-    `)
-    .eq("profile_id", userId)
-    .eq("status", "active");
+  const [{ data: memberRows }, { data: groupMemberships }] = await Promise.all([
+    supabase
+      .from("company_members")
+      .select(`
+        company_id,
+        role,
+        companies (
+          id,
+          name,
+          slug,
+          is_session_active
+        )
+      `)
+      .eq("profile_id", userId)
+      .eq("status", "active"),
+    supabase
+      .from("classroom_group_members")
+      .select("group_id, classroom_groups(id, is_session_active)")
+      .eq("profile_id", userId),
+  ]);
 
   const companyList: { id: string; name: string; slug: string }[] = [];
   const companyIds: string[] = [];
+  const teachingCompanyIds = new Set<string>();
+  const myGroupIds = new Set<string>();
+  const activeGroupIds = new Set<string>();
+
+  for (const gm of (groupMemberships ?? []) as any[]) {
+    if (gm.group_id) myGroupIds.add(gm.group_id);
+    const grp = Array.isArray(gm.classroom_groups) ? gm.classroom_groups[0] : gm.classroom_groups;
+    if (grp?.is_session_active) activeGroupIds.add(grp.id);
+  }
 
   (memberRows ?? []).forEach((m: any) => {
-    if (m.companies) {
+    const comp = Array.isArray(m.companies) ? m.companies[0] : m.companies;
+    if (comp) {
       companyList.push({
-        id: m.companies.id,
-        name: m.companies.name,
-        slug: m.companies.slug,
+        id: comp.id,
+        name: comp.name,
+        slug: comp.slug,
       });
-      companyIds.push(m.companies.id);
+      companyIds.push(comp.id);
+      if (m.role === "company_admin" || m.role === "teacher" || m.role === "instructor") {
+        teachingCompanyIds.add(comp.id);
+      }
     }
   });
 
-  // 2. Fetch all schedules across these companies
   let schedules: any[] = [];
   if (companyIds.length > 0) {
     const { data: scheduleRows } = await supabase
@@ -60,21 +77,29 @@ export default async function LearnerSchedulePage() {
           id,
           name,
           slug,
-          is_session_active,
-          active_room_name
+          is_session_active
         )
       `)
       .in("company_id", companyIds)
       .order("day_of_week", { ascending: true })
       .order("start_time_only", { ascending: true });
 
-    schedules = scheduleRows ?? [];
+    // Enforce cohort isolation for learners (never leak private cohort schedules)
+    schedules = (scheduleRows ?? [])
+      .filter((s: any) => {
+        if (!s.group_id) return true;
+        if (teachingCompanyIds.has(s.company_id)) return true;
+        return myGroupIds.has(s.group_id);
+      })
+      .map((s: any) => ({
+        ...s,
+        is_cohort_live: s.group_id ? activeGroupIds.has(s.group_id) : false,
+      }));
   }
 
   return (
     <div className="min-h-screen bg-slate-50/60 px-4 py-8 sm:py-12">
       <div className="container max-w-7xl mx-auto space-y-8">
-        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/60 pb-6">
           <div className="space-y-1">
             <Link
@@ -90,10 +115,10 @@ export default async function LearnerSchedulePage() {
               </div>
               <div>
                 <h1 className="text-2xl sm:text-4xl font-black text-ink tracking-tight">
-                  School Timetable & Live Classes
+                  School Timetable &amp; Live Classes
                 </h1>
                 <p className="text-xs sm:text-sm font-medium text-slate-500">
-                  Weekly recurring live lessons, interactive masterclasses, and class calendar.
+                  Weekly recurring live lessons, one-off workshops, and class calendar.
                 </p>
               </div>
             </div>
@@ -106,7 +131,6 @@ export default async function LearnerSchedulePage() {
           </div>
         </div>
 
-        {/* Schedule Client Matrix */}
         <LearnerScheduleClient schedules={schedules} companies={companyList} />
       </div>
     </div>

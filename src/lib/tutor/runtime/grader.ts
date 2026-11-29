@@ -3,6 +3,8 @@
 // Generic on purpose: it grades an answer spec against a learner value and knows nothing about sessions, so any
 // surface with a server-held key (Teaching Room checks, dock checks once they become `ask_choice`) can reuse it.
 
+import { gradeWidgetSubmission, type WidgetAnswerSpec } from "../widgets/registry.ts";
+
 export type AnswerSpec =
   /** `options` as shown; `correct` = zero-based indexes of the right option(s). */
   | { kind: "choice"; options: string[]; correct: number[] }
@@ -11,7 +13,9 @@ export type AnswerSpec =
   /** One list of accepted answers per blank. */
   | { kind: "fill"; blanks: string[][] }
   /** `tolerance` absolute; omitted = exact, or correct rounding of the true value (see numericTolerance). */
-  | { kind: "numeric"; value: number; tolerance?: number; unit?: string };
+  | { kind: "numeric"; value: number; tolerance?: number; unit?: string }
+  /** Contract v4: interactive board widget answer key (`predict_output`, `fix_the_bug`, `editable_table`). */
+  | { kind: "widget"; widget: WidgetAnswerSpec };
 
 export type GradeOutcome = "correct" | "partial" | "misconception";
 
@@ -278,6 +282,8 @@ export function gradeInteraction(spec: AnswerSpec, value: unknown): GradeResult 
         return gradeFill(spec, value);
       case "numeric":
         return gradeNumeric(spec, value);
+      case "widget":
+        return gradeWidgetSubmission(spec.widget, value);
     }
   } catch {
     return { error: "could not grade" };

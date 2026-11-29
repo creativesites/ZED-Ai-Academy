@@ -35,70 +35,26 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import {
+  downloadIcsFile,
+  getGoogleCalendarUrl as buildGoogleCalendarUrl,
+  getScheduleEventDetails,
+} from "@/lib/calendar/calendar-export";
+import { classroomPath } from "@/lib/routes";
+import {
+  DEFAULT_TIMEZONE,
+  ISO_WEEKDAYS,
+  formatDateTimeInTimezone,
+} from "@/lib/time/weekdays";
 
-const DAYS = [
-  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
-];
+const DAYS = [...ISO_WEEKDAYS];
 
-function getGoogleCalendarUrl(lesson: any, companySlug: string) {
-  const title = encodeURIComponent(lesson.title || "Live Class");
-  const details = encodeURIComponent(
-    `${lesson.topics_covered ? `Topics: ${lesson.topics_covered}\n\n` : ""}Join live classroom: ${typeof window !== "undefined" ? window.location.origin : ""}/academy/${companySlug}/classroom?tab=session`
-  );
-  const location = encodeURIComponent("CS Learn - Classroom");
-
-  let startIso = "";
-  let endIso = "";
-  if (lesson.is_recurring && lesson.start_time_only) {
-    const today = new Date();
-    const targetDay = lesson.day_of_week || 1;
-    const currentDay = today.getDay() === 0 ? 7 : today.getDay();
-    let diff = targetDay - currentDay;
-    if (diff < 0) diff += 7;
-    const targetDate = new Date(today.getTime() + diff * 86400000);
-    const [sh, sm] = (lesson.start_time_only || "10:00").split(":");
-    const [eh, em] = (lesson.end_time_only || "11:00").split(":");
-    targetDate.setHours(Number(sh), Number(sm), 0, 0);
-    startIso = targetDate.toISOString().replace(/-|:|\.\d\d\d/g, "");
-    const endDate = new Date(targetDate);
-    endDate.setHours(Number(eh), Number(em), 0, 0);
-    endIso = endDate.toISOString().replace(/-|:|\.\d\d\d/g, "");
-  } else if (lesson.starts_at) {
-    startIso = new Date(lesson.starts_at).toISOString().replace(/-|:|\.\d\d\d/g, "");
-    endIso = new Date(lesson.ends_at || lesson.starts_at).toISOString().replace(/-|:|\.\d\d\d/g, "");
-  }
-
-  const recurrence = lesson.is_recurring ? "&recur=RRULE:FREQ=WEEKLY" : "";
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startIso}/${endIso}&details=${details}&location=${location}${recurrence}`;
+function getLessonGoogleCalUrl(lesson: any, companySlug: string) {
+  return buildGoogleCalendarUrl(getScheduleEventDetails(lesson, companySlug));
 }
 
-function downloadIcsFile(lesson: any, companySlug: string) {
-  const title = lesson.title || "Live Class";
-  const desc = (lesson.topics_covered || "Live Class Session").replace(/\n/g, "\\n");
-  const classroomUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/academy/${companySlug}/classroom?tab=session`;
-
-  const icsContent = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//CreativeSites//CS Learn Timetable//EN",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    `SUMMARY:${title}`,
-    `DESCRIPTION:${desc}\\n\\nJoin URL: ${classroomUrl}`,
-    `URL:${classroomUrl}`,
-    "STATUS:CONFIRMED",
-    ...(lesson.is_recurring ? ["RRULE:FREQ=WEEKLY"] : []),
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-
-  const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
-  const link = document.createElement("a");
-  link.href = window.URL.createObjectURL(blob);
-  link.setAttribute("download", `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+function triggerLessonIcsDownload(lesson: any, companySlug: string) {
+  downloadIcsFile(getScheduleEventDetails(lesson, companySlug));
   toast.success("Calendar event (.ics) downloaded!");
 }
 
@@ -181,10 +137,14 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
   }
 
   const groupedSchedules = DAYS.reduce((acc, day, index) => {
-    const dayLessons = schedules.filter(s => s.day_of_week === (index + 1));
+    const dayLessons = schedules.filter((s) => s.is_recurring !== false && s.day_of_week === (index + 1));
     if (dayLessons.length > 0) acc[day] = dayLessons;
     return acc;
   }, {} as Record<string, any[]>);
+
+  const oneOffSchedules = schedules
+    .filter((s) => s.is_recurring === false)
+    .sort((a, b) => new Date(a.starts_at || 0).getTime() - new Date(b.starts_at || 0).getTime());
 
   return (
     <div className="p-3 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 max-w-7xl mx-auto animate-in fade-in duration-300">
@@ -275,7 +235,7 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
                                   />
                                   <label 
                                     htmlFor={`day-${i}`} 
-                                    className="w-full text-center py-2 rounded-lg text-[10px] font-black cursor-pointer bg-white border border-slate-100 text-slate-400 peer-checked:bg-brand peer-checked:text-[#fd7e14] peer-checked:border-brand transition-all whitespace-nowrap px-2"
+                                    className="w-full text-center py-2 rounded-lg text-[10px] font-black cursor-pointer bg-white border border-slate-100 text-slate-400 peer-checked:bg-brand peer-checked:text-white peer-checked:border-brand transition-all whitespace-nowrap px-2"
                                   >
                                     {day.slice(0, 3)}
                                   </label>
@@ -363,7 +323,7 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
                     
                     {/* Lessons Grid - 1 column on mobile, 1 on tablet, responsive gap */}
                     <div className="grid grid-cols-1 gap-4 sm:gap-5">
-                      {lessons.map((lesson) => (
+                      {lessons.map((lesson: any) => (
                         <div key={lesson.id} className="bg-white rounded-2xl sm:rounded-[2rem] p-5 sm:p-7 border border-slate-100 shadow-sm hover:shadow-xl hover:border-brand/30 transition-all group relative overflow-hidden">
                           <div className="absolute top-0 right-0 p-6 sm:p-8 opacity-[0.02] pointer-events-none group-hover:opacity-[0.05] transition-opacity">
                              <LayoutGrid className="h-24 w-24 sm:h-32 sm:w-32" />
@@ -398,7 +358,9 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
                                 <div className="flex flex-wrap items-center gap-3 sm:gap-5 text-xs sm:text-sm text-slate-500 font-bold">
                                    <span className="flex items-center gap-1 sm:gap-2 bg-slate-50 px-2 py-1 sm:px-3 sm:py-1 rounded-full">
                                      <User className="h-3 w-3 sm:h-4 sm:w-4 text-brand-text" /> 
-                                     <span className="text-xs sm:text-sm">Instructor: You</span>
+                                     <span className="text-xs sm:text-sm">
+                                       {isAdminOrInstructor ? "Instructor: You" : "Class Instructor"}
+                                     </span>
                                    </span>
                                    <span className="flex items-center gap-1 sm:gap-2 bg-slate-50 px-2 py-1 sm:px-3 sm:py-1 rounded-full">
                                      <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-brand-text" /> 
@@ -423,7 +385,7 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
                             {/* Action Button - Full width on mobile, auto on desktop */}
                             <div className="mt-4 lg:mt-0 lg:ml-4 grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                               <a
-                                href={`/academy/${companySlug}/classroom?tab=session&scheduleId=${lesson.id}`}
+                                href={classroomPath(companySlug, `/live?scheduleId=${lesson.id}`)}
                                 className="h-9 px-3.5 rounded-xl bg-brand text-white font-semibold text-xs hover:bg-brand-hover transition-all shadow-xs flex items-center justify-center gap-1.5"
                               >
                                 <Video className="h-3.5 w-3.5 shrink-0" />
@@ -444,6 +406,59 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
                   </div>
                 );
               })}
+
+              {/* One-off / Special Sessions */}
+              {oneOffSchedules.length > 0 && (
+                <div className="space-y-4 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                    <div className="px-4 py-1.5 rounded-full bg-brand-soft text-brand-text text-xs font-black uppercase tracking-[0.2em] border border-brand/20 inline-block w-fit">
+                      One-off Classes & Workshops
+                    </div>
+                    <div className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent hidden sm:block" />
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:gap-5">
+                    {oneOffSchedules.map((lesson) => (
+                      <div key={lesson.id} className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-brand/30 transition-all">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-lg sm:text-xl font-bold text-ink">{lesson.title}</h4>
+                              <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider border border-indigo-100">
+                                {lesson.schedule_type?.replace("_", " ")}
+                              </span>
+                            </div>
+                            <p className="text-xs sm:text-sm text-slate-600 font-medium flex items-center gap-2">
+                              <CalendarDays className="h-4 w-4 text-brand-text shrink-0" />
+                              {lesson.starts_at
+                                ? `${formatDateTimeInTimezone(lesson.starts_at, DEFAULT_TIMEZONE)} (CAT)`
+                                : "Scheduled session"}
+                            </p>
+                            {lesson.topics_covered && (
+                              <p className="text-xs text-slate-500 pt-1">{lesson.topics_covered}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <a
+                              href={classroomPath(companySlug, `/live?scheduleId=${lesson.id}`)}
+                              className="h-9 px-3.5 rounded-xl bg-brand text-white font-semibold text-xs hover:bg-brand-hover transition-all shadow-xs flex items-center justify-center gap-1.5"
+                            >
+                              <Video className="h-3.5 w-3.5 shrink-0" />
+                              <span>Join Room</span>
+                            </a>
+                            <Button
+                              onClick={() => setSelectedLesson(lesson)}
+                              variant="outline"
+                              className="h-9 px-3.5 rounded-xl border-slate-200 text-ink font-semibold text-xs hover:bg-slate-100 transition-all"
+                            >
+                              Details
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               
               {/* Empty State - Mobile responsive */}
               {schedules.length === 0 && (
@@ -474,7 +489,12 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
               </div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-tight mb-1.5 break-words pr-8">{selectedLesson?.title}</h2>
               <p className="text-white/60 font-bold flex items-center gap-2 text-xs sm:text-sm">
-                 <Clock className="h-3 w-3 sm:h-4 sm:w-4" /> Every {DAYS[(selectedLesson?.day_of_week || 1) - 1]} at {selectedLesson?.start_time_only?.slice(0, 5)}
+                 <Clock className="h-3 w-3 sm:h-4 sm:w-4" />{" "}
+                 {selectedLesson?.is_recurring !== false
+                   ? `Every ${DAYS[(selectedLesson?.day_of_week || 1) - 1]} at ${selectedLesson?.start_time_only?.slice(0, 5)} (CAT)`
+                   : selectedLesson?.starts_at
+                     ? `${formatDateTimeInTimezone(selectedLesson.starts_at, DEFAULT_TIMEZONE)} (CAT)`
+                     : "Scheduled session"}
               </p>
            </div>
            <div className="p-4 sm:p-8 bg-white space-y-4 sm:space-y-6 flex-1 overflow-y-auto">
@@ -512,7 +532,7 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
               {/* Direct Join & Calendar Action Strip */}
               <div className="space-y-2 pt-1">
                  <a
-                   href={`/academy/${companySlug}/classroom?tab=session&scheduleId=${selectedLesson?.id}`}
+                   href={selectedLesson ? classroomPath(companySlug, `/live?scheduleId=${selectedLesson.id}`) : classroomPath(companySlug, "/live")}
                    className="w-full flex items-center justify-center gap-2 h-10 rounded-xl bg-brand text-white font-semibold text-xs hover:bg-brand-hover transition-all shadow-xs"
                  >
                    <Video className="h-4 w-4 shrink-0" />
@@ -521,7 +541,7 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
 
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                    <a
-                     href={selectedLesson ? getGoogleCalendarUrl(selectedLesson, companySlug) : "#"}
+                     href={selectedLesson ? getLessonGoogleCalUrl(selectedLesson, companySlug) : "#"}
                      target="_blank"
                      rel="noopener noreferrer"
                      className="flex items-center justify-center gap-2 h-9 rounded-xl bg-slate-50 text-ink font-semibold text-xs hover:bg-slate-100 border border-slate-200 transition-all"
@@ -532,7 +552,7 @@ export function TimetableTab({ companyId, isAdminOrInstructor, companySlug }: { 
 
                    <button
                      type="button"
-                     onClick={() => selectedLesson && downloadIcsFile(selectedLesson, companySlug)}
+                     onClick={() => selectedLesson && triggerLessonIcsDownload(selectedLesson, companySlug)}
                      className="flex items-center justify-center gap-2 h-9 rounded-xl bg-slate-50 text-ink font-semibold text-xs hover:bg-slate-100 border border-slate-200 transition-all"
                    >
                      <Download className="h-3.5 w-3.5 text-slate-500 shrink-0" />

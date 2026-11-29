@@ -1,6 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
-import { Toaster } from "@/components/ui/sonner";
 import { TenantNavbar } from "@/components/tenant/TenantNavbar";
 import { SpeakingHistoryView } from "@/components/tutor/practice/SpeakingHistoryView";
 import { createClient } from "@/lib/supabase/server";
@@ -47,7 +46,6 @@ export default async function TenantPracticeHistoryPage({
 
   return (
     <>
-      <Toaster />
       <TenantNavbar tenant={company} staffRole={staffRole} />
       <SpeakingHistoryView
         initialSessions={sessions}

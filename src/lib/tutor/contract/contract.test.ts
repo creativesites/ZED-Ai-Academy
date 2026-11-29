@@ -126,8 +126,9 @@ test("teaching lists and legacy aliases only name defined events", () => {
   }
 });
 
-test("contract v3 server-only fields are the answer keys, and toClientEvent strips them", () => {
+test("contract v4 server-only fields are the answer keys, and toClientEvent strips them", () => {
   assert.deepEqual(SERVER_ONLY_FIELDS, {
+    show_board: ["widgetAnswer"],
     ask_choice: ["answer"],
     ask_order: ["answer"],
     ask_fill: ["answer"],
@@ -136,6 +137,19 @@ test("contract v3 server-only fields are the answer keys, and toClientEvent stri
   const ev = { type: "ask_choice" as const, question: "2+2?", options: ["3", "4"], answer: ["4"], checkId: "t1-0" };
   assert.deepEqual(toClientEvent(ev), { type: "ask_choice", question: "2+2?", options: ["3", "4"], checkId: "t1-0" });
   assert.deepEqual(ev.answer, ["4"], "server copy keeps the key");
+  const boardEv = {
+    type: "show_board" as const,
+    kind: "predict_output" as const,
+    payload: '{"code":"console.log(2+2)"}',
+    widgetAnswer: "4",
+    checkId: "t1-1",
+  };
+  assert.deepEqual(toClientEvent(boardEv), {
+    type: "show_board",
+    kind: "predict_output",
+    payload: '{"code":"console.log(2+2)"}',
+    checkId: "t1-1",
+  });
   const say = { type: "say" as const, text: "hi" };
   assert.equal(toClientEvent(say), say, "events without keys pass through untouched");
 });

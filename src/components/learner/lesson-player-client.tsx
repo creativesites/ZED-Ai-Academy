@@ -35,7 +35,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { courseTeacher } from "@/lib/tutor/course-teacher";
-import { Toaster } from "@/components/ui/sonner";
+import { LESSON_VIDEO_STATE_EVENT, type LessonVideoStateDetail } from "@/lib/tutor/lesson-seek";
+import { sanitizeLessonSelection } from "@/lib/tutor/runtime/ask";
 import { BlockRenderer, type Module, type ContentBlock, type Quiz } from "@/components/course-blocks";
 import {
   parseTutorSessionBlock,
@@ -136,6 +137,9 @@ export function LessonPlayerClient({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
+  const [selectionQuote, setSelectionQuote] = useState<string | null>(null);
+  const [attachedQuote, setAttachedQuote] = useState<string | null>(null);
+  const [videoMoment, setVideoMoment] = useState<LessonVideoStateDetail | null>(null);
   // One teacher per course: the dock uses the same character as the course's AI Teacher moments.
   const teacher = courseTeacher(Object.values(tutorScenarios));
   const [studioOpen, setStudioOpen] = useState(false);
@@ -146,6 +150,7 @@ export function LessonPlayerClient({
   const [marking, startMark] = useTransition();
   const [certifying, startCertify] = useTransition();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const articleRef = useRef<HTMLElement>(null);
 
   const isGuest = !userId;
   const allLessons = modules.flatMap((m) => m.lessons);
@@ -196,11 +201,55 @@ export function LessonPlayerClient({
     setSyncedLesson(activeLessonId);
     setDrawerOpen(false);
     setActiveTab("lesson");
+    setSelectionQuote(null);
+    setAttachedQuote(null);
+    setVideoMoment(null);
   }
   // …and start reading from the top.
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [activeLessonId]);
+
+  // Track highlighted lesson text so learners can ask the AI teacher about any passage in one tap.
+  useEffect(() => {
+    if (activeTab !== "lesson") {
+      return;
+    }
+    const checkSelection = () => {
+      const sel = window.getSelection();
+      const container = articleRef.current;
+      if (!sel || sel.isCollapsed || !container || sel.rangeCount === 0) {
+        setSelectionQuote(null);
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const common = range.commonAncestorContainer;
+      if (!container.contains(common)) {
+        setSelectionQuote(null);
+        return;
+      }
+      const el = common.nodeType === Node.ELEMENT_NODE ? (common as Element) : common.parentElement;
+      if (el?.closest("input, textarea, button, [role='dialog']")) {
+        setSelectionQuote(null);
+        return;
+      }
+      const cleaned = sanitizeLessonSelection(sel.toString());
+      setSelectionQuote(cleaned || null);
+    };
+    document.addEventListener("selectionchange", checkSelection);
+    return () => document.removeEventListener("selectionchange", checkSelection);
+  }, [activeTab]);
+
+  // Track active/paused YouTube lesson video timestamp for contextual dock chips.
+  useEffect(() => {
+    const onVideoState = (event: Event) => {
+      const detail = (event as CustomEvent<LessonVideoStateDetail>).detail;
+      if (!detail || typeof detail.seconds !== "number") return;
+      setVideoMoment(detail);
+    };
+    window.addEventListener(LESSON_VIDEO_STATE_EVENT, onVideoState);
+    return () => window.removeEventListener(LESSON_VIDEO_STATE_EVENT, onVideoState);
+  }, []);
 
   const learnHref = (lessonId: string) => `/courses/${course.slug}/learn?lesson=${lessonId}`;
   const currentIdx = allLessons.findIndex((l) => l.id === activeLessonId);
@@ -515,7 +564,6 @@ export function LessonPlayerClient({
 
   return (
     <div className="app-surface fixed inset-0 z-50 flex h-[100dvh] w-screen overflow-hidden bg-[#f8fafc]">
-      <Toaster position="top-center" />
 
       {/* ── Desktop sidebar ─────────────────────────────────────────── */}
       <aside
@@ -617,7 +665,7 @@ export function LessonPlayerClient({
         )}
 
         <div ref={scrollRef} className="scrollbar-hide flex-1 overflow-y-auto">
-          <article className="mx-auto w-full max-w-3xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10 lg:pb-16">
+          <article ref={articleRef} className="mx-auto w-full max-w-3xl px-4 pb-32 pt-6 sm:px-6 sm:pt-10 lg:pb-16">
             {/* Access banners */}
             {isOpenGuestShowcase ? (
               <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
@@ -981,6 +1029,26 @@ export function LessonPlayerClient({
         </div>
       </div>
 
+      {/* ── Contextual selection pill ───────────────────────────────── */}
+      {selectionQuote && !tutorOpen && activeTab === "lesson" && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 lg:bottom-6">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setAttachedQuote(selectionQuote);
+              setSelectionQuote(null);
+              window.getSelection()?.removeAllRanges();
+              setTutorOpen(true);
+            }}
+            className="pointer-events-auto inline-flex max-w-md items-center gap-2 rounded-full border border-ink/10 bg-ink px-4 py-2.5 text-xs font-semibold text-white shadow-xl transition hover:scale-[1.02] hover:bg-ink/90"
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-electric" />
+            <span className="truncate">Ask {teacher.name} about selection</span>
+          </button>
+        </div>
+      )}
+
       {/* ── Overlays ────────────────────────────────────────────────── */}
       {tutorOpen && (
         <TeacherDock
@@ -992,6 +1060,9 @@ export function LessonPlayerClient({
           sectionTitle={currentModule?.title}
           teacher={teacher}
           isGuest={isGuest}
+          attachedQuote={attachedQuote}
+          onConsumeQuote={() => setAttachedQuote(null)}
+          videoMoment={videoMoment}
           onClose={() => setTutorOpen(false)}
         />
       )}

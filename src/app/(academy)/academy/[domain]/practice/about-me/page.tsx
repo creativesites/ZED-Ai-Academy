@@ -1,6 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
-import { Toaster } from "@/components/ui/sonner";
 import { TenantNavbar } from "@/components/tenant/TenantNavbar";
 import { WhatTeacherKnowsView } from "@/components/tutor/practice/WhatTeacherKnowsView";
 import { createClient } from "@/lib/supabase/server";
@@ -43,7 +42,6 @@ export default async function TenantAboutMePage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <Toaster />
       <TenantNavbar tenant={company} staffRole={staffRole} />
       <WhatTeacherKnowsView
         data={data}

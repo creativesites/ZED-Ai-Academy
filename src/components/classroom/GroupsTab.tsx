@@ -23,6 +23,7 @@ import {
   updateClassroomGroup,
   deleteClassroomGroup,
   getCompanyCourses,
+  getAcademyInstructors,
 } from "@/actions/classroom";
 import {
   Dialog,
@@ -49,6 +50,7 @@ const COHORT_COLORS = [
 export function GroupsTab({ companyId, companySlug }: { companyId: string; companySlug: string }) {
   const [groups, setGroups] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
+  const [instructors, setInstructors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<any | null>(null);
@@ -57,18 +59,21 @@ export function GroupsTab({ companyId, companySlug }: { companyId: string; compa
   // Controlled form state (Create & Edit)
   const [formName, setFormName] = useState("");
   const [formCourseId, setFormCourseId] = useState("all");
+  const [formTeacherId, setFormTeacherId] = useState("all");
   const [formPeriod, setFormPeriod] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [selectedColor, setSelectedColor] = useState<string>(DEFAULT_PRIMARY_COLOR);
 
   async function load() {
     try {
-      const [groupsData, coursesData] = await Promise.all([
+      const [groupsData, coursesData, instructorsData] = await Promise.all([
         getClassroomGroups(companyId),
         getCompanyCourses(companyId),
+        getAcademyInstructors(companyId).catch(() => []),
       ]);
       setGroups(groupsData || []);
       setCourses(coursesData || []);
+      setInstructors(instructorsData || []);
     } catch {
       toast.error("Failed to load subjects & classes");
     } finally {
@@ -84,6 +89,7 @@ export function GroupsTab({ companyId, companySlug }: { companyId: string; compa
     setEditingGroup(null);
     setFormName("");
     setFormCourseId("all");
+    setFormTeacherId("all");
     setFormPeriod("");
     setFormDescription("");
     setSelectedColor(DEFAULT_PRIMARY_COLOR);
@@ -94,6 +100,7 @@ export function GroupsTab({ companyId, companySlug }: { companyId: string; compa
     setEditingGroup(group);
     setFormName(group.name || "");
     setFormCourseId(group.course_id || group.course?.id || "all");
+    setFormTeacherId(group.primary_teacher_id || "all");
     setFormPeriod(group.academic_period || "");
     setFormDescription(group.description || "");
     setSelectedColor(group.color || DEFAULT_PRIMARY_COLOR);
@@ -110,6 +117,7 @@ export function GroupsTab({ companyId, companySlug }: { companyId: string; compa
     formData.append("companySlug", companySlug);
     formData.append("name", formName.trim());
     formData.append("courseId", formCourseId || "all");
+    formData.append("primaryTeacherId", formTeacherId || "all");
     formData.append("academicPeriod", formPeriod.trim());
     formData.append("description", formDescription.trim());
     formData.append("color", selectedColor);
@@ -258,6 +266,26 @@ export function GroupsTab({ companyId, companySlug }: { companyId: string; compa
                 />
               </div>
             </div>
+
+            {instructors.length > 0 && (
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  Lead Instructor
+                </label>
+                <select
+                  value={formTeacherId}
+                  onChange={(e) => setFormTeacherId(e.target.value)}
+                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-ink outline-none focus:border-brand"
+                >
+                  <option value="all">Unassigned / Shared Teaching Team</option>
+                  {instructors.map((inst: any) => (
+                    <option key={inst.id} value={inst.id}>
+                      {inst.full_name || inst.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">

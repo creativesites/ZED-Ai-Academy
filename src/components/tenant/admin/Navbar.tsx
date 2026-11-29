@@ -43,7 +43,7 @@ export function TenantAdminNavbar({ slug, name }: { slug: string; name: string }
     { label: "Courses", href: `${base}/courses`, icon: BookOpen },
     { label: "AI Teachers", shortLabel: "AI Tutor", href: `${base}/ai-teachers`, icon: Sparkles },
     { label: "Enrollments", shortLabel: "Students", href: `${base}/enrollments`, icon: UserCheck },
-    { label: "Classroom", href: `${base}/classroom`, icon: Layers },
+    { label: "Classes", href: `${base}/classes`, icon: Layers },
     { label: "Staff", href: `${base}/staff`, icon: Users },
     { label: "Live Sessions", href: `${base}/live-sessions`, icon: Video },
     { label: "Settings", href: `${base}/settings/site`, icon: Settings },

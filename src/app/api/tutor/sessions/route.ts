@@ -1,12 +1,12 @@
 import { auth } from "@clerk/nextjs/server";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { pinScenarioVersion } from "@/lib/tutor/authoring/versions-server";
 import { isSchemaUnavailableError } from "@/lib/tutor/mastery/server";
 import { applyModePreference, chooseStartMode } from "@/lib/tutor/mode-policy";
 import { resolveTutorAccess } from "@/lib/tutor/server/access";
-import { mintLiveToken } from "@/lib/tutor/server/gemini-calls";
+import { mintLiveToken, warmTutorLineTts } from "@/lib/tutor/server/gemini-calls";
 import {
   loadSessionContext,
   personaPronunciationGlossary,
@@ -203,6 +203,25 @@ export async function POST(req: NextRequest) {
       openingInstruction: buildOpeningWithWarmup(OPENING_INSTRUCTION, sessionContext.learnerProfile),
       deferTts: true,
     });
+    const openingSayLines = opening.events.filter(
+      (e): e is Extract<(typeof opening.events)[number], { type: "say" }> => e.type === "say" && !e.audioUrl,
+    );
+    if (openingSayLines.length > 0 && mode !== "text") {
+      after(async () => {
+        await Promise.allSettled(
+          openingSayLines.map((line) =>
+            warmTutorLineTts({
+              text: line.text,
+              voiceName: persona.voiceName,
+              glossary: persona.pronunciationGlossary,
+              companyId: session.company_id,
+              userId,
+              sessionId: session.id,
+            }),
+          ),
+        );
+      });
+    }
     return NextResponse.json({
       sessionId: session.id,
       mode,

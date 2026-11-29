@@ -1,6 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/super-admin";
 import { SuperAdminNav } from "@/components/superadmin/SuperAdminNav";
-import { Toaster } from "@/components/ui/sonner";
 
 export const metadata = {
   title: "Super Admin Control Plane",
@@ -18,7 +17,6 @@ export default async function SuperAdminLayout({
     <div className="min-h-screen bg-[#070b12] text-slate-100 flex flex-col font-sans selection:bg-brand/30 selection:text-white">
       <SuperAdminNav adminName={profile.full_name || "Super Admin"} />
       <main className="flex-1 pb-16">{children}</main>
-      <Toaster position="bottom-right" richColors />
     </div>
   );
 }

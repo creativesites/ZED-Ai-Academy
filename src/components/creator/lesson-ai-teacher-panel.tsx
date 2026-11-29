@@ -36,7 +36,9 @@ import { Teacher } from "@/components/tutor/avatar/Teacher";
 import { DEFAULT_PERSONA_LOOK } from "@/components/tutor/avatar/types";
 import { TutorSession } from "@/components/tutor/practice/TutorSession";
 import { FlowStoryboard } from "@/components/tutor/studio/FlowStoryboard";
+import { SimulationLabPanel } from "@/components/tutor/studio/SimulationLabPanel";
 import { createTeacherPreviewClient } from "@/components/tutor/studio/previewClient";
+import { decideFlowPublishGate } from "@/lib/tutor/authoring/approvals";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -131,6 +133,10 @@ export function LessonAITeacherPanel({
   const [savedScenario, setSavedScenario] = useState<ScenarioRecord | null>(null);
   const [addingToLesson, setAddingToLesson] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewedByAuthor, setPreviewedByAuthor] = useState(false);
+  const [passedEvalRunId, setPassedEvalRunId] = useState<string | null>(null);
+  const [gateOverrideNote, setGateOverrideNote] = useState("");
+  const [showGateOverride, setShowGateOverride] = useState(false);
 
   // Teacher moments state
   const [moments, setMoments] = useState<TeacherMomentRecord[]>(initialMoments);
@@ -285,6 +291,18 @@ export function LessonAITeacherPanel({
   async function persistCurrentFlow(): Promise<ScenarioRecord> {
     if (!flow) throw new Error("No flow to save");
     const status = courseStatus === "published" ? "published" : "draft";
+    const gate = decideFlowPublishGate({
+      targetStatus: status,
+      passedEvalRunId,
+      previewedByAuthor,
+      gateOverrideNote,
+    });
+    if (!gate.allowed) {
+      setShowGateOverride(true);
+      throw new Error(gate.reason);
+    }
+    const validEvalUuid =
+      passedEvalRunId && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(passedEvalRunId) ? passedEvalRunId : null;
     const saved = await upsertScenario({
       id: savedScenario?.id,
       companyId,
@@ -310,6 +328,8 @@ export function LessonAITeacherPanel({
       visibility: "course",
       style: flow.style,
       status,
+      evalRunId: validEvalUuid,
+      gateOverrideNote: gate.overrideNote,
     });
     setSavedScenario(saved);
     // P2-01: the reviewed objectives ("accept all", edited inline above) go into the course registry and
@@ -753,11 +773,56 @@ export function LessonAITeacherPanel({
               }}
             />
 
+            <SimulationLabPanel
+              flow={{
+                companyId,
+                courseId,
+                lessonId,
+                scenarioId: savedScenario?.id ?? null,
+                title: flow.title,
+                goal: flow.goal,
+                skillPack: flow.skillPack,
+                maxMinutes: flow.maxMinutes,
+                beats: flow.steps
+                  .filter((s) => s.goal.trim().length > 0)
+                  .map((s) => ({ id: s.id, goal: s.goal.trim() })),
+                targetItems: flow.targetItems,
+                objectives: objectives
+                  .filter((o) => o.text.trim().length >= 3)
+                  .map((o, idx) => ({ id: o.id || `obj-${idx + 1}`, text: o.text.trim() })),
+                personaName: selectedPersona?.display_name ?? selectedPersona?.name ?? undefined,
+                personalityPrompt: selectedPersona?.personality_prompt ?? undefined,
+                languages: selectedPersona?.languages ?? undefined,
+              }}
+              onGateEvaluated={({ passedGate, evalRunId }) => {
+                setPassedEvalRunId(passedGate ? evalRunId : null);
+                if (passedGate) setShowGateOverride(false);
+              }}
+            />
+
+            {showGateOverride && !passedEvalRunId && !previewedByAuthor && courseStatus === "published" && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs text-amber-950">
+                <p className="font-bold">
+                  This course is live — test as student, pass Simulation Lab, or enter a quick override reason:
+                </p>
+                <Input
+                  value={gateOverrideNote}
+                  onChange={(e) => setGateOverrideNote(e.target.value)}
+                  placeholder="Override reason (e.g., Reviewed steps manually)…"
+                  className="bg-white text-xs"
+                />
+              </div>
+            )}
+
             <div className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setPreviewOpen(true)}
+                onClick={() => {
+                  setPreviewedByAuthor(true);
+                  setShowGateOverride(false);
+                  setPreviewOpen(true);
+                }}
                 className="h-10 rounded-xl border-slate-300 text-xs font-bold text-ink"
               >
                 <Play className="mr-1.5 h-3.5 w-3.5 text-brand-text" />

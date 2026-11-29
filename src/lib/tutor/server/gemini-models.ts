@@ -92,9 +92,10 @@ function turnJsonRequest(input: TurnJsonInput): TextRequestInput {
                 },
               },
               {
-                text: lastTurnText && lastTurnText !== "Learner: [shared work image]"
-                  ? `${lastTurnText}\n\nExamine the learner's uploaded image of their work above carefully. Point out what they did well, spot any specific mistake or gap, and guide them step by step using show_board if helpful.`
-                  : "The learner uploaded a photo/screenshot of their work above. Examine it carefully, praise what they did well, point out any specific error or next step, and guide them warmly using show_board if helpful.",
+                text:
+                  lastTurnText && lastTurnText !== "Learner: [shared work image]"
+                    ? `${lastTurnText}\n\nExamine the learner's uploaded image of their work above carefully. Emit a \`show_board\` event with \`kind: "homework_review"\` and \`payload\` JSON \`{"summary":"...","steps":[{"step":"Step 1","status":"correct|partial|error|hint","work":"transcribed math ($...$) or code","feedback":"specific explanation"}],"nextAction":"..."}\` marking what is right and pinpointing the first error without giving away the entire final solution.`
+                    : `The learner uploaded a photo/screenshot of their work above. Examine it carefully and emit a \`show_board\` event with \`kind: "homework_review"\` and \`payload\` JSON \`{"summary":"...","steps":[{"step":"Step 1","status":"correct|partial|error|hint","work":"transcribed math ($...$) or code","feedback":"specific explanation"}],"nextAction":"..."}\` praising what is right and guiding them through the first mistake step by step.`,
               },
             ],
           },

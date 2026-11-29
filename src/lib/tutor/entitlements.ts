@@ -57,6 +57,9 @@ export type TutorAccessFacts = {
     companyId: string;
     groupId: string | null;
     learnerInGroup: boolean;
+    /** P3-06: true when `tutor_assignment_learners` restricts this assignment to specific learners. */
+    targetedToLearners?: boolean;
+    learnerTargeted?: boolean;
   };
   persona: null | { exists: boolean; active: boolean; id: string };
   settings: {
@@ -139,7 +142,11 @@ export function decideTutorAccess(facts: TutorAccessFacts): TutorAccessDecision 
       return deny("assignment_scenario_mismatch");
     }
     if (assignment.companyId !== facts.companyId) return deny("assignment_not_found");
-    if (assignment.groupId !== null && !assignment.learnerInGroup) return deny("assignment_not_for_learner");
+    if (assignment.targetedToLearners) {
+      if (!assignment.learnerTargeted) return deny("assignment_not_for_learner");
+    } else if (assignment.groupId !== null && !assignment.learnerInGroup) {
+      return deny("assignment_not_for_learner");
+    }
     if (scenario.courseId !== null && facts.enrolledInCourse !== true) return deny("not_enrolled");
   } else {
     return deny("scenario_not_in_library");

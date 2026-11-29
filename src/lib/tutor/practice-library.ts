@@ -31,7 +31,10 @@ const SKILL_PACK_LABEL: Record<SkillPack, string> = {
   "language-bem": "Bemba (Ichibemba)",
   "language-ny": "Nyanja (Chinyanja)",
   "language-tog": "Tonga (Chitonga)",
-  "health-sim": "Health conversations",
+  "health-sim": "Health & Clinical Simulation",
+  "ai-practitioner": "Applied AI & Prompting",
+  "coding-mentor": "Coding & Debugging",
+  "business-case": "Business & Finance Case",
   "general-tutor": "General",
 };
 

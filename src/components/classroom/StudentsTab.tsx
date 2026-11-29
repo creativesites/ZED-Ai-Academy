@@ -164,16 +164,13 @@ export function StudentsTab({
                         onClick={() => onViewPerformance?.(student.id)}
                         className="rounded-xl font-bold text-slate-600 flex items-center gap-2 p-3 focus:bg-brand/5 focus:text-brand-text cursor-pointer"
                       >
-                        <UserCheck className="h-4 w-4" /> View Gradebook & Scores
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="rounded-xl font-bold text-slate-600 flex items-center gap-2 p-3 focus:bg-brand/5 focus:text-brand-text cursor-pointer">
-                        <Shield className="h-4 w-4" /> Change Permissions
+                        <UserCheck className="h-4 w-4" /> View Gradebook &amp; Scores
                       </DropdownMenuItem>
                       
                       {groups.length > 0 && (
                         <DropdownMenuSub>
                           <DropdownMenuSubTrigger className="rounded-xl font-bold text-slate-600 flex items-center gap-2 p-3 focus:bg-brand/5 focus:text-brand-text cursor-pointer">
-                            <UsersRound className="h-4 w-4" /> Assign to Group
+                            <UsersRound className="h-4 w-4" /> Assign to Cohort
                           </DropdownMenuSubTrigger>
                           <DropdownMenuPortal>
                             <DropdownMenuSubContent className="rounded-2xl p-2 border-slate-100 shadow-xl min-w-[160px]">
@@ -184,6 +181,7 @@ export function StudentsTab({
                                     try {
                                       await addGroupMember(group.id, student.id, companyId, companySlug);
                                       toast.success(`Assigned to ${group.name}`);
+                                      await load();
                                     } catch (e: any) {
                                       toast.error(e.message);
                                     }
@@ -198,10 +196,34 @@ export function StudentsTab({
                         </DropdownMenuSub>
                       )}
 
-                      <div className="h-px bg-slate-50 my-1" />
-                      <DropdownMenuItem className="rounded-xl font-bold text-red-600 flex items-center gap-2 p-3 focus:bg-red-50 focus:text-red-700 cursor-pointer">
-                        <Trash2 className="h-4 w-4" /> Remove from Academy
-                      </DropdownMenuItem>
+                      {groups.length > 0 && (
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger className="rounded-xl font-bold text-red-600 flex items-center gap-2 p-3 focus:bg-red-50 focus:text-red-700 cursor-pointer">
+                            <Trash2 className="h-4 w-4" /> Remove from Cohort
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuPortal>
+                            <DropdownMenuSubContent className="rounded-2xl p-2 border-slate-100 shadow-xl min-w-[160px]">
+                              {groups.map(group => (
+                                <DropdownMenuItem
+                                  key={`remove-${group.id}`}
+                                  onClick={async () => {
+                                    try {
+                                      await removeGroupMember(group.id, student.id, companyId, companySlug);
+                                      toast.success(`Removed from ${group.name}`);
+                                      await load();
+                                    } catch (e: any) {
+                                      toast.error(e.message);
+                                    }
+                                  }}
+                                  className="rounded-xl font-bold text-red-600 flex items-center p-3 focus:bg-red-50 focus:text-red-700 cursor-pointer"
+                                >
+                                  {group.name}
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuSubContent>
+                          </DropdownMenuPortal>
+                        </DropdownMenuSub>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}

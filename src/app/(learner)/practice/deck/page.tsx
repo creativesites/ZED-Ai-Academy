@@ -1,6 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Toaster } from "@/components/ui/sonner";
 import { VocabDeckReview } from "@/components/tutor/practice/VocabDeckReview";
 import { loadLearnerDeck } from "@/lib/tutor/server/learner-overview";
 
@@ -14,13 +13,10 @@ export default async function PracticeDeckPage() {
   const cards = await loadLearnerDeck(userId).catch(() => []);
 
   return (
-    <>
-      <Toaster />
-      <VocabDeckReview
-        initialCards={cards}
-        backHref="/practice"
-        backLabel="Back to Teacher"
-      />
-    </>
+    <VocabDeckReview
+      initialCards={cards}
+      backHref="/practice"
+      backLabel="Back to Teacher"
+    />
   );
 }

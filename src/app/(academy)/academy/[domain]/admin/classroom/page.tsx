@@ -1,74 +1,48 @@
-import { auth } from "@clerk/nextjs/server";
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { ClassroomTabs } from "@/components/classroom/ClassroomTabs";
-import { Building2 } from "lucide-react";
-import { getCurrentTenantAccess, isTeachingRole } from "@/lib/tenants/access";
+import { requireTeacher } from "@/lib/tenants/context";
+import { classesAdminPath, classroomPath } from "@/lib/routes";
 
 export const metadata = {
-  title: "Admin Classroom",
+  title: "Classes Console — Admin",
 };
 
-export default async function AdminClassroomPage({
+const LEGACY_ADMIN_TABS: Record<string, string> = {
+  overview: "",
+  groups: "",
+  timetable: "/schedule",
+  assignments: "/assignments",
+  materials: "/materials",
+  notices: "/notices",
+  gradebook: "/gradebook",
+  history: "/attendance",
+};
+
+export default async function AdminClassroomRedirectPage({
   params,
   searchParams,
 }: {
   params: Promise<{ domain: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; studentId?: string; cohort?: string }>;
 }) {
   const { domain } = await params;
-  const { tab } = await searchParams;
-  const { userId } = await auth();
+  const { tab, studentId, cohort } = await searchParams;
+  const ctx = await requireTeacher(domain);
 
-  if (!userId) {
-    redirect("/sign-in");
+  if (tab === "session") {
+    const qs = cohort && cohort !== "all" ? `?group=${encodeURIComponent(cohort)}` : "";
+    redirect(classroomPath(ctx.company.slug, `/live${qs}`, ctx.basePath));
   }
 
-  const supabase = createClient();
-
-  // Get the company
-  const { data: company } = await supabase
-    .from("companies")
-    .select("id, name, slug")
-    .eq("slug", domain)
-    .single();
-
-  if (!company) {
-    redirect("/dashboard");
+  if (tab === "discussions") {
+    const qs = cohort && cohort !== "all" ? `?group=${encodeURIComponent(cohort)}` : "";
+    redirect(classroomPath(ctx.company.slug, `/community${qs}`, ctx.basePath));
   }
 
-  const access = await getCurrentTenantAccess(company.id);
-
-  if (!access?.isSuperAdmin && !access?.isMember) {
-    redirect("/dashboard");
+  const subPath = tab ? LEGACY_ADMIN_TABS[tab] ?? "" : "";
+  const target = classesAdminPath(ctx.company.slug, subPath, ctx.basePath);
+  if (studentId && subPath === "/gradebook") {
+    redirect(`${target}?studentId=${encodeURIComponent(studentId)}`);
   }
 
-  const isAdminOrInstructor = access.isSuperAdmin || isTeachingRole(access.tenantRole);
-
-  return (
-    <div className="bg-slate-50 min-h-screen py-5 md:py-7">
-      <div className="container max-w-7xl px-3 sm:px-6">
-        <div className="mb-5 flex items-center gap-3 min-w-0">
-          <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs border border-slate-200/80 p-2">
-            <Building2 className="h-5 w-5 text-ink" />
-          </div>
-          <div className="min-w-0">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-brand/10 text-brand-text text-[10px] font-bold uppercase tracking-wider">
-              Management Console
-            </span>
-            <h1 className="text-lg sm:text-2xl font-bold text-ink tracking-tight truncate mt-0.5">
-              {company.name} <span className="text-brand-text">Classroom</span>
-            </h1>
-          </div>
-        </div>
-        
-        <ClassroomTabs 
-          companyId={company.id} 
-          isAdminOrInstructor={isAdminOrInstructor} 
-          companySlug={company.slug}
-          initialTab={tab as any}
-        />
-      </div>
-    </div>
-  );
+  redirect(target);
 }

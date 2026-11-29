@@ -5,7 +5,9 @@ import { uploadCourseMedia } from "@/lib/media/upload-course-media";
 import { Loader2, Upload, X, ImageIcon, FileText } from "lucide-react";
 
 type Props = {
+  /** A course id, or "site-assets" (then tenantSlug is required) for academy site images. */
   courseId: string;
+  tenantSlug?: string;
   folder: string;
   accept?: string;
   label?: string;
@@ -14,13 +16,7 @@ type Props = {
   onUpload: (url: string, name: string, size: number) => void;
 };
 
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-export function FileUpload({ courseId, folder, accept, label, currentUrl, isImage = false, onUpload }: Props) {
+export function FileUpload({ courseId, tenantSlug: _tenantSlug, folder, accept, label, currentUrl, isImage = false, onUpload }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -101,7 +97,7 @@ export function FileUpload({ courseId, folder, accept, label, currentUrl, isImag
           <span className="text-slate-500">
             {pending
               ? "Uploading…"
-              : `Drop file here or `}
+              : "Drop file here or "}
             {!pending && (
               <span className="font-medium text-blue-600">browse</span>
             )}

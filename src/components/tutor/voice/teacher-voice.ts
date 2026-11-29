@@ -14,6 +14,7 @@ import {
 } from "@/lib/tutor/visemes";
 import type { VisemeValue } from "@/lib/tutor/contract.generated";
 import { applyPronunciationGlossary, type PronunciationEntry } from "@/lib/tutor/pronunciation";
+import { decodeBase64Audio } from "@/lib/tutor/tts-dedup";
 import { secondsToMs } from "@/lib/tutor/speaking-time";
 
 /** How often the mouth is updated from the audio (about 40 Hz, inside the 30-60 Hz target). */
@@ -42,8 +43,10 @@ export class TeacherVoice {
   private playbackRate = 1;
   private language: string | null = null;
   private ttsVoice: string | null = null;
+  private sessionId: string | null = null;
   private pronunciationGlossary: PronunciationEntry[] = [];
   private ttsCache = new Map<string, Promise<string | null>>();
+  private objectUrls = new Set<string>();
   /** Set when the element was routed through a context that would not run. Plays direct from then on. */
   private analyserDisabled = false;
 
@@ -97,6 +100,11 @@ export class TeacherVoice {
     this.ttsVoice = voice ?? null;
   }
 
+  /** Associates synthesized lines with an active tutor session for accurate tenant billing. */
+  setSessionId(sessionId: string | null | undefined): void {
+    this.sessionId = sessionId ?? null;
+  }
+
   /** Sets optional persona pronunciation overrides applied to TTS text while captions keep real spelling. */
   setPronunciationGlossary(entries: readonly PronunciationEntry[] | null | undefined): void {
     this.pronunciationGlossary = entries ? [...entries] : [];
@@ -110,6 +118,21 @@ export class TeacherVoice {
     }
   }
 
+  private clearObjectUrls(): void {
+    if (typeof URL === "undefined" || typeof URL.revokeObjectURL !== "function") {
+      this.objectUrls.clear();
+      return;
+    }
+    for (const url of this.objectUrls) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Ignore invalid/already-revoked object URLs
+      }
+    }
+    this.objectUrls.clear();
+  }
+
   private resolveTtsUrl(text: string): Promise<string | null> {
     const voice = this.ttsVoice;
     if (!voice) return Promise.resolve(null);
@@ -118,6 +141,7 @@ export class TeacherVoice {
     const existing = this.ttsCache.get(key);
     if (existing) return existing;
 
+    const sessionId = this.sessionId;
     const promise = (async () => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TTS_FETCH_TIMEOUT_MS);
@@ -126,11 +150,28 @@ export class TeacherVoice {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify({ text: spokenText, voice }),
+          body: JSON.stringify({
+            text: spokenText,
+            voice,
+            ...(sessionId ? { sessionId } : {}),
+          }),
           signal: controller.signal,
         });
         if (!res.ok) return null;
-        const data = (await res.json().catch(() => null)) as { url?: unknown } | null;
+        const data = (await res.json().catch(() => null)) as {
+          url?: unknown;
+          audioBase64?: unknown;
+          mimeType?: unknown;
+        } | null;
+        if (typeof data?.audioBase64 === "string" && typeof URL !== "undefined" && typeof Blob !== "undefined") {
+          const bytes = decodeBase64Audio(data.audioBase64);
+          if (bytes) {
+            const mime = typeof data.mimeType === "string" && data.mimeType ? data.mimeType : "audio/wav";
+            const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+            this.objectUrls.add(blobUrl);
+            return blobUrl;
+          }
+        }
         return typeof data?.url === "string" && data.url ? data.url : null;
       } catch {
         return null;
@@ -140,7 +181,10 @@ export class TeacherVoice {
     })();
 
     // Cap cache size to keep memory bounded across long sessions
-    if (this.ttsCache.size > 40) this.ttsCache.clear();
+    if (this.ttsCache.size > 40) {
+      this.ttsCache.clear();
+      this.clearObjectUrls();
+    }
     this.ttsCache.set(key, promise);
     // A failed or timed-out fetch is not remembered, so the line is retried the next time it is spoken.
     void promise.then((url) => {
@@ -185,6 +229,13 @@ export class TeacherVoice {
   /** Stops anything playing. The EventPlayer also aborts the running line through its signal. */
   stopPlayback(): void {
     this.element?.pause();
+  }
+
+  /** Stops playback and releases cached Blob URLs when unmounting. */
+  dispose(): void {
+    this.stopPlayback();
+    this.ttsCache.clear();
+    this.clearObjectUrls();
   }
 
   /**

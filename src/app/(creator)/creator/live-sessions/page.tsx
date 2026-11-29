@@ -91,7 +91,7 @@ export default async function CreatorLiveSessionsPage() {
       .order("start_time"),
     supabase
       .from("live_session_bookings")
-      .select("*, profiles!live_session_bookings_learner_id_fkey(full_name, email), courses(title), live_session_services(title), zoom_meetings(zoom_meeting_id)")
+      .select("*, profiles!live_session_bookings_learner_id_fkey(full_name, email), courses(title), live_session_services(title)")
       .eq("instructor_id", userId)
       .in("status", ["requested", "confirmed", "reschedule_requested"])
       .order("starts_at", { ascending: true }),
@@ -279,7 +279,6 @@ export default async function CreatorLiveSessionsPage() {
                   </div>
                   <InstructorJoinButton
                     bookingId={booking.id}
-                    roomName={(booking as any).zoom_meetings?.[0]?.zoom_meeting_id || (booking as any).zoom_meetings?.zoom_meeting_id || booking.id}
                     sessionTitle={(booking as any).live_session_services?.title ?? "Live Session"}
                     learnerName={(booking as any).profiles?.full_name ?? (booking as any).profiles?.email ?? null}
                     startsAt={booking.starts_at}
@@ -302,7 +301,6 @@ export default async function CreatorLiveSessionsPage() {
                   <p className="mt-1 text-xs font-bold uppercase tracking-widest text-green-600">{booking.status.replace(/_/g, " ")}</p>
                   <InstructorJoinButton
                     bookingId={booking.id}
-                    roomName={(booking as any).zoom_meetings?.[0]?.zoom_meeting_id || (booking as any).zoom_meetings?.zoom_meeting_id || booking.id}
                     sessionTitle={(booking as any).live_session_services?.title ?? "Live Session"}
                     learnerName={(booking as any).profiles?.full_name ?? (booking as any).profiles?.email ?? null}
                     startsAt={booking.starts_at}

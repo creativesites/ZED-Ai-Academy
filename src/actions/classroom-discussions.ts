@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
-import { requireTenantMember, requireTenantTeacher } from "@/lib/tenants/access";
+import { requireTenantMember, requireTenantTeacher, isTeachingRole } from "@/lib/tenants/access";
 import {
   signClassroomStorageUrls,
   uploadFileToClassroomBucket,
 } from "@/lib/storage/classroom-bucket";
+import { getLearnerCohortIds, validatePreUploadedPath } from "@/lib/classroom/authz-helpers";
 
 export interface ClassroomChannel {
   id: string;
@@ -82,11 +83,40 @@ const DEFAULT_CHANNELS = [
   },
 ];
 
+async function verifyChannelAccess(
+  supabase: ReturnType<typeof createServiceClient>,
+  channelId: string,
+  companyId: string,
+  userId: string,
+  isFaculty: boolean
+) {
+  const { data: channel, error } = await supabase
+    .from("classroom_channels")
+    .select("id, company_id, cohort_id")
+    .eq("id", channelId)
+    .eq("company_id", companyId)
+    .maybeSingle();
+
+  if (error || !channel) {
+    throw new Error("Discussion channel not found in this academy.");
+  }
+
+  if (!isFaculty && channel.cohort_id) {
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+    if (!learnerCohorts.includes(channel.cohort_id)) {
+      throw new Error("You do not have access to this cohort channel.");
+    }
+  }
+
+  return channel;
+}
+
 export async function getClassroomChannels(
   companyId: string,
   cohortId?: string | null
 ): Promise<ClassroomChannel[]> {
-  const { supabase } = await requireTenantMember(companyId);
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isFaculty = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
 
   let query = supabase
     .from("classroom_channels")
@@ -96,20 +126,43 @@ export async function getClassroomChannels(
     `)
     .eq("company_id", companyId);
 
-  if (cohortId && cohortId !== "all") {
+  if (!isFaculty) {
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+    if (cohortId && cohortId !== "all") {
+      query = learnerCohorts.includes(cohortId)
+        ? query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`)
+        : query.is("cohort_id", null);
+    } else if (learnerCohorts.length > 0) {
+      query = query.or(`cohort_id.is.null,cohort_id.in.(${learnerCohorts.join(",")})`);
+    } else {
+      query = query.is("cohort_id", null);
+    }
+  } else if (cohortId && cohortId !== "all") {
     query = query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`);
   }
 
-  const { data, error } = await query.order("is_default", { ascending: false }).order("created_at", { ascending: true });
+  const { data, error } = await query
+    .order("is_default", { ascending: false })
+    .order("created_at", { ascending: true });
 
   if (error) {
     console.error("Fetch channels error:", error);
     return [];
   }
 
-  // Auto-seed default channels if this company has none yet
   if (!data || data.length === 0) {
     try {
+      // Guard against concurrent seed races by checking existing academy-wide channels first
+      const { data: existingGlobal } = await supabase
+        .from("classroom_channels")
+        .select("*, cohort:classroom_groups(id, name)")
+        .eq("company_id", companyId)
+        .is("cohort_id", null);
+
+      if (existingGlobal && existingGlobal.length > 0) {
+        return existingGlobal;
+      }
+
       const inserts = DEFAULT_CHANNELS.map((ch) => ({
         company_id: companyId,
         cohort_id: null,
@@ -133,7 +186,15 @@ export async function getClassroomChannels(
     }
   }
 
-  return data ?? [];
+  // Dedupe default channels if previous concurrent loads inserted duplicates
+  const seenDefaultNames = new Set<string>();
+  return (data ?? []).filter((ch: any) => {
+    if (!ch.cohort_id && ch.is_default) {
+      if (seenDefaultNames.has(ch.name)) return false;
+      seenDefaultNames.add(ch.name);
+    }
+    return true;
+  });
 }
 
 export async function createClassroomChannel(formData: FormData) {
@@ -174,6 +235,7 @@ export async function createClassroomChannel(formData: FormData) {
   }
 
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/community`);
   return { success: true, channel };
 }
 
@@ -182,7 +244,10 @@ export async function getClassroomMessages(
   companyId: string,
   limit: number = 100
 ): Promise<ClassroomMessage[]> {
-  const { supabase } = await requireTenantMember(companyId);
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isFaculty = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
+
+  await verifyChannelAccess(supabase, channelId, companyId, userId, isFaculty);
 
   const { data, error } = await supabase
     .from("classroom_messages")
@@ -191,6 +256,7 @@ export async function getClassroomMessages(
       user:profiles!classroom_messages_user_id_fkey(id, full_name, avatar_url, role)
     `)
     .eq("channel_id", channelId)
+    .eq("company_id", companyId)
     .order("created_at", { ascending: true })
     .limit(limit);
 
@@ -228,20 +294,46 @@ export async function getClassroomMessages(
 
 export async function postClassroomMessage(formData: FormData) {
   const companyId = formData.get("companyId") as string;
-  const companySlug = formData.get("companySlug") as string;
   const channelId = formData.get("channelId") as string;
   const content = (formData.get("content") as string)?.trim();
+  const replyToId = (formData.get("replyToId") as string)?.trim() || null;
 
-  const { userId, supabase } = await requireTenantMember(companyId);
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isFaculty = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
 
   if (!channelId) throw new Error("Channel ID is required.");
 
+  await verifyChannelAccess(supabase, channelId, companyId, userId, isFaculty);
+
+  if (replyToId) {
+    const { data: parentMsg } = await supabase
+      .from("classroom_messages")
+      .select("id")
+      .eq("id", replyToId)
+      .eq("channel_id", channelId)
+      .eq("company_id", companyId)
+      .maybeSingle();
+    if (!parentMsg) throw new Error("Reply target message not found.");
+  }
+
   const attachments: MessageAttachment[] = [];
+  const preUrl = (formData.get("preUploadedFileUrl") as string)?.trim();
+  const preName = (formData.get("preUploadedFileName") as string)?.trim();
+  const preSize = parseInt((formData.get("preUploadedFileSize") as string) || "0", 10);
+  const preType = (formData.get("preUploadedFileType") as string)?.trim();
   const file = formData.get("file") as File | null;
 
-  if (file && file.size > 0) {
+  if (preUrl && preName) {
+    const validatedPath = validatePreUploadedPath(preUrl, `${companyId}/discussions/${userId}/`);
+    attachments.push({
+      name: preName,
+      url: validatedPath,
+      size: Number.isFinite(preSize) ? preSize : 0,
+      type: preType || "application/octet-stream",
+    });
+  } else if (file && file.size > 0) {
     const cleanFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const filePath = `${companyId}/discussions/${channelId}/${Date.now()}_${cleanFileName}`;
+    const filePath = `${companyId}/discussions/${userId}/${channelId}_${Date.now()}_${cleanFileName}`;
     const serviceClient = createServiceClient();
     const { publicUrl } = await uploadFileToClassroomBucket(serviceClient, filePath, file, false);
 
@@ -266,6 +358,7 @@ export async function postClassroomMessage(formData: FormData) {
       content: content || (attachments.length > 0 ? `Shared file: ${attachments[0].name}` : ""),
       attachments: attachments as any,
       is_pinned: false,
+      reply_to_id: replyToId,
     } as any)
     .select(`
       *,
@@ -301,20 +394,24 @@ export async function deleteClassroomMessage(
   messageId: string,
   companyId: string
 ) {
-  const { userId, tenantRole, isSuperAdmin, supabase } = await requireTenantMember(companyId);
-  const isPrivileged =
-    isSuperAdmin ||
-    tenantRole === "company_admin" ||
-    tenantRole === "teacher" ||
-    tenantRole === "instructor";
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isPrivileged = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
 
-  let query = supabase.from("classroom_messages").delete().eq("id", messageId);
+  let query = supabase
+    .from("classroom_messages")
+    .delete()
+    .eq("id", messageId)
+    .eq("company_id", companyId);
+
   if (!isPrivileged) {
     query = query.eq("user_id", userId);
   }
 
-  const { error } = await query;
+  const { data: deleted, error } = await query.select("id");
   if (error) throw new Error(error.message);
+  if (!deleted || deleted.length === 0) {
+    throw new Error("Message not found or you do not have permission to delete it.");
+  }
 
   return { success: true };
 }
@@ -337,7 +434,7 @@ export async function togglePinClassroomMessage(
   return { success: true };
 }
 
-// Backward compatibility helper for legacy caller
+// Backward compatibility helpers
 export async function getClassroomDiscussions(companyId: string) {
   const channels = await getClassroomChannels(companyId);
   if (channels.length === 0) return [];

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   Award,
   BookOpen,
@@ -119,6 +120,9 @@ export function GradebookTab({
       "Completion Rate (%)",
       "Average Quiz Score (%)",
       "Passed Quizzes",
+      "Assignments Submitted",
+      "Assignments Avg Score",
+      "Live Attendance (%)",
       "Speaking Minutes",
       "Scenarios Completed",
       "Avg Speaking Score (%)",
@@ -135,6 +139,9 @@ export function GradebookTab({
       s.completionPercent,
       s.avgQuizScore,
       s.passedQuizzesCount,
+      s.assignments?.length ?? 0,
+      s.avgAssignmentScore ?? "",
+      s.totalAttendanceRecords > 0 ? s.attendancePercent : "",
       s.speakingMinutes ?? 0,
       s.scenariosCompleted ?? 0,
       s.avgSpeakingScore ?? "",
@@ -369,7 +376,7 @@ export function GradebookTab({
                     <th className="py-3.5 px-4 text-center">Quiz Score</th>
                     <th className="py-3.5 px-4 text-center">AI Speaking</th>
                     <th className="py-3.5 px-4 text-center">Assignments</th>
-                    <th className="py-3.5 px-4 text-center">Speaking</th>
+                    <th className="py-3.5 px-4 text-center">Live Attendance</th>
                     <th className="py-3.5 px-4 text-center">Certificates</th>
                     <th className="py-3.5 px-4 text-right">Actions</th>
                   </tr>
@@ -456,20 +463,40 @@ export function GradebookTab({
                       <td className="py-3.5 px-4 text-center">
                         {(() => {
                           const m = speakingByStudent[student.id];
-                          if (!m || m.sessionsCompleted === 0) {
+                          const mins = m?.speakingMinutes ?? student.speakingMinutes ?? 0;
+                          const done = m?.sessionsCompleted ?? student.scenariosCompleted ?? 0;
+                          const avg = m?.avgScore ?? student.avgSpeakingScore ?? null;
+                          if (done === 0 && mins === 0 && avg === null) {
                             return <span className="text-slate-400 text-[11px] font-bold">—</span>;
                           }
                           return (
                             <div className="inline-flex flex-col items-center gap-0.5">
-                              <span className="inline-flex items-center gap-1 rounded-lg bg-brand-soft px-2 py-0.5 text-[11px] font-black text-brand-text">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-black border",
+                                  avg !== null
+                                    ? getScoreColor(avg)
+                                    : "bg-brand-soft text-brand-text border-brand/20"
+                                )}
+                              >
                                 <Mic className="h-3 w-3" />
-                                {m.sessionsCompleted} · {m.speakingMinutes}m
+                                {avg !== null ? `${avg}%` : `${mins}m`}
                               </span>
-                              {m.avgScore !== null && (
-                                <span className="text-[10px] font-bold text-slate-500">
-                                  Avg {m.avgScore}%
-                                </span>
-                              )}
+                              <span className="text-[10px] font-semibold text-slate-500">
+                                {done} · {mins}m
+                                {student.flaggedSessionsCount > 0 && (
+                                  <>
+                                    {" · "}
+                                    <Link
+                                      href={`/academy/${companySlug}/admin/ai-teachers`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="text-amber-700 font-bold hover:underline"
+                                    >
+                                      {student.flaggedSessionsCount} flagged
+                                    </Link>
+                                  </>
+                                )}
+                              </span>
                             </div>
                           );
                         })()}
@@ -487,24 +514,20 @@ export function GradebookTab({
                         )}
                       </td>
 
-                      {/* Speaking Metrics */}
+                      {/* Live Attendance */}
                       <td className="py-3.5 px-4 text-center">
-                        {student.speakingMinutes > 0 || student.scenariosCompleted > 0 || student.avgSpeakingScore !== null ? (
+                        {student.totalAttendanceRecords > 0 && student.attendancePercent !== null ? (
                           <div className="inline-flex flex-col items-center gap-0.5">
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black border",
-                                student.avgSpeakingScore !== null
-                                  ? getScoreColor(student.avgSpeakingScore)
-                                  : "bg-teal-50 text-teal-700 border-teal-200",
+                                "inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-black border",
+                                getScoreColor(student.attendancePercent ?? 0)
                               )}
                             >
-                              <Mic className="h-3 w-3" />
-                              {student.avgSpeakingScore !== null ? `${student.avgSpeakingScore}%` : `${student.speakingMinutes}m`}
+                              {student.attendancePercent}%
                             </span>
-                            <span className="text-[10px] font-semibold text-slate-400">
-                              {student.speakingMinutes}m · {student.scenariosCompleted} done
-                              {student.flaggedSessionsCount > 0 ? ` · ${student.flaggedSessionsCount} flagged` : ""}
+                            <span className="text-[10px] text-slate-400">
+                              {student.attendedSessionsCount}/{student.totalAttendanceRecords} classes
                             </span>
                           </div>
                         ) : (

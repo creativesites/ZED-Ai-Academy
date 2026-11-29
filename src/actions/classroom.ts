@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { requireTenantMember, requireTenantTeacher } from "@/lib/tenants/access";
+import { requireTenantMember, requireTenantTeacher, isTeachingRole } from "@/lib/tenants/access";
+import { getLearnerCohortIds } from "@/lib/classroom/authz-helpers";
+import {
+  DEFAULT_TIMEZONE,
+  ISO_WEEKDAYS,
+  formatDateTimeInTimezone,
+  todayIsoInTimezone,
+} from "@/lib/time/weekdays";
 import {
   aggregateSpeakingMetricsByUser,
   emptyUserSpeakingMetrics,
@@ -130,18 +137,18 @@ export async function toggleClassroomSession(
 
       if (studentIds.length > 0) {
         const companyName = company?.name || "Your Academy";
-        const cohortQuery = isCohortScoped ? `&cohort=${cohortId}` : "";
+        const cohortQuery = isCohortScoped ? `?group=${cohortId}` : "";
         const notifications = studentIds.map((pid: string) => ({
           user_id: pid,
           type: "live_session",
-          title: `🔴 Live Class is in Session!`,
+          title: `Live Class is in Session`,
           body: `Instructor has started the live classroom session for ${companyName}. Tap to join now!`,
           data: {
             company_id: companyId,
             company_slug: companySlug,
             cohort_id: isCohortScoped ? cohortId : null,
             schedule_id: scheduleId,
-            url: `/academy/${companySlug}/classroom?tab=session${cohortQuery}`,
+            url: `/academy/${companySlug}/classroom/live${cohortQuery}`,
           },
         }));
         await supabase.from("notifications").insert(notifications as any);
@@ -171,11 +178,67 @@ export async function toggleClassroomSession(
       
     if (targetSessionId) {
       const endedAt = new Date().toISOString();
-      await (supabase
-        .from("classroom_sessions") as any)
-        .update({ ended_at: endedAt })
+
+      // Compile Class Capsule (notes + polls + Q&A + attendance snapshot)
+      let capsuleJson: Record<string, any> | null = null;
+      try {
+        const [sessionRes, pollsRes, attendanceRes] = await Promise.all([
+          (supabase.from("classroom_sessions") as any)
+            .select("room_name, shared_notes")
+            .eq("id", targetSessionId)
+            .eq("company_id", companyId)
+            .maybeSingle(),
+          supabase
+            .from("classroom_polls")
+            .select("id, question")
+            .eq("company_id", companyId)
+            .eq("session_id", targetSessionId),
+          supabase
+            .from("student_attendance")
+            .select("status")
+            .eq("session_id", targetSessionId),
+        ]);
+
+        const roomKey = sessionRes.data?.room_name;
+        const { data: qaRows } = roomKey
+          ? await (supabase.from("classroom_session_questions") as any)
+              .select("question, is_answered, author_name")
+              .eq("room_key", roomKey)
+              .limit(20)
+          : { data: [] };
+
+        const attRows = attendanceRes.data || [];
+        capsuleJson = {
+          compiledAt: endedAt,
+          sharedNotes: String(sessionRes.data?.shared_notes || "").trim(),
+          pollsCount: (pollsRes.data || []).length,
+          questionsAsked: (qaRows || []).length,
+          questionsAnswered: (qaRows || []).filter((q: any) => q.is_answered).length,
+          presentCount: attRows.filter((a: any) => a.status === "present" || a.status === "late").length,
+          highlights: (qaRows || []).slice(0, 5).map((q: any) => ({
+            author: q.author_name,
+            question: q.question,
+            answered: Boolean(q.is_answered),
+          })),
+        };
+      } catch {
+        capsuleJson = null;
+      }
+
+      const { error: closeErr } = await (supabase.from("classroom_sessions") as any)
+        .update({
+          ended_at: endedAt,
+          ...(capsuleJson ? { capsule_json: capsuleJson } : {}),
+        })
         .eq("id", targetSessionId)
         .eq("company_id", companyId);
+
+      if (closeErr?.message?.includes("capsule_json")) {
+        await (supabase.from("classroom_sessions") as any)
+          .update({ ended_at: endedAt })
+          .eq("id", targetSessionId)
+          .eq("company_id", companyId);
+      }
     }
   }
 
@@ -207,13 +270,17 @@ export async function toggleClassroomSession(
   }
 
   revalidatePath(`/academy/${companySlug}/admin/classroom`);
+  revalidatePath(`/academy/${companySlug}/admin/classes`);
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/live`);
   return { success: true, activeSessionId, roomName: active ? roomName : null };
 }
 
 // Announcements & Notice Board with Priority & Push Notifications
 export async function getAnnouncements(companyId: string, cohortId?: string | null) {
-  const { supabase } = await requireTenantMember(companyId);
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isFaculty = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
+
   let query = supabase
     .from("announcements")
     .select(`
@@ -222,7 +289,18 @@ export async function getAnnouncements(companyId: string, cohortId?: string | nu
     `)
     .eq("company_id", companyId);
 
-  if (cohortId && cohortId !== "all") {
+  if (!isFaculty) {
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+    if (cohortId && cohortId !== "all") {
+      query = learnerCohorts.includes(cohortId)
+        ? query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`)
+        : query.is("cohort_id", null);
+    } else if (learnerCohorts.length > 0) {
+      query = query.or(`cohort_id.is.null,cohort_id.in.(${learnerCohorts.join(",")})`);
+    } else {
+      query = query.is("cohort_id", null);
+    }
+  } else if (cohortId && cohortId !== "all") {
     query = query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`);
   }
 
@@ -231,12 +309,14 @@ export async function getAnnouncements(companyId: string, cohortId?: string | nu
     .order("created_at", { ascending: false });
 
   if (error) {
-    // Fallback if join is not available
-    const { data: fallbackData } = await supabase
+    let fallbackQuery = supabase
       .from("announcements")
       .select("*")
-      .eq("company_id", companyId)
-      .order("created_at", { ascending: false });
+      .eq("company_id", companyId);
+    if (!isFaculty) {
+      fallbackQuery = fallbackQuery.is("cohort_id", null);
+    }
+    const { data: fallbackData } = await fallbackQuery.order("created_at", { ascending: false });
     return fallbackData ?? [];
   }
   return data ?? [];
@@ -306,13 +386,13 @@ export async function postAnnouncement(formData: FormData) {
         type: "announcement",
         title: `${prefix}: ${title}`,
         body: content.slice(0, 150) + (content.length > 150 ? "..." : ""),
-        data: {
-          announcement_id: newNotice?.id,
-          priority,
-          company_id: companyId,
-          company_slug: companySlug,
-          url: `/academy/${companySlug}/classroom?tab=noticeboard`,
-        },
+          data: {
+            announcement_id: newNotice?.id,
+            priority,
+            company_id: companyId,
+            company_slug: companySlug,
+            url: `/academy/${companySlug}/classroom/notices`,
+          },
       }));
 
       await supabase.from("notifications").insert(notifications as any);
@@ -322,6 +402,8 @@ export async function postAnnouncement(formData: FormData) {
   }
 
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/notices`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/notices`);
   return newNotice;
 }
 
@@ -336,19 +418,39 @@ export async function deleteAnnouncement(announcementId: string, companyId: stri
 
   if (error) throw new Error(error.message);
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/notices`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/notices`);
   return { success: true };
 }
 
 // Timetable
-export async function getClassSchedules(companyId: string) {
-  const { supabase } = await requireTenantMember(companyId);
-  const { data, error } = await supabase
+export async function getClassSchedules(companyId: string, cohortId?: string | null) {
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isFaculty = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
+
+  let query = supabase
     .from("class_schedules")
     .select("*")
     .eq("company_id", companyId)
     .order("day_of_week", { ascending: true })
     .order("start_time_only", { ascending: true });
 
+  if (!isFaculty) {
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+    if (cohortId && cohortId !== "all") {
+      query = learnerCohorts.includes(cohortId)
+        ? query.or(`group_id.eq.${cohortId},group_id.is.null`)
+        : query.is("group_id", null);
+    } else if (learnerCohorts.length > 0) {
+      query = query.or(`group_id.is.null,group_id.in.(${learnerCohorts.join(",")})`);
+    } else {
+      query = query.is("group_id", null);
+    }
+  } else if (cohortId && cohortId !== "all") {
+    query = query.or(`group_id.eq.${cohortId},group_id.is.null`);
+  }
+
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
   return data;
 }
@@ -358,7 +460,7 @@ export async function getCompanyCourses(companyId: string) {
   const { supabase } = await requireTenantMember(companyId);
   const { data, error } = await supabase
     .from("courses")
-    .select("id, title, slug, description, published")
+    .select("id, title, slug, description, status")
     .eq("company_id", companyId)
     .order("title", { ascending: true });
 
@@ -410,20 +512,36 @@ export async function getClassroomGroups(companyId: string) {
 }
 
 export async function getGroupMembers(groupId: string, companyId: string) {
-  const { supabase } = await requireTenantMember(companyId);
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isFaculty = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
+
+  const { data: groupRow } = await supabase
+    .from("classroom_groups")
+    .select("id")
+    .eq("id", groupId)
+    .eq("company_id", companyId)
+    .maybeSingle();
+
+  if (!groupRow) return [];
+
+  if (!isFaculty) {
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+    if (!learnerCohorts.includes(groupId)) return [];
+  }
+
   const { data, error } = await supabase
     .from("classroom_group_members")
     .select("profile_id")
     .eq("group_id", groupId);
-    
+
   if (error || !data || data.length === 0) return [];
-  
-  const profileIds = (data as any[]).map(d => d.profile_id);
+
+  const profileIds = (data as any[]).map((d) => d.profile_id);
   const { data: profiles } = await supabase
     .from("profiles")
     .select("id, full_name, avatar_url, email")
     .in("id", profileIds);
-    
+
   return profiles || [];
 }
 
@@ -512,24 +630,47 @@ export async function deleteClassroomGroup(groupId: string, companyId: string, c
 
 export async function addGroupMember(groupId: string, profileId: string, companyId: string, companySlug: string) {
   const { supabase } = await requireInstructor(companyId);
+
+  const { data: groupRow } = await supabase
+    .from("classroom_groups")
+    .select("id")
+    .eq("id", groupId)
+    .eq("company_id", companyId)
+    .maybeSingle();
+  if (!groupRow) throw new Error("Cohort not found in this academy.");
+
   const { error } = await supabase
     .from("classroom_group_members")
-    .insert({ group_id: groupId, profile_id: profileId } as any);
-    
+    .upsert({ group_id: groupId, profile_id: profileId } as any, {
+      onConflict: "group_id,profile_id",
+      ignoreDuplicates: true,
+    });
+
   if (error) throw new Error(error.message);
   revalidatePath(`/academy/${companySlug}/admin/classroom`);
+  revalidatePath(`/academy/${companySlug}/admin/classes`);
 }
 
 export async function removeGroupMember(groupId: string, profileId: string, companyId: string, companySlug: string) {
   const { supabase } = await requireInstructor(companyId);
+
+  const { data: groupRow } = await supabase
+    .from("classroom_groups")
+    .select("id")
+    .eq("id", groupId)
+    .eq("company_id", companyId)
+    .maybeSingle();
+  if (!groupRow) throw new Error("Cohort not found in this academy.");
+
   const { error } = await supabase
     .from("classroom_group_members")
     .delete()
     .eq("group_id", groupId)
     .eq("profile_id", profileId);
-    
+
   if (error) throw new Error(error.message);
   revalidatePath(`/academy/${companySlug}/admin/classroom`);
+  revalidatePath(`/academy/${companySlug}/admin/classes`);
 }
 
 export async function getCompanyStudents(companyId: string) {
@@ -634,19 +775,19 @@ export async function postClassSchedule(formData: FormData) {
 
     if (studentIds.length > 0) {
       const timeDesc = isRecurring
-        ? `Every ${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][(insertData.day_of_week || 1) - 1]} at ${insertData.start_time_only}`
-        : `on ${new Date(insertData.starts_at).toLocaleString()}`;
+        ? `Every ${ISO_WEEKDAYS[(insertData.day_of_week || 1) - 1] ?? "week"} at ${insertData.start_time_only}`
+        : `on ${formatDateTimeInTimezone(insertData.starts_at, DEFAULT_TIMEZONE)}`;
 
       const notifications = studentIds.map((pid: string) => ({
         user_id: pid,
         type: "class_schedule",
-        title: `📅 New Live Class: ${title}`,
+        title: `New Live Class: ${title}`,
         body: `Scheduled ${timeDesc} for ${company?.name || "your academy"}. View your timetable.`,
         data: {
           schedule_id: newSchedule?.id,
           company_id: companyId,
           company_slug: companySlug,
-          url: `/academy/${companySlug}/classroom?tab=timetable`,
+          url: `/academy/${companySlug}/classroom/schedule?scheduleId=${newSchedule?.id || ""}`,
         },
       }));
       await supabase.from("notifications").insert(notifications as any);
@@ -656,6 +797,8 @@ export async function postClassSchedule(formData: FormData) {
   }
 
   revalidatePath(`/academy/${companySlug}/admin/classroom`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/schedule`);
+  revalidatePath(`/academy/${companySlug}/classroom/schedule`);
   return newSchedule;
 }
 
@@ -666,10 +809,11 @@ export async function sendScheduleReminder(companyId: string, scheduleId: string
     .from("class_schedules")
     .select("*, companies(name)")
     .eq("id", scheduleId)
-    .single();
+    .eq("company_id", companyId)
+    .maybeSingle();
 
   const schedule = rawSchedule as any;
-  if (!schedule) throw new Error("Schedule not found");
+  if (!schedule) throw new Error("Schedule not found in this academy");
 
   let studentIds: string[] = [];
 
@@ -700,13 +844,13 @@ export async function sendScheduleReminder(companyId: string, scheduleId: string
   const notifications = studentIds.map((pid: string) => ({
     user_id: pid,
     type: "live_session_reminder",
-    title: `⏰ Reminder: ${schedule.title} Starts Soon`,
+    title: `Reminder: ${schedule.title} Starts Soon`,
     body: `Your live class with ${companyName} is scheduled ${timeDesc}. Tap to enter the classroom.`,
     data: {
       schedule_id: scheduleId,
       company_id: companyId,
       company_slug: companySlug,
-      url: `/academy/${companySlug}/classroom?tab=session`,
+      url: `/academy/${companySlug}/classroom/live?scheduleId=${scheduleId}`,
     },
   }));
 
@@ -839,30 +983,95 @@ export async function getActiveUserLiveSessions(): Promise<ActiveLiveSessionBann
 }
 
 // Attendance
-export async function markAttendance(companyId: string, scheduleId: string, profileId: string, status: "present" | "absent" | "late", companySlug: string) {
+export async function markAttendance(
+  companyId: string,
+  scheduleId: string | null,
+  profileId: string,
+  status: "present" | "absent" | "late",
+  companySlug: string,
+  sessionId?: string | null
+) {
   const { supabase } = await requireInstructor(companyId);
-  const { error } = await supabase
-    .from("student_attendance")
-    .upsert(
-      { company_id: companyId, schedule_id: scheduleId, profile_id: profileId, status, date: new Date().toISOString().split("T")[0] } as any,
-      { onConflict: "schedule_id, profile_id, date" }
-    );
+  const today = todayIsoInTimezone(DEFAULT_TIMEZONE);
 
-  if (error) throw new Error(error.message);
+  if (sessionId) {
+    const { data: existing } = await (supabase.from("student_attendance") as any)
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("session_id", sessionId)
+      .eq("profile_id", profileId)
+      .maybeSingle();
+
+    if (existing) {
+      const { error } = await (supabase.from("student_attendance") as any)
+        .update({ status, schedule_id: scheduleId, date: today })
+        .eq("id", existing.id)
+        .eq("company_id", companyId);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabase
+        .from("student_attendance")
+        .insert({
+          company_id: companyId,
+          schedule_id: scheduleId,
+          session_id: sessionId,
+          profile_id: profileId,
+          status,
+          date: today,
+        } as any);
+      if (error) throw new Error(error.message);
+    }
+  } else if (scheduleId) {
+    const { error } = await supabase
+      .from("student_attendance")
+      .upsert(
+        {
+          company_id: companyId,
+          schedule_id: scheduleId,
+          profile_id: profileId,
+          status,
+          date: today,
+        } as any,
+        { onConflict: "schedule_id, profile_id, date" }
+      );
+    if (error) throw new Error(error.message);
+  } else {
+    throw new Error("A schedule or active session ID is required to record attendance.");
+  }
+
   revalidatePath(`/academy/${companySlug}/admin/classroom`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/attendance`);
 }
 
-export async function getSessionAttendance(companyId: string, scheduleId: string) {
-  const { supabase } = await requireTenantMember(companyId);
-  const date = new Date().toISOString().split("T")[0];
+export async function getSessionAttendance(
+  companyId: string,
+  scheduleId: string | null,
+  sessionId?: string | null
+) {
+  const { supabase } = await requireTenantTeacher(companyId);
+  const date = todayIsoInTimezone(DEFAULT_TIMEZONE);
+
+  if (sessionId) {
+    const { data, error } = await supabase
+      .from("student_attendance")
+      .select("profile_id, status")
+      .eq("company_id", companyId)
+      .eq("session_id", sessionId);
+    if (error) return [];
+    return data ?? [];
+  }
+
+  if (!scheduleId) return [];
+
   const { data, error } = await supabase
     .from("student_attendance")
     .select("profile_id, status")
+    .eq("company_id", companyId)
     .eq("schedule_id", scheduleId)
     .eq("date", date);
 
   if (error) return [];
-  return data;
+  return data ?? [];
 }
 
 export async function deleteClassSchedule(scheduleId: string, companySlug: string) {
@@ -877,9 +1086,15 @@ export async function deleteClassSchedule(scheduleId: string, companySlug: strin
   if (!schedule) throw new Error("Schedule not found.");
   const { supabase } = await requireTenantTeacher(schedule.company_id);
 
-  const { error } = await supabase.from("class_schedules").delete().eq("id", scheduleId);
+  const { error } = await supabase
+    .from("class_schedules")
+    .delete()
+    .eq("id", scheduleId)
+    .eq("company_id", schedule.company_id);
   if (error) throw new Error(error.message);
   revalidatePath(`/academy/${companySlug}/admin/classroom`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/schedule`);
+  revalidatePath(`/academy/${companySlug}/classroom/schedule`);
 }
 
 export async function duplicateClassSchedule(scheduleId: string, companySlug: string) {
@@ -899,26 +1114,51 @@ export async function duplicateClassSchedule(scheduleId: string, companySlug: st
   const { error } = await supabase.from("class_schedules").insert(copyData);
   if (error) throw new Error(error.message);
   revalidatePath(`/academy/${companySlug}/admin/classroom`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/schedule`);
+  revalidatePath(`/academy/${companySlug}/classroom/schedule`);
 }
 
 export async function markAutoAttendance(companyId: string, sessionId: string, scheduleId: string | null) {
-  // Learner level access is enough to mark self as present
   const { supabase, userId } = await requireTenantMember(companyId) as any;
-  if (!userId) return;
+  if (!userId || !sessionId) return;
 
-  await supabase
+  const today = todayIsoInTimezone(DEFAULT_TIMEZONE);
+
+  // Check by session_id first so ad-hoc sessions (schedule_id IS NULL) never duplicate rows on rejoin
+  const { data: existingBySession } = await supabase
     .from("student_attendance")
-    .upsert(
-      { 
-        company_id: companyId, 
-        schedule_id: scheduleId, 
-        profile_id: userId, 
-        session_id: sessionId,
-        status: "present", 
-        date: new Date().toISOString().split("T")[0] 
-      } as any,
-      { onConflict: "schedule_id, profile_id, date" } // Using existing constraint, but updating session_id
-    );
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("session_id", sessionId)
+    .eq("profile_id", userId)
+    .maybeSingle();
+
+  if (existingBySession) return;
+
+  if (scheduleId) {
+    await supabase
+      .from("student_attendance")
+      .upsert(
+        {
+          company_id: companyId,
+          schedule_id: scheduleId,
+          profile_id: userId,
+          session_id: sessionId,
+          status: "present",
+          date: today,
+        } as any,
+        { onConflict: "schedule_id, profile_id, date" }
+      );
+  } else {
+    await supabase.from("student_attendance").insert({
+      company_id: companyId,
+      schedule_id: null,
+      profile_id: userId,
+      session_id: sessionId,
+      status: "present",
+      date: today,
+    } as any);
+  }
 }
 
 export async function getSessionHistory(companyId: string) {
@@ -1041,6 +1281,9 @@ export type StudentGradebookRecord = {
   scenariosCompleted: number;
   avgSpeakingScore: number | null;
   flaggedSessionsCount: number;
+  attendancePercent: number | null;
+  attendedSessionsCount: number;
+  totalAttendanceRecords: number;
   status: "active" | "completed" | "inactive";
   lastActive: string | null;
 };
@@ -1185,6 +1428,7 @@ export async function getAcademyGradebook(companyId: string): Promise<AcademyGra
     { data: attemptsData },
     { data: certsData },
     { data: assignmentSubmissionsData },
+    { data: attendanceRows },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -1225,6 +1469,11 @@ export async function getAcademyGradebook(companyId: string): Promise<AcademyGra
       `)
       .in("student_id", studentIds)
       .eq("company_id", companyId),
+    supabase
+      .from("student_attendance")
+      .select("profile_id, status")
+      .eq("company_id", companyId)
+      .in("profile_id", studentIds),
   ]);
 
   const profiles = profilesData ?? [];
@@ -1232,6 +1481,13 @@ export async function getAcademyGradebook(companyId: string): Promise<AcademyGra
   const attemptRows = attemptsData ?? [];
   const certRows = certsData ?? [];
   const submissionRows = assignmentSubmissionsData ?? [];
+  const attendanceByUser = new Map<string, { attended: number; total: number }>();
+  for (const row of (attendanceRows ?? []) as Array<{ profile_id: string; status: string }>) {
+    const cur = attendanceByUser.get(row.profile_id) ?? { attended: 0, total: 0 };
+    cur.total++;
+    if (row.status === "present" || row.status === "late") cur.attended++;
+    attendanceByUser.set(row.profile_id, cur);
+  }
 
   // 5b. Fetch AI speaking practice sessions & reports for enrolled students (resilient fallback)
   let speakingMetrics = aggregateSpeakingMetricsByUser([], []);
@@ -1401,6 +1657,10 @@ export async function getAcademyGradebook(companyId: string): Promise<AcademyGra
       status = "inactive";
     }
 
+    const attStat = attendanceByUser.get(p.id) ?? { attended: 0, total: 0 };
+    const attendancePercent =
+      attStat.total > 0 ? Math.round((attStat.attended / attStat.total) * 100) : null;
+
     return {
       id: p.id,
       full_name: p.full_name || "Enrolled Student",
@@ -1421,6 +1681,9 @@ export async function getAcademyGradebook(companyId: string): Promise<AcademyGra
       scenariosCompleted: userSpeaking.scenariosCompleted,
       avgSpeakingScore: userSpeaking.avgSpeakingScore,
       flaggedSessionsCount: userSpeaking.flaggedSessionsCount,
+      attendancePercent,
+      attendedSessionsCount: attStat.attended,
+      totalAttendanceRecords: attStat.total,
       status,
       lastActive,
     };
@@ -1683,7 +1946,7 @@ export async function getMyClassroomProgress(
   const totalClassSessions = attendanceRecords.length;
   const totalClassesAttended = attendanceRecords.filter((a) => a.status === "present" || a.status === "late").length;
   const attendancePercent =
-    totalClassSessions > 0 ? Math.round((totalClassesAttended / totalClassSessions) * 100) : 100;
+    totalClassSessions > 0 ? Math.round((totalClassesAttended / totalClassSessions) * 100) : 0;
 
   // 9. Fetch certificates
   let certQuery = supabase

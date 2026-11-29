@@ -15,7 +15,7 @@ function checkRef(c: PendingCheck | PendingCheckRef): PendingCheckRef {
   return { id: c.id, turnIdx: c.turnIdx, kind: c.kind, objective: c.objective };
 }
 
-const CHECK_KINDS = new Set(["choice", "order", "fill", "numeric"]);
+const CHECK_KINDS = new Set(["choice", "order", "fill", "numeric", "widget"]);
 
 function parseCheckRef(raw: unknown): PendingCheckRef | null {
   if (!raw || typeof raw !== "object") return null;

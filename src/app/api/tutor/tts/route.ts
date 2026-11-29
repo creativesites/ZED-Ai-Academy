@@ -1,9 +1,10 @@
 import { auth } from "@clerk/nextjs/server";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { synthesizeCachedSpeech } from "@/lib/tutor/server/gemini-calls";
+import { synthesizeInlineOrCachedSpeech } from "@/lib/tutor/server/gemini-calls";
 import { recordUsage } from "@/lib/tutor/server/usage";
 import { normalizeTtsVoice, TtsRateLimiter } from "@/lib/tutor/tts-guard";
+import { MAX_TTS_TEXT_CHARS } from "@/lib/tutor/tts-dedup";
 import { ZEDAI_TENANT_ID } from "@/lib/tenants/constants";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -13,7 +14,7 @@ export const maxDuration = 30;
 const ttsLimiter = new TtsRateLimiter({ limit: 80, windowMs: 10 * 60_000 });
 
 const ttsSchema = z.object({
-  text: z.string().trim().min(1).max(600),
+  text: z.string().trim().min(1).max(MAX_TTS_TEXT_CHARS),
   voice: z.string().trim().min(1).max(40).optional(),
   sessionId: z.string().uuid().optional(),
   companyId: z.string().trim().min(1).max(120).optional(),
@@ -76,20 +77,29 @@ export async function POST(req: NextRequest) {
   const voice = normalizeTtsVoice(parsed.data.voice);
 
   try {
-    const speech = await synthesizeCachedSpeech(parsed.data.text, voice);
+    const speech = await synthesizeInlineOrCachedSpeech(parsed.data.text, voice);
     if (!speech.cached) {
-      const attribution = await resolveTtsAttribution(userId, parsed.data.sessionId ?? null);
-      void recordUsage({
-        companyId: attribution.companyId,
-        userId,
-        sessionId: attribution.sessionId,
-        model: speech.model,
-        kind: "tts",
-        units: speech.totalTokens ?? parsed.data.text.length,
-        unit: speech.totalTokens ? "tokens" : "characters",
-      }).catch((err) => console.warn("[tutor/tts] usage log failed:", err));
+      after(async () => {
+        await speech.persistCache().catch((err) => console.warn("[tutor/tts] cache upload failed:", err));
+        if (speech.leader) {
+          const attribution = await resolveTtsAttribution(userId, parsed.data.sessionId ?? null);
+          await recordUsage({
+            companyId: attribution.companyId,
+            userId,
+            sessionId: attribution.sessionId,
+            model: speech.model,
+            kind: "tts",
+            units: speech.totalTokens ?? parsed.data.text.length,
+            unit: speech.totalTokens ? "tokens" : "characters",
+          }).catch((err) => console.warn("[tutor/tts] usage log failed:", err));
+        }
+      });
     }
-    return NextResponse.json({ url: speech.url, cached: speech.cached });
+    return NextResponse.json({
+      url: speech.url,
+      cached: speech.cached,
+      ...(speech.audioBase64 ? { audioBase64: speech.audioBase64, mimeType: "audio/wav" } : {}),
+    });
   } catch (err) {
     console.warn("[tutor/tts] synthesis unavailable:", err);
     return NextResponse.json({ url: null }, { status: 200 });

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Users, CalendarDays, History, Play, CheckCircle2, UserCheck } from "lucide-react";
+import { Clock, Users, CalendarDays, History, Play, CheckCircle2, UserCheck, Copy, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { getSessionHistory } from "@/actions/classroom";
 export function SessionHistoryTab({ companyId }: { companyId: string }) {
   const [sessions, setSessions] = useState<any[]>([]);
@@ -128,8 +129,50 @@ export function SessionHistoryTab({ companyId }: { companyId: string }) {
               </div>
 
               {isExpanded && (
-                <div className="border-t border-slate-100 bg-slate-50/50 p-4 sm:p-5">
-                  <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-3">Attendance Roster</h4>
+                <div className="border-t border-slate-100 bg-slate-50/50 p-4 sm:p-5 space-y-4">
+                  {session.capsule_json && (
+                    <div className="rounded-xl border border-brand/20 bg-white p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-brand-text flex items-center gap-1.5">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          Class Capsule Summary
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const c = session.capsule_json;
+                            const md = [
+                              `# ${session.title} — Class Recap`,
+                              `- Attended: ${c.presentCount ?? session.attendance_count}`,
+                              `- Live Polls: ${c.pollsCount ?? 0}`,
+                              `- Q&A Resolved: ${c.questionsAnswered ?? 0}/${c.questionsAsked ?? 0}`,
+                              c.sharedNotes ? `\n## Class Board Notes\n${c.sharedNotes}` : "",
+                            ]
+                              .filter(Boolean)
+                              .join("\n");
+                            navigator.clipboard.writeText(md);
+                            toast.success("Class Capsule recap copied");
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-slate-50"
+                        >
+                          <Copy className="h-3 w-3" />
+                          Copy Recap
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                        <span>Polls: <strong>{session.capsule_json.pollsCount ?? 0}</strong></span>
+                        <span>Q&amp;A Answered: <strong>{session.capsule_json.questionsAnswered ?? 0}/{session.capsule_json.questionsAsked ?? 0}</strong></span>
+                      </div>
+                      {session.capsule_json.sharedNotes && (
+                        <pre className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs font-mono text-slate-700 border border-slate-100">
+                          {session.capsule_json.sharedNotes}
+                        </pre>
+                      )}
+                    </div>
+                  )}
+
+                  <div>
+                    <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-3">Attendance Roster</h4>
                   {session.attendance_records?.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {session.attendance_records.map((record: any, idx: number) => {
@@ -158,6 +201,7 @@ export function SessionHistoryTab({ companyId }: { companyId: string }) {
                   ) : (
                     <p className="text-xs text-slate-500 italic">No attendance records found for this session.</p>
                   )}
+                  </div>
                 </div>
               )}
             </div>

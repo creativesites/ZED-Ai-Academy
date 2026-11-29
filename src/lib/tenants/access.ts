@@ -45,20 +45,23 @@ export async function getCurrentTenantAccess(companyId: string) {
     ? ((activeOrgRole?.replace("org:", "") || "learner") as CompanyMemberRole)
     : null;
 
-  const isSuperAdmin =
-    typedProfile?.role === "super_admin" ||
-    (clerkMatchesOrg && activeOrgRole === "org:admin");
+  const isClerkOrgAdmin = clerkMatchesOrg && activeOrgRole === "org:admin";
+  const isPlatformSuperAdmin = typedProfile?.role === "super_admin";
+  // Keep `isSuperAdmin` strictly for platform super-admins (fixes S4: org:admin is tenant owner, not platform super-admin)
+  const isSuperAdmin = isPlatformSuperAdmin;
 
-  const effectiveRole: CompanyMemberRole | null = isOwner
-    ? "company_admin"
-    : (typedMember?.role ?? clerkRole);
+  const effectiveRole: CompanyMemberRole | null =
+    isOwner || isClerkOrgAdmin
+      ? "company_admin"
+      : (typedMember?.role ?? clerkRole);
 
   return {
     userId,
     profile: typedProfile,
     membership: typedMember,
-    isOwner,
+    isOwner: isOwner || isClerkOrgAdmin,
     isSuperAdmin,
+    isPlatformSuperAdmin,
     isMember: Boolean(typedMember || isOwner || clerkMatchesOrg),
     tenantRole: effectiveRole,
   };

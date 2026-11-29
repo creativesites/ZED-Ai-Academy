@@ -98,8 +98,18 @@ test("no lesson text is said plainly", () => {
 });
 
 test("unknown skill packs fall back to the general teacher fragment", () => {
-  const prompt = buildSystemPrompt(input({ skillPack: "health-sim" }));
+  const prompt = buildSystemPrompt(input({ skillPack: "unknown-pack" }));
   assert.match(prompt, /Skill pack: general teacher/);
+});
+
+test("specialized domain skill packs include their dedicated coaching instructions and widgets", () => {
+  assert.match(buildSystemPrompt(input({ skillPack: "health-sim" })), /Clinical Simulation/);
+  assert.match(buildSystemPrompt(input({ skillPack: "ai-practitioner" })), /prompt_sandbox/);
+  assert.match(buildSystemPrompt(input({ skillPack: "coding-mentor" })), /predict_output/);
+  assert.match(buildSystemPrompt(input({ skillPack: "business-case" })), /editable_table/);
+  assert.equal(skillPackLanguage("ai-practitioner"), null);
+  assert.equal(skillPackLanguage("coding-mentor"), null);
+  assert.equal(skillPackLanguage("business-case"), null);
 });
 
 test("local Zambian language packs (Bemba, Nyanja, Tonga) include their prompt fragments and language codes", () => {

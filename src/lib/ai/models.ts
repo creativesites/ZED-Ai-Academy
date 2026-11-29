@@ -8,9 +8,11 @@ export type AiTask =
   | "lessonContent" | "curriculum" | "courseBlueprint" | "quiz" | "practiceExercise" | "practiceScoring" // quality-sensitive generation
   | "teacherAuthoring" // ZAI Teacher Phase 1 objective extraction, flow drafting & revision
   | "tutorTurn" | "tutorReport" // ZAI Tutor text reasoning
+  | "evalLearnerSim" | "evalJudge" // ZAI Teacher Phase 3 Simulation Lab learner simulator & rubric judge
   | "memoryExtract" // post-session learner memory summariser (cheap, async)
   | "tutorSummary" // rolling in-session summary of turns beyond the context window (cheap, async; P2-06)
   | "tutorLive" | "tutorTts" | "tutorTranscribe" // ZAI Tutor audio models (not text models)
+  | "embedding" // Course-wide pgvector semantic search (768-d Matryoshka)
   | "image";
 
 export const DEFAULT_MODELS: Record<AiTask, string> = {
@@ -28,18 +30,22 @@ export const DEFAULT_MODELS: Record<AiTask, string> = {
   teacherAuthoring: "gemini-3.8-flash",
   tutorTurn: "gemini-3.8-flash",
   tutorReport: "gemini-3.8-flash",
+  evalLearnerSim: "gemini-3.5-flash-lite",
+  evalJudge: "gemini-3.8-flash",
   memoryExtract: "gemini-3.5-flash-lite",
   tutorSummary: "gemini-3.5-flash-lite",
   tutorLive: "gemini-3.8-live",
   tutorTts: "gemini-3.8-flash-lite-tts",
   tutorTranscribe: "gemini-3.5-transcribe",
+  embedding: "gemini-embedding-001",
   image: "gemini-3.1-flash-image-preview",
 };
 
 // Tasks served by a model family that the text-wide default must never override:
-// image generation, Live audio, TTS and transcription. Each still honours its own GEMINI_MODEL_<TASK> override.
+// image generation, embeddings, Live audio, TTS and transcription. Each still honours its own GEMINI_MODEL_<TASK> override.
 const NON_TEXT_TASKS: ReadonlySet<AiTask> = new Set<AiTask>([
   "image",
+  "embedding",
   "tutorLive",
   "tutorTts",
   "tutorTranscribe",
@@ -62,12 +68,14 @@ export function modelFor(task: AiTask): string {
 // (comma-separated; an empty value means no fallback).
 const TEXT_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
 const TTS_FALLBACKS = ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"];
+const EMBEDDING_FALLBACKS = ["text-embedding-004"];
 
 export function fallbacksFor(task: AiTask): string[] {
   const snake = task.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
   const override = process.env[`GEMINI_FALLBACKS_${snake}`];
   if (override !== undefined) return override.split(",").map((m) => m.trim()).filter(Boolean);
   if (task === "tutorTts") return TTS_FALLBACKS;
+  if (task === "embedding") return EMBEDDING_FALLBACKS;
   // Transcription has its own fallback (the turn model with a transcription prompt); image and Live have none.
   if (NON_TEXT_TASKS.has(task)) return [];
   return TEXT_FALLBACKS;

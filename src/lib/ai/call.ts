@@ -2,11 +2,13 @@ import "server-only";
 import { geminiProvider } from "@/lib/ai/gemini/client";
 import { fallbacksFor, modelFor, type AiTask } from "@/lib/ai/models";
 import {
+  callEmbed,
   callSpeech,
   callStream,
   callText,
   modelChain,
   type AiCallDeps,
+  type EmbedCallResult,
   type SpeechCallResult,
   type StreamCallResult,
   type TextCallResult,
@@ -14,7 +16,7 @@ import {
   type UsageEvent,
 } from "./call-core.ts";
 import { parseModelJson, type JsonShape } from "./json.ts";
-import type { AiProvider, SpeechRequest, TextRequest } from "./provider.ts";
+import type { AiProvider, EmbedRequest, SpeechRequest, TextRequest } from "./provider.ts";
 
 /**
  * `aiCall` — the single choke point for model calls (architecture §3.6, §8.2).
@@ -84,6 +86,14 @@ export function aiStream(
   opts: AiCallOptions,
 ): Promise<StreamCallResult> {
   return callStream(depsFor(task, opts), task, input);
+}
+
+/** Vector embedding generation (`embedding` task at 768 dimensions). */
+export function aiEmbed(
+  input: Omit<EmbedRequest, "model">,
+  opts: AiCallOptions,
+): Promise<EmbedCallResult> {
+  return callEmbed(depsFor("embedding", opts), "embedding", input);
 }
 
 /**

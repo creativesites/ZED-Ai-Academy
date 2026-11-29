@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Video } from "lucide-react";
 import {
+  dispatchLessonVideoState,
   formatSeekTime,
   LESSON_SEEK_EVENT,
+  parseYouTubePlayerMessage,
   type LessonSeekDetail,
 } from "@/lib/tutor/lesson-seek";
 
@@ -19,7 +21,40 @@ export function VideoBlock({
   const title = content.title as string | undefined;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const secondsRef = useRef(0);
+  const pausedRef = useRef(false);
   const [jumpedTo, setJumpedTo] = useState<number | null>(null);
+
+  const subscribeYouTubeEvents = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(JSON.stringify({ event: "listening", id: blockId ?? youtubeId }), "*");
+    } catch {
+      // Ignore cross-origin frame init errors
+    }
+  }, [blockId, youtubeId]);
+
+  useEffect(() => {
+    if (!youtubeId) return;
+    const onMessage = (event: MessageEvent) => {
+      if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
+      const parsed = parseYouTubePlayerMessage(event.data);
+      if (!parsed) return;
+      if (parsed.seconds !== undefined) secondsRef.current = parsed.seconds;
+      if (parsed.paused !== undefined) pausedRef.current = parsed.paused;
+      if (secondsRef.current > 0 || parsed.paused) {
+        dispatchLessonVideoState({
+          blockId,
+          title,
+          seconds: secondsRef.current,
+          paused: pausedRef.current,
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [youtubeId, blockId, title]);
 
   useEffect(() => {
     if (!youtubeId) return;
@@ -32,6 +67,7 @@ export function VideoBlock({
 
       if (typeof detail.seconds === "number" && Number.isFinite(detail.seconds)) {
         const secs = Math.max(0, Math.floor(detail.seconds));
+        secondsRef.current = secs;
         setJumpedTo(secs);
         const win = iframeRef.current?.contentWindow;
         if (win) {
@@ -82,6 +118,7 @@ export function VideoBlock({
           ref={iframeRef}
           src={`https://www.youtube.com/embed/${youtubeId}?rel=0&modestbranding=1&autoplay=0&enablejsapi=1`}
           title={title ?? "Video"}
+          onLoad={subscribeYouTubeEvents}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
           className="absolute inset-0 h-full w-full"

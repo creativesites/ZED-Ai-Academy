@@ -192,6 +192,9 @@ export async function getLiveSessionSlots(
 
   const timezone = options?.timezone ?? "Africa/Lusaka";
 
+  const paddedFrom = addDays(from, -1);
+  const paddedTo = addDays(to, 1);
+
   const [{ data: rules }, { data: exceptions }, { data: bookings }] = await Promise.all([
     supabase
       .from("instructor_availability_rules")
@@ -202,14 +205,14 @@ export async function getLiveSessionSlots(
       .from("instructor_availability_exceptions")
       .select("*")
       .eq("instructor_id", service.instructor_id)
-      .gte("date", from)
-      .lte("date", to),
+      .gte("date", paddedFrom)
+      .lte("date", paddedTo),
     supabase
       .from("live_session_bookings")
       .select("starts_at, ends_at, status")
       .eq("instructor_id", service.instructor_id)
-      .gte("starts_at", new Date(`${from}T00:00:00.000Z`).toISOString())
-      .lte("starts_at", new Date(`${to}T23:59:59.999Z`).toISOString()),
+      .gte("ends_at", new Date(`${paddedFrom}T00:00:00.000Z`).toISOString())
+      .lte("starts_at", new Date(`${paddedTo}T23:59:59.999Z`).toISOString()),
   ]);
 
   const minStart = new Date(now.getTime() + service.min_notice_hours * 60 * 60_000);

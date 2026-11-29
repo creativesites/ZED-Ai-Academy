@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, History, Loader2, Mic, MicOff, Send, Square, Volume2, VolumeX, X } from "lucide-react";
+import { Copy, History, Loader2, Mic, MicOff, Play, Quote, Send, Square, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { recordDockKnowledgeCheck } from "@/actions/tutor-learner";
 import { MessageContent } from "./chat-components/MessageContent";
@@ -14,12 +14,25 @@ import { TeachingBoard } from "@/components/tutor/practice/TeachingBoard";
 import { useLiteMode } from "@/components/tutor/practice/use-lite-mode";
 import { DEFAULT_TEACHER_NAME, DEFAULT_TEACHER_VOICE } from "@/lib/tutor/course-teacher";
 import { stripDockMarkupForSpeech } from "@/lib/tutor/dock-chat";
-import { dispatchLessonSeek, extractDockBoardFromText } from "@/lib/tutor/lesson-seek";
+import {
+  dispatchLessonSeek,
+  extractDockBoardFromText,
+  formatSeekTime,
+  type LessonVideoStateDetail,
+} from "@/lib/tutor/lesson-seek";
 import type { VisemeValue } from "@/lib/tutor/contract.generated";
 import type { TutorEvent } from "@/lib/tutor/events";
 import { choiceReply, type ConfidenceLevel } from "@/lib/tutor/board";
-import { ASK_QUICK_ACTIONS, deriveAskBoard, isAskRuntimeEnabled } from "@/lib/tutor/runtime/ask";
+import {
+  ASK_QUICK_ACTIONS,
+  deriveAskBoard,
+  formatSelectionPrompt,
+  formatVideoMomentPrompt,
+  isAskRuntimeEnabled,
+} from "@/lib/tutor/runtime/ask";
 import { EventPlayer, type PlayerUI, type SaySpeechEvent } from "@/components/tutor/EventPlayer";
+import type { InteractionAnswer } from "@/components/tutor/practice/api";
+import type { EventStreamController } from "@/lib/tutor/event-stream-queue";
 import { AskThread } from "./ask/AskThread";
 import { useAskRuntime } from "./ask/use-ask-runtime";
 
@@ -88,12 +101,20 @@ export function AiTutor({
   sectionTitle,
   teacher,
   isGuest,
+  attachedQuote,
+  onConsumeQuote,
+  videoMoment,
   onClose,
 }: {
   /** The course's AI teacher (see courseTeacher()). Defaults to the platform default teacher. */
   teacher?: { name: string; look?: Partial<PersonaLook>; voiceName?: string };
   /** Signed-out visitor on a free preview: always the in-memory /api/ai/tutor path, nothing stored. */
   isGuest?: boolean;
+  /** Optional lesson passage highlighted by the learner before opening the dock. */
+  attachedQuote?: string | null;
+  onConsumeQuote?: () => void;
+  /** Latest lesson video playback state for one-tap timestamp questions. */
+  videoMoment?: LessonVideoStateDetail | null;
   courseId: string;
   lessonId: string;
   courseTitle: string;
@@ -126,11 +147,12 @@ export function AiTutor({
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [speakingMsgIdx, setSpeakingMsgIdx] = useState<number | null>(null);
   const [dictating, setDictating] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const avatarRef = useRef<AvatarDriver | null>(null);
   const audioRef = useRef<TeacherVoice | null>(null);
   const autoSpeakRef = useRef(autoSpeak);
   const playerRef = useRef<EventPlayer | null>(null);
-  const playQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const streamControllerRef = useRef<EventStreamController<TutorEvent> | null>(null);
   const speakAbortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const messagesRef = useRef<Message[]>(messages);
@@ -149,9 +171,11 @@ export function AiTutor({
     audio.setLanguage("en");
     audioRef.current = audio;
     return () => {
+      streamControllerRef.current?.cancel();
+      streamControllerRef.current = null;
       playerRef.current?.stop();
       speakAbortRef.current?.abort();
-      audio.stopPlayback();
+      audio.dispose();
       recognitionRef.current?.stop();
     };
   }, []);
@@ -162,8 +186,9 @@ export function AiTutor({
   }, [teacherVoice]);
 
   const stopSpeaking = useCallback(() => {
+    streamControllerRef.current?.cancel();
+    streamControllerRef.current = null;
     playerRef.current?.stop();
-    playQueueRef.current = Promise.resolve();
     speakAbortRef.current?.abort();
     speakAbortRef.current = null;
     audioRef.current?.stopPlayback();
@@ -229,60 +254,85 @@ export function AiTutor({
     if (!clean) return "played" as const;
     return audio.speak({ ...event, text: clean }, avatar, signal);
   }, []);
-  const playEvents = useCallback(
-    (events: TutorEvent[]) => {
-      if (events.length === 0) return;
-      if (!playerRef.current) {
-        // Forward to whichever avatar is mounted now (Data saver swaps the Rive teacher for a placeholder).
-        const current = () => avatarRef.current ?? NOOP_AVATAR;
-        const avatar: AvatarDriver = {
-          playGesture: (name, opts) => current().playGesture(name, opts),
-          setMood: (mood, intensity) => current().setMood(mood, intensity),
-          setViseme: (v) => current().setViseme(v),
-          setSpeaking: (on) => current().setSpeaking(on),
-          setListening: (on, level) => current().setListening(on, level),
-          setThinking: (on) => current().setThinking(on),
-          lookAt: (x, y) => current().lookAt(x, y),
-        };
-        playerRef.current = new EventPlayer({ avatar, ui: AVATAR_ONLY_UI, speak: speakLine });
-      }
-      const player = playerRef.current;
-      // Events arrive one by one while streaming; play them in order, one at a time.
-      playQueueRef.current = playQueueRef.current.then(() => player.play(events)).catch(() => undefined);
-    },
-    [speakLine],
-  );
+  const ensurePlayer = useCallback((): EventPlayer => {
+    if (!playerRef.current) {
+      // Forward to whichever avatar is mounted now (Data saver swaps the Rive teacher for a placeholder).
+      const current = () => avatarRef.current ?? NOOP_AVATAR;
+      const avatar: AvatarDriver = {
+        playGesture: (name, opts) => current().playGesture(name, opts),
+        setMood: (mood, intensity) => current().setMood(mood, intensity),
+        setViseme: (v) => current().setViseme(v),
+        setSpeaking: (on) => current().setSpeaking(on),
+        setListening: (on, level) => current().setListening(on, level),
+        setThinking: (on) => current().setThinking(on),
+        lookAt: (x, y) => current().lookAt(x, y),
+      };
+      playerRef.current = new EventPlayer({ avatar, ui: AVATAR_ONLY_UI, speak: speakLine });
+    }
+    return playerRef.current;
+  }, [speakLine]);
+
   const runtime = useAskRuntime({
+    courseId,
     lessonId,
     enabled: ASK_RUNTIME_FLAG && !isGuest,
     onTurnStart: () => {
+      streamControllerRef.current?.cancel();
+      streamControllerRef.current = ensurePlayer().startStream();
       avatarRef.current?.setThinking(true);
       avatarRef.current?.setMood("curious", 75);
     },
     onStreamEvent: (event) => {
       avatarRef.current?.setThinking(false);
-      playEvents([event]);
+      if (event.type === "say" && autoSpeakRef.current && !event.audioUrl) {
+        const clean = stripDockMarkupForSpeech(event.text);
+        if (clean) audioRef.current?.prefetch([clean]);
+      }
+      streamControllerRef.current?.push(event);
     },
     onTurnDone: (events, streamed) => {
       avatarRef.current?.setThinking(false);
-      // Nothing streamed (non-stream fallback): play the final turn now.
-      if (streamed === 0) playEvents(events);
+      if (streamed === 0) {
+        streamControllerRef.current?.cancel();
+        streamControllerRef.current = null;
+        if (events.length > 0) void ensurePlayer().play(events);
+      } else {
+        if (events.length > streamed) {
+          for (const extra of events.slice(streamed)) {
+            if (extra.type === "say" && autoSpeakRef.current && !extra.audioUrl) {
+              const clean = stripDockMarkupForSpeech(extra.text);
+              if (clean) audioRef.current?.prefetch([clean]);
+            }
+            streamControllerRef.current?.push(extra);
+          }
+        }
+        void streamControllerRef.current?.finish();
+      }
     },
     onTurnFailed: () => {
+      streamControllerRef.current?.cancel();
+      streamControllerRef.current = null;
       avatarRef.current?.setThinking(false);
       avatarRef.current?.setMood("concerned", 70);
     },
   });
+
+  useEffect(() => {
+    audioRef.current?.setSessionId(runtime.sessionId);
+  }, [runtime.sessionId]);
   const onRuntime = runtime.status === "ready";
+  const activeRuntimeMessages = runtime.viewingPast ? runtime.viewingPast.messages : runtime.messages;
   const askBoard = useMemo(
     () =>
       deriveAskBoard(
-        runtime.messages.map((m) => (m.role === "user" ? { role: "user" as const, text: m.text } : { role: "assistant" as const, events: m.events })),
+        activeRuntimeMessages.map((m) =>
+          m.role === "user" ? { role: "user" as const, text: m.text } : { role: "assistant" as const, events: m.events },
+        ),
       ),
-    [runtime.messages],
+    [activeRuntimeMessages],
   );
   const sendRuntime = useCallback(
-    (text: string, interaction?: { id: string; value: number }) => {
+    (text: string, interaction?: InteractionAnswer) => {
       stopSpeaking();
       audioRef.current?.unlock();
       setInput("");
@@ -471,16 +521,38 @@ export function AiTutor({
   }
 
   const threadBusy = onRuntime ? runtime.busy : isStreaming || runtime.status === "checking";
-  const showStarters = onRuntime ? !runtime.messages.some((m) => m.role === "user") : !hasUserMessages;
+  const showStarters = onRuntime
+    ? !runtime.viewingPast && !runtime.messages.some((m) => m.role === "user")
+    : !hasUserMessages;
   const pinned = onRuntime
     ? { board: askBoard.board, lessonRefs: askBoard.lessonRefs, clip: askBoard.clip, award: askBoard.award }
     : { board: dockBoard.board, lessonRefs: dockBoard.lessonRefs, clip: null, award: null };
   const hasPinned = Boolean(pinned.board || pinned.lessonRefs.length > 0 || pinned.clip || pinned.award);
 
+  useEffect(() => {
+    if (attachedQuote) {
+      textareaRef.current?.focus();
+    }
+  }, [attachedQuote]);
+
+  const submitCurrentInput = useCallback(() => {
+    const trimmed = input.trim();
+    if (attachedQuote) {
+      const prompt = formatSelectionPrompt(attachedQuote, trimmed);
+      onConsumeQuote?.();
+      setInput("");
+      void sendMessage(prompt);
+      return;
+    }
+    if (!trimmed) return;
+    void sendMessage(trimmed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attachedQuote, input, onConsumeQuote, onRuntime, runtime.busy, isStreaming]);
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      void sendMessage(input.trim());
+      submitCurrentInput();
     }
   }
 
@@ -518,10 +590,35 @@ export function AiTutor({
               </div>
             </div>
             <div className="flex items-center gap-1">
+              {onRuntime && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !historyOpen;
+                    setHistoryOpen(next);
+                    if (next) void runtime.loadHistory();
+                  }}
+                  aria-pressed={historyOpen}
+                  title="Past Ask conversations in this course"
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                    historyOpen || runtime.viewingPast
+                      ? "bg-white text-[#0f766e] shadow-xs"
+                      : "text-slate-600 hover:bg-white hover:text-ink"
+                  }`}
+                >
+                  <History className="h-3 w-3" />
+                  History
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   if (onRuntime) {
+                    setHistoryOpen(false);
+                    if (runtime.viewingPast) {
+                      runtime.exitPastThread();
+                      return;
+                    }
                     if (confirm("Start a new conversation? This one stays saved in your history.")) {
                       stopSpeaking();
                       void runtime.restart().then((ok) => {
@@ -538,7 +635,7 @@ export function AiTutor({
                 disabled={threadBusy}
                 className="shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 transition-colors hover:bg-white hover:text-ink disabled:opacity-40"
               >
-                {onRuntime ? "New chat" : "Clear"}
+                {onRuntime ? (runtime.viewingPast ? "Current" : "New chat") : "Clear"}
               </button>
               <button
                 type="button"
@@ -587,7 +684,95 @@ export function AiTutor({
         {/* Message thread */}
         <div className="flex-1 overflow-y-auto bg-[#f7f8fb] px-4 py-4 space-y-4">
 
-          {/* Pinned Teaching Board & lesson references (v2 contract unified into the dock) */}
+          {/* Course Ask History switcher */}
+          {onRuntime && historyOpen && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  Course Q&amp;A History
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(false)}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-ink"
+                >
+                  Done
+                </button>
+              </div>
+              {runtime.historyLoading ? (
+                <p className="flex items-center gap-2 py-3 text-xs text-slate-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading conversations…
+                </p>
+              ) : runtime.history.length === 0 ? (
+                <p className="py-2 text-xs text-slate-500">
+                  Your saved questions across this course will appear here.
+                </p>
+              ) : (
+                <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
+                  {runtime.history.map((item) => {
+                    const isCurrentOpen = item.sessionId === runtime.sessionId && !runtime.viewingPast;
+                    const isSelected =
+                      item.sessionId === runtime.viewingPast?.sessionId || isCurrentOpen;
+                    return (
+                      <button
+                        key={item.sessionId}
+                        type="button"
+                        onClick={() => {
+                          stopSpeaking();
+                          setHistoryOpen(false);
+                          void runtime.openHistoryThread(item.sessionId).then((ok) => {
+                            if (!ok) toast.error("Could not open that conversation.");
+                          });
+                        }}
+                        className={`w-full rounded-xl border px-3 py-2 text-left transition ${
+                          isSelected
+                            ? "border-[#0f766e]/40 bg-[#ecfdf5]/70"
+                            : "border-slate-100 bg-slate-50/70 hover:border-slate-200 hover:bg-white"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-500">
+                          <span className="truncate text-[#0f766e]">{item.lessonTitle}</span>
+                          <span className="shrink-0">
+                            {item.sessionId === runtime.sessionId
+                              ? "Current"
+                              : new Date(item.startedAt).toLocaleDateString(undefined, {
+                                  month: "short",
+                                  day: "numeric",
+                                })}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 line-clamp-1 text-xs font-medium text-ink">{item.preview}</p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">
+                          {item.turnCount} {item.turnCount === 1 ? "exchange" : "exchanges"}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Banner when inspecting an archived thread */}
+          {onRuntime && runtime.viewingPast && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <div className="min-w-0">
+                <p className="font-semibold">Viewing earlier conversation</p>
+                {runtime.viewingPast.lessonTitle && (
+                  <p className="truncate text-[11px] text-amber-800">{runtime.viewingPast.lessonTitle}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => runtime.exitPastThread()}
+                className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-ink shadow-xs hover:bg-amber-100/50"
+              >
+                Back to current
+              </button>
+            </div>
+          )}
+
+          {/* Pinned Teaching Board & lesson references (v2/v4 contract unified into the dock) */}
           {hasPinned && (
             <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm">
               <TeachingBoard
@@ -604,6 +789,14 @@ export function AiTutor({
                 onDismissAward={() => {}}
                 onLessonRefClick={(ref) => dispatchLessonSeek(ref)}
                 onInteract={onRuntime ? (prompt) => sendRuntime(prompt) : undefined}
+                onAnswerWidget={
+                  onRuntime
+                    ? (checkId, value, summaryText) =>
+                        sendRuntime(summaryText, checkId ? { id: checkId, value } : undefined)
+                    : undefined
+                }
+                sessionId={onRuntime ? runtime.sessionId : null}
+                courseId={courseId}
               />
             </div>
           )}
@@ -732,7 +925,7 @@ export function AiTutor({
 
           {onRuntime && (
             <AskThread
-              messages={runtime.messages}
+              messages={activeRuntimeMessages}
               boardState={askBoard}
               busy={runtime.busy}
               speakingIdx={speakingMsgIdx}
@@ -745,32 +938,70 @@ export function AiTutor({
           <div ref={bottomRef} />
         </div>
 
-        {/* Quick actions stay one tap away once the conversation has started (runtime path). */}
-        {onRuntime && !showStarters && (
+        {/* Contextual video chip + quick actions stay one tap away */}
+        {(Boolean(videoMoment && videoMoment.seconds > 0) || (onRuntime && !showStarters)) && (
           <div className="flex flex-shrink-0 gap-1.5 overflow-x-auto bg-white px-4 pt-2">
-            {STARTER_PROMPTS.map((sp) => (
+            {videoMoment && videoMoment.seconds > 0 && (
               <button
-                key={sp.label}
                 type="button"
-                onClick={() => sendRuntime(sp.body)}
+                onClick={() => void sendMessage(formatVideoMomentPrompt(videoMoment))}
                 disabled={threadBusy}
-                className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white disabled:opacity-50"
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+                  videoMoment.paused
+                    ? "border-brand/30 bg-brand-soft text-brand-text hover:bg-brand/10"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-white"
+                }`}
               >
-                {sp.label}
+                <Play className="h-3 w-3 shrink-0" />
+                {videoMoment.paused
+                  ? `Paused at ${formatSeekTime(videoMoment.seconds)} — Explain`
+                  : `Explain video at ${formatSeekTime(videoMoment.seconds)}`}
               </button>
-            ))}
+            )}
+            {onRuntime &&
+              !showStarters &&
+              STARTER_PROMPTS.map((sp) => (
+                <button
+                  key={sp.label}
+                  type="button"
+                  onClick={() => sendRuntime(sp.body)}
+                  disabled={threadBusy}
+                  className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white disabled:opacity-50"
+                >
+                  {sp.label}
+                </button>
+              ))}
           </div>
         )}
 
         {/* Input area */}
         <div className="flex-shrink-0 border-t border-slate-100 bg-white px-4 pb-4 pt-3">
+          {attachedQuote && (
+            <div className="mb-2.5 flex items-start justify-between gap-2 rounded-xl border border-brand/25 bg-brand-soft/60 px-3 py-2 text-xs text-slate-700">
+              <div className="flex min-w-0 items-start gap-2">
+                <Quote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-text" />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-brand-text">Selected from lesson</p>
+                  <p className="mt-0.5 line-clamp-2 italic text-slate-600">&ldquo;{attachedQuote}&rdquo;</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onConsumeQuote?.()}
+                aria-label="Remove selected passage"
+                className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-white hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           <div className="flex items-end gap-2">
             <textarea
               ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about this lesson…"
+              placeholder={attachedQuote ? "Add your question, or press Enter to explain…" : "Ask about this lesson…"}
               rows={2}
               className="
                 min-h-[52px] max-h-[120px] flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50
@@ -795,8 +1026,8 @@ export function AiTutor({
             </button>
             <button
               type="button"
-              onClick={() => void sendMessage(input.trim())}
-              disabled={!input.trim() || threadBusy}
+              onClick={submitCurrentInput}
+              disabled={(!input.trim() && !attachedQuote) || threadBusy}
               className="
                 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl
                 bg-brand text-white shadow-md shadow-brand/25
