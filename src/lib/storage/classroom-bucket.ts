@@ -16,10 +16,7 @@ export const ALLOWED_CLASSROOM_MIME_TYPES = [
   "text/plain",
   "text/markdown",
   "text/csv",
-  "text/html",
   "text/x-python",
-  "text/javascript",
-  "application/javascript",
   "application/json",
   "application/zip",
   "application/x-zip-compressed",
@@ -33,7 +30,6 @@ export const ALLOWED_CLASSROOM_MIME_TYPES = [
   "image/png",
   "image/webp",
   "image/gif",
-  "image/svg+xml",
 ];
 
 /**

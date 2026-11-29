@@ -34,12 +34,24 @@ export function GradeSubmissionsModal({
   const [selectedSubmissionToGrade, setSelectedSubmissionToGrade] = useState<any | null>(null);
   const [inputGrade, setInputGrade] = useState("");
   const [inputFeedback, setInputFeedback] = useState("");
+  const [rubricScores, setRubricScores] = useState<Record<number, number>>({});
   const [pending, startTransition] = useTransition();
+
+  const rubricItems = Array.isArray(assignment?.rubric) ? assignment.rubric : [];
 
   const selectSubmissionForGrading = (sub: any) => {
     setSelectedSubmissionToGrade(sub);
     setInputGrade(sub.grade !== null && sub.grade !== undefined ? String(sub.grade) : "");
     setInputFeedback(sub.feedback || "");
+    setRubricScores({});
+  };
+
+  const handleRubricScoreChange = (idx: number, val: number) => {
+    const safeVal = Number.isNaN(val) ? 0 : Math.max(0, val);
+    const next = { ...rubricScores, [idx]: safeVal };
+    setRubricScores(next);
+    const total = rubricItems.reduce((sum: number, _: any, i: number) => sum + (next[i] ?? 0), 0);
+    setInputGrade(String(Math.min(assignment?.max_points || total, total)));
   };
 
   useEffect(() => {
@@ -71,12 +83,11 @@ export function GradeSubmissionsModal({
 
   if (!open || !assignment) return null;
 
-  const handleSaveGrade = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitEvaluation = (requestResubmit: boolean) => {
     if (!selectedSubmissionToGrade) return;
 
-    const numericGrade = parseFloat(inputGrade);
-    if (isNaN(numericGrade) || numericGrade < 0) {
+    const numericGrade = inputGrade ? parseFloat(inputGrade) : NaN;
+    if (!requestResubmit && (isNaN(numericGrade) || numericGrade < 0)) {
       toast.error("Please enter a valid non-negative grade score.");
       return;
     }
@@ -87,11 +98,20 @@ export function GradeSubmissionsModal({
         formData.append("submissionId", selectedSubmissionToGrade.id);
         formData.append("companyId", companyId);
         formData.append("companySlug", companySlug);
-        formData.append("grade", String(numericGrade));
+        if (!isNaN(numericGrade)) {
+          formData.append("grade", String(numericGrade));
+        }
         formData.append("feedback", inputFeedback);
+        if (requestResubmit) {
+          formData.append("requestResubmit", "true");
+        }
 
         await gradeClassroomSubmission(formData);
-        toast.success("Grade saved and student notified!");
+        toast.success(
+          requestResubmit
+            ? "Resubmission requested — student notified"
+            : "Grade saved and student notified!"
+        );
 
         const subs = await getAssignmentSubmissionsForInstructor(assignment.id, companyId);
         setSubmissionsList(subs);
@@ -103,6 +123,11 @@ export function GradeSubmissionsModal({
         toast.error(err.message || "Failed to record grade");
       }
     });
+  };
+
+  const handleSaveGrade = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitEvaluation(false);
   };
 
   return (
@@ -230,6 +255,38 @@ export function GradeSubmissionsModal({
                     )}
                   </div>
 
+                  {rubricItems.length > 0 && (
+                    <div className="space-y-2 rounded-xl bg-white border border-slate-200/80 p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Rubric Criterion Scoring
+                      </p>
+                      <div className="space-y-2">
+                        {rubricItems.map((crit: any, idx: number) => {
+                          const maxC = Number(crit.points ?? crit.maxPoints ?? 0);
+                          return (
+                            <div key={idx} className="flex items-center justify-between gap-3 text-xs">
+                              <span className="font-medium text-ink truncate">
+                                {crit.title || crit.criterion || `Criterion ${idx + 1}`}
+                              </span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={maxC || assignment.max_points}
+                                  value={rubricScores[idx] ?? ""}
+                                  onChange={(e) => handleRubricScoreChange(idx, Number(e.target.value))}
+                                  placeholder="0"
+                                  className="h-8 w-20 text-xs font-bold"
+                                />
+                                <span className="text-[11px] text-slate-400">/ {maxC}</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">
                       Score (Out of {assignment.max_points}) *
@@ -261,11 +318,20 @@ export function GradeSubmissionsModal({
                     />
                   </div>
 
-                  <div className="flex items-center justify-end pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => submitEvaluation(true)}
+                      className="rounded-xl border-amber-300 text-amber-800 hover:bg-amber-50 text-xs font-semibold"
+                    >
+                      Request Resubmission
+                    </Button>
                     <Button
                       type="submit"
                       disabled={pending}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-md shadow-indigo-600/20 gap-1.5"
+                      className="bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-bold shadow-xs gap-1.5"
                     >
                       {pending ? (
                         <>

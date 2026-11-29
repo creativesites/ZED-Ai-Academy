@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useTransition, useRef } from "react";
+import React, { useState, useEffect, useTransition, useRef, useCallback } from "react";
+import { useAuth } from "@clerk/nextjs";
 import {
   MessageSquare,
   Send,
@@ -19,6 +20,7 @@ import {
   Sparkles,
   BookOpen,
   Users,
+  Reply,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +44,8 @@ import {
 } from "@/actions/classroom-discussions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { useSupabaseRealtimeClient } from "@/hooks/use-supabase-realtime";
+import { uploadClassroomFileWithSignedUrl } from "@/lib/storage/client-signed-upload";
 
 interface DiscussionsTabProps {
   companyId: string;
@@ -59,6 +62,8 @@ export function DiscussionsTab({
   selectedCohortId = "all",
   cohorts = [],
 }: DiscussionsTabProps) {
+  const { userId: currentUserId } = useAuth();
+  const { client: realtimeClient, ready: isRealtimeReady } = useSupabaseRealtimeClient();
   const [channels, setChannels] = useState<ClassroomChannel[]>([]);
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ClassroomMessage[]>([]);
@@ -67,6 +72,7 @@ export function DiscussionsTab({
   const [content, setContent] = useState("");
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
   const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
+  const [replyTarget, setReplyTarget] = useState<ClassroomMessage | null>(null);
 
   // New channel modal
   const [isNewChannelOpen, setIsNewChannelOpen] = useState(false);
@@ -116,9 +122,9 @@ export function DiscussionsTab({
     if (!selectedChannelId) return;
     fetchMessages(selectedChannelId);
 
-    // Subscribe to realtime changes for this channel
-    const supabase = createClient();
-    const realtimeChannel = supabase
+    if (!realtimeClient || !isRealtimeReady) return;
+
+    const realtimeChannel = realtimeClient
       .channel(`classroom-channel-${selectedChannelId}`)
       .on(
         "postgres_changes",
@@ -135,9 +141,9 @@ export function DiscussionsTab({
       .subscribe();
 
     return () => {
-      supabase.removeChannel(realtimeChannel);
+      realtimeClient.removeChannel(realtimeChannel);
     };
-  }, [selectedChannelId, companyId]);
+  }, [selectedChannelId, realtimeClient, isRealtimeReady]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -181,9 +187,11 @@ export function DiscussionsTab({
 
     const currentText = trimmed;
     const currentFile = attachmentFile;
+    const currentReply = replyTarget;
 
     // Optimistically reset input
     setContent("");
+    setReplyTarget(null);
     clearAttachment();
 
     startTransition(async () => {
@@ -193,8 +201,19 @@ export function DiscussionsTab({
         formData.append("companySlug", companySlug);
         formData.append("channelId", selectedChannelId);
         formData.append("content", currentText);
+        if (currentReply) {
+          formData.append("replyToId", currentReply.id);
+        }
         if (currentFile) {
-          formData.append("file", currentFile);
+          const uploaded = await uploadClassroomFileWithSignedUrl(
+            companyId,
+            currentFile,
+            `disc-${selectedChannelId}`
+          );
+          formData.append("preUploadedFileUrl", uploaded.publicUrl);
+          formData.append("preUploadedFileName", uploaded.name);
+          formData.append("preUploadedFileType", uploaded.type);
+          formData.append("preUploadedFileSize", String(uploaded.size));
         }
 
         await postClassroomMessage(formData);
@@ -203,6 +222,7 @@ export function DiscussionsTab({
         toast.error(err.message || "Failed to post message");
         setContent(currentText);
         setAttachmentFile(currentFile);
+        setReplyTarget(currentReply);
       }
     });
   };
@@ -490,7 +510,16 @@ export function DiscussionsTab({
                       </div>
 
                       {/* Instructor / Author Actions */}
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                      <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setReplyTarget(msg)}
+                          className="h-6 w-6 text-slate-400 hover:text-brand rounded-md"
+                          title="Reply to message"
+                        >
+                          <Reply className="h-3 w-3" />
+                        </Button>
                         {isAdminOrInstructor && (
                           <Button
                             variant="ghost"
@@ -502,7 +531,7 @@ export function DiscussionsTab({
                             <Pin className="h-3 w-3" />
                           </Button>
                         )}
-                        {(isAdminOrInstructor || true) && (
+                        {(isAdminOrInstructor || (currentUserId && msg.user_id === currentUserId)) && (
                           <Button
                             variant="ghost"
                             size="icon"
@@ -518,6 +547,17 @@ export function DiscussionsTab({
 
                     {/* Bubble Content */}
                     <div className="bg-white p-3.5 rounded-2xl rounded-tl-none border border-slate-100 shadow-xs inline-block max-w-[90%] space-y-2">
+                      {msg.reply_to_id && (() => {
+                        const parent = messages.find((m) => m.id === msg.reply_to_id);
+                        return parent ? (
+                          <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border-l-2 border-brand text-[11px] text-slate-500 truncate max-w-xs">
+                            <span className="font-bold text-ink">
+                              {parent.user?.full_name || "Member"}:{" "}
+                            </span>
+                            {parent.content || "Attachment"}
+                          </div>
+                        ) : null;
+                      })()}
                       <p className="text-xs md:text-sm text-slate-700 leading-relaxed font-medium whitespace-pre-wrap break-words">
                         {msg.content}
                       </p>
@@ -571,6 +611,27 @@ export function DiscussionsTab({
             })
           )}
         </div>
+
+        {/* Reply Banner */}
+        {replyTarget && (
+          <div className="px-6 py-2 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-slate-600 truncate">
+              <Reply className="h-3.5 w-3.5 text-brand shrink-0" />
+              <span className="font-bold text-ink shrink-0">
+                Replying to {replyTarget.user?.full_name || "Member"}:
+              </span>
+              <span className="truncate">{replyTarget.content || "Attachment"}</span>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setReplyTarget(null)}
+              className="h-6 w-6 text-slate-400 hover:text-red-500 rounded-full shrink-0"
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        )}
 
         {/* Attachment Preview (if staged for upload) */}
         {attachmentFile && (

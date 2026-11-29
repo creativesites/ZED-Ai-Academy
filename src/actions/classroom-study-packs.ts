@@ -6,6 +6,7 @@ import { STUDY_PACK_SCHEMA } from "@/lib/ai/generation/schemas";
 import type { Json } from "@/types/database";
 import { requireTenantMember, requireTenantTeacher, isTeachingRole } from "@/lib/tenants/access";
 import { createServiceClient } from "@/lib/supabase/server";
+import { extractTextFromMaterialUrl } from "@/lib/ai/extract-document-text";
 
 export interface StudyPack {
   id: string;
@@ -28,12 +29,14 @@ export interface StudyPack {
   updated_at: string;
 }
 
+import { getLearnerCohortIds } from "@/lib/classroom/authz-helpers";
+
 export async function getStudyPacks(
   companyId: string,
   cohortId?: string | null
 ): Promise<StudyPack[]> {
-  const { supabase, tenantRole, isSuperAdmin } = await requireTenantMember(companyId);
-  const isFaculty = isSuperAdmin || isTeachingRole(tenantRole);
+  const { userId, supabase, tenantRole, isSuperAdmin, isOwner } = await requireTenantMember(companyId);
+  const isFaculty = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
 
   let query = supabase
     .from("classroom_study_packs")
@@ -41,13 +44,20 @@ export async function getStudyPacks(
     .eq("company_id", companyId)
     .order("created_at", { ascending: false });
 
-  if (cohortId && cohortId !== "all") {
-    query = query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`);
-  }
-
-  // Non-teachers only see published packs
   if (!isFaculty) {
     query = query.eq("is_published", true);
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+    if (cohortId && cohortId !== "all") {
+      query = learnerCohorts.includes(cohortId)
+        ? query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`)
+        : query.is("cohort_id", null);
+    } else if (learnerCohorts.length > 0) {
+      query = query.or(`cohort_id.is.null,cohort_id.in.(${learnerCohorts.join(",")})`);
+    } else {
+      query = query.is("cohort_id", null);
+    }
+  } else if (cohortId && cohortId !== "all") {
+    query = query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`);
   }
 
   const { data, error } = await query;
@@ -71,18 +81,39 @@ export async function generateClassStudyPack(params: {
 
   let contextText = `Class topic: ${topic}`;
 
-  // If documents were chosen, fetch their titles and descriptions
+  // If documents were chosen, ground in stored extracted_text (or extract on demand from Storage)
   if (documentIds.length > 0) {
-    const { data: docs } = await supabase
+    const serviceClient = createServiceClient();
+    const { data: docs, error: docErr } = await (serviceClient as any)
       .from("classroom_materials")
-      .select("title, description, tags")
+      .select("id, title, description, tags, file_url, extracted_text")
       .eq("company_id", companyId)
       .in("id", documentIds);
 
-    if (docs && docs.length > 0) {
-      contextText += "\n\nReferenced Class Materials:\n";
-      for (const d of docs) {
-        contextText += `- Document: ${d.title}\n  Notes: ${d.description || "N/A"}\n  Tags: ${(d.tags || []).join(", ")}\n`;
+    const safeDocs =
+      docErr?.message?.includes("extracted_text")
+        ? (
+            await supabase
+              .from("classroom_materials")
+              .select("id, title, description, tags, file_url")
+              .eq("company_id", companyId)
+              .in("id", documentIds)
+          ).data
+        : docs;
+
+    if (safeDocs && safeDocs.length > 0) {
+      contextText += "\n\nGrounded Reference Documents:\n";
+      for (const d of safeDocs as any[]) {
+        let excerpt = String(d.extracted_text || "").trim();
+        if (!excerpt && d.file_url) {
+          excerpt = await extractTextFromMaterialUrl(
+            serviceClient,
+            d.file_url,
+            null,
+            d.title
+          );
+        }
+        contextText += `\n=== Source: ${d.title} ===\nNotes: ${d.description || "N/A"}\nTags: ${(d.tags || []).join(", ")}\n${excerpt ? `Document Excerpt:\n${excerpt.slice(0, 4000)}\n` : ""}`;
       }
     }
   }
@@ -227,4 +258,69 @@ export async function deleteStudyPack(
 
   revalidatePath(`/academy/${companySlug}/classroom`);
   return { success: true };
+}
+
+export async function recordStudyPackAttempt(params: {
+  companyId: string;
+  studyPackId: string;
+  score: number;
+  totalQuestions: number;
+  answers: number[];
+}): Promise<{ saved: boolean; id?: string }> {
+  const { userId } = await requireTenantMember(params.companyId);
+  const serviceClient = createServiceClient();
+
+  const { data, error } = await (serviceClient as any)
+    .from("classroom_study_pack_attempts")
+    .insert({
+      study_pack_id: params.studyPackId,
+      company_id: params.companyId,
+      student_id: userId,
+      score: Math.max(0, Math.round(params.score)),
+      total_questions: Math.max(1, Math.round(params.totalQuestions)),
+      answers_json: params.answers,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    // Gracefully no-op before 20261129010000 migration is applied
+    if (error.code === "42P01" || error.code === "PGRST205") {
+      return { saved: false };
+    }
+    throw new Error(error.message);
+  }
+
+  return { saved: true, id: data?.id };
+}
+
+export async function getMyStudyPackAttempts(
+  companyId: string,
+  studyPackIds: string[]
+): Promise<Record<string, { score: number; total_questions: number; created_at: string }>> {
+  if (studyPackIds.length === 0) return {};
+  const { userId } = await requireTenantMember(companyId);
+  const serviceClient = createServiceClient();
+
+  const { data, error } = await (serviceClient as any)
+    .from("classroom_study_pack_attempts")
+    .select("study_pack_id, score, total_questions, created_at")
+    .eq("company_id", companyId)
+    .eq("student_id", userId)
+    .in("study_pack_id", studyPackIds)
+    .order("created_at", { ascending: false });
+
+  if (error || !Array.isArray(data)) return {};
+
+  const map: Record<string, { score: number; total_questions: number; created_at: string }> = {};
+  for (const row of data) {
+    if (!map[row.study_pack_id]) {
+      map[row.study_pack_id] = {
+        score: row.score,
+        total_questions: row.total_questions,
+        created_at: row.created_at,
+      };
+    }
+  }
+  return map;
 }

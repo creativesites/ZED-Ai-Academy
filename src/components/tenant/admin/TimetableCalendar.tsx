@@ -21,9 +21,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { classesAdminPath, classroomPath } from "@/lib/routes";
+import {
+  DEFAULT_TIMEZONE,
+  ISO_WEEKDAYS,
+  ISO_WEEKDAYS_SHORT,
+  getIsoWeekdayInTimezone,
+} from "@/lib/time/weekdays";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DAYS = [...ISO_WEEKDAYS_SHORT];
+const FULL_DAYS = [...ISO_WEEKDAYS];
 const HOURS = Array.from({ length: 14 }, (_, i) => i + 8); // 8 AM to 9 PM
 
 const TYPE_STYLES: Record<string, { badge: string; cardBg: string; border: string; text: string }> = {
@@ -70,28 +77,54 @@ export function TimetableCalendar({
   schedules: any[];
   companySlug?: string;
 }) {
-  const todayIdx = useMemo(() => {
-    const d = new Date().getDay();
-    return d === 0 ? 6 : d - 1;
-  }, []);
+  const todayIdx = useMemo(() => getIsoWeekdayInTimezone(DEFAULT_TIMEZONE) - 1, []);
 
   const [activeDayIdx, setActiveDayIdx] = useState(todayIdx);
   const [selectedSession, setSelectedSession] = useState<any | null>(null);
 
-  const dayCounts = useMemo(() => {
-    return DAYS.map((_, idx) =>
-      (schedules || []).filter((s) => Number(s.day_of_week) === idx + 1).length
-    );
+  const normalizedSchedules = useMemo(() => {
+    return (schedules || []).map((s) => {
+      if (s.is_recurring !== false && s.day_of_week) return s;
+      if (s.starts_at) {
+        const startHHMM = new Intl.DateTimeFormat("en-GB", {
+          timeZone: DEFAULT_TIMEZONE,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date(s.starts_at));
+        const endHHMM = s.ends_at
+          ? new Intl.DateTimeFormat("en-GB", {
+              timeZone: DEFAULT_TIMEZONE,
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            }).format(new Date(s.ends_at))
+          : startHHMM;
+        return {
+          ...s,
+          day_of_week: getIsoWeekdayInTimezone(DEFAULT_TIMEZONE, new Date(s.starts_at)),
+          start_time_only: s.start_time_only || startHHMM,
+          end_time_only: s.end_time_only || endHHMM,
+        };
+      }
+      return s;
+    });
   }, [schedules]);
 
+  const dayCounts = useMemo(() => {
+    return DAYS.map((_, idx) =>
+      normalizedSchedules.filter((s) => Number(s.day_of_week) === idx + 1).length
+    );
+  }, [normalizedSchedules]);
+
   const activeDaySessions = useMemo(() => {
-    return (schedules || [])
+    return normalizedSchedules
       .filter((s) => Number(s.day_of_week) === activeDayIdx + 1)
       .sort((a, b) => (a.start_time_only || "").localeCompare(b.start_time_only || ""));
-  }, [schedules, activeDayIdx]);
+  }, [normalizedSchedules, activeDayIdx]);
 
-  const classroomHref = companySlug ? `/academy/${companySlug}/admin/classroom?tab=timetable` : "#";
-  const liveHref = companySlug ? `/academy/${companySlug}/admin/classroom?tab=session` : "#";
+  const classroomHref = companySlug ? classesAdminPath(companySlug, "/schedule") : "#";
+  const liveHref = companySlug ? classroomPath(companySlug, "/live") : "#";
 
   return (
     <>
@@ -265,7 +298,7 @@ export function TimetableCalendar({
                       <div key={hour} className="h-20 border-b border-slate-100/50" />
                     ))}
 
-                    {(schedules || [])
+                    {normalizedSchedules
                       .filter((s) => Number(s.day_of_week) === dayIdx + 1)
                       .map((lesson) => {
                         if (!lesson.start_time_only || !lesson.end_time_only) return null;

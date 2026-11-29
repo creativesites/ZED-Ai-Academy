@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  cancelLiveSessionBooking,
+  completeLiveSessionBooking,
   confirmLiveSessionBooking,
   createAvailabilityRule,
   createLiveSessionService,
@@ -82,7 +84,7 @@ export default async function TenantAdminLiveSessionsPage({
       .order("start_time"),
     supabase
       .from("live_session_bookings")
-      .select("*, profiles!live_session_bookings_learner_id_fkey(full_name, email), courses(title), live_session_services(title), zoom_meetings(zoom_meeting_id)")
+      .select("*, profiles!live_session_bookings_learner_id_fkey(full_name, email), courses(title), live_session_services(title)")
       .eq("instructor_id", userId)
       .in("status", ["requested", "confirmed", "reschedule_requested"])
       .order("starts_at", { ascending: true }),
@@ -121,6 +123,7 @@ export default async function TenantAdminLiveSessionsPage({
             </div>
 
             <form action={createLiveSessionService} className="grid gap-4 md:grid-cols-2">
+              <input type="hidden" name="company_id" value={company.id} />
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Title</label>
                 <input name="title" required placeholder="e.g. 1-on-1 Code Review" className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none focus:bg-white focus:border-brand transition-all" />
@@ -250,22 +253,46 @@ export default async function TenantAdminLiveSessionsPage({
 
           {/* Upcoming Sessions */}
           <section className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
-             <h3 className="text-sm font-black uppercase tracking-widest text-ink mb-8">Confirmed Sessions</h3>
+             <h3 className="text-sm font-bold text-ink mb-4">Confirmed Sessions</h3>
              <div className="space-y-4">
-                {upcomingBookings.map((booking) => (
-                  <div key={booking.id} className="p-5 rounded-2xl border border-slate-100 flex items-center justify-between">
-                     <div>
-                        <p className="font-black text-ink text-sm uppercase tracking-tight">{booking.live_session_services?.title}</p>
-                        <p className="text-[10px] font-bold text-slate-400 mt-0.5">{new Date(booking.starts_at).toLocaleDateString()}</p>
+                {upcomingBookings.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-6">No confirmed sessions yet.</p>
+                ) : upcomingBookings.map((booking) => (
+                  <div key={booking.id} className="p-4 rounded-xl border border-slate-200/80 space-y-3">
+                     <div className="flex items-start justify-between gap-3">
+                       <div>
+                          <p className="font-semibold text-ink text-sm">{booking.live_session_services?.title ?? "Live Session"}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">{formatSessionTime(booking.starts_at, booking.ends_at, booking.timezone)}</p>
+                          <p className="text-xs text-slate-400 mt-0.5">{booking.profiles?.full_name || booking.profiles?.email}</p>
+                       </div>
+                       <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                         {booking.status.replace(/_/g, " ")}
+                       </span>
                      </div>
                      <InstructorJoinButton
                         bookingId={booking.id}
-                        roomName={(booking as any).zoom_meetings?.[0]?.zoom_meeting_id || (booking as any).zoom_meetings?.zoom_meeting_id || booking.id}
                         sessionTitle={(booking as any).live_session_services?.title ?? "Live Session"}
                         learnerName={(booking as any).profiles?.full_name ?? (booking as any).profiles?.email ?? null}
                         startsAt={booking.starts_at}
                         status={booking.status}
                       />
+                      <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                        <form action={completeLiveSessionBooking.bind(null, booking.id, "completed")}>
+                          <Button type="submit" size="sm" variant="outline" className="h-8 rounded-lg text-xs">
+                            Mark Completed
+                          </Button>
+                        </form>
+                        <form action={completeLiveSessionBooking.bind(null, booking.id, "no_show")}>
+                          <Button type="submit" size="sm" variant="ghost" className="h-8 rounded-lg text-xs text-amber-600">
+                            No-Show
+                          </Button>
+                        </form>
+                        <form action={cancelLiveSessionBooking.bind(null, booking.id, undefined)}>
+                          <Button type="submit" size="sm" variant="ghost" className="h-8 rounded-lg text-xs text-red-600">
+                            Cancel
+                          </Button>
+                        </form>
+                      </div>
                   </div>
                 ))}
              </div>

@@ -6,9 +6,13 @@ import path from "path";
 import { currentUser } from "@clerk/nextjs/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getCurrentTenantAccess, isTeachingRole } from "@/lib/tenants/access";
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { canManageCourse } from "@/lib/courses/course-auth-server";
+import {
+  UUID_REGEX,
+  deterministicLessonRoomName,
+  evaluateBookingJitsiAccess,
+  sanitizeRoomName,
+} from "@/lib/live/jitsi-auth";
 
 export type JitsiTokenRequest =
   | {
@@ -19,7 +23,11 @@ export type JitsiTokenRequest =
   | {
       scope: "booking";
       bookingId: string;
-      roomName?: string;
+    }
+  | {
+      scope: "lesson";
+      courseId: string;
+      lessonId: string;
     }
   | {
       scope: "test";
@@ -74,18 +82,10 @@ function loadJitsiConfig(): { appId: string; kid: string; privateKey: string } {
   return { appId, kid, privateKey };
 }
 
-function sanitizeRoomName(raw: string): string {
-  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-  if (!cleaned) {
-    throw new Error("Invalid room name.");
-  }
-  return cleaned;
-}
-
 /**
  * Generates a scoped Jitsi JaaS JWT.
- * Moderator privileges and room access are ALWAYS derived server-side from
- * tenant/booking authorization — never trusted from client arguments.
+ * Moderator privileges and room names are ALWAYS derived server-side from
+ * tenant/booking/course authorization — never trusted from client arguments.
  */
 export async function generateJitsiToken(
   request: JitsiTokenRequest
@@ -175,51 +175,72 @@ export async function generateJitsiToken(
         resolvedRoomName = sanitizeRoomName(company.active_room_name);
       }
     } else if (request.scope === "booking") {
-      const { data: profile } = await service
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .maybeSingle();
-      const isSuperAdmin = profile?.role === "super_admin";
-
-      if (UUID_REGEX.test(request.bookingId)) {
-        const { data: booking } = await service
-          .from("live_session_bookings")
-          .select("id, learner_id, instructor_id, status")
-          .eq("id", request.bookingId)
-          .maybeSingle();
-
-        if (booking) {
-          const isParticipant =
-            booking.learner_id === user.id ||
-            booking.instructor_id === user.id ||
-            isSuperAdmin;
-
-          if (!isParticipant) {
-            return {
-              success: false,
-              error: "You are not a participant in this live session.",
-            };
-          }
-
-          isModerator = booking.instructor_id === user.id || isSuperAdmin;
-          resolvedRoomName = sanitizeRoomName(
-            request.roomName || `zed-live-${booking.id}`
-          );
-        } else {
-          // Fallback for standalone lesson UUIDs
-          isModerator = isSuperAdmin;
-          resolvedRoomName = sanitizeRoomName(
-            request.roomName || request.bookingId
-          );
-        }
-      } else {
-        // Standalone coursework meeting block (never grants moderator to learners)
-        isModerator = isSuperAdmin;
-        resolvedRoomName = sanitizeRoomName(
-          request.roomName || request.bookingId
-        );
+      if (!UUID_REGEX.test(request.bookingId)) {
+        return {
+          success: false,
+          error: "Invalid live session booking identifier.",
+        };
       }
+
+      const [{ data: profile }, { data: booking }] = await Promise.all([
+        service.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+        service
+          .from("live_session_bookings")
+          .select("id, learner_id, instructor_id, status, starts_at, ends_at")
+          .eq("id", request.bookingId)
+          .maybeSingle(),
+      ]);
+
+      const isSuperAdmin = profile?.role === "super_admin";
+      const decision = evaluateBookingJitsiAccess({
+        userId: user.id,
+        isSuperAdmin,
+        booking,
+      });
+
+      if (!decision.ok) {
+        return { success: false, error: decision.error };
+      }
+
+      isModerator = decision.isModerator;
+      resolvedRoomName = decision.roomName;
+    } else if (request.scope === "lesson") {
+      if (!UUID_REGEX.test(request.courseId) || !UUID_REGEX.test(request.lessonId)) {
+        return { success: false, error: "Invalid course or lesson identifier." };
+      }
+
+      // Verify the lesson belongs to the specified course
+      const { data: lessonRow } = await service
+        .from("lessons")
+        .select("id, is_preview, modules!inner(course_id)")
+        .eq("id", request.lessonId)
+        .eq("modules.course_id", request.courseId)
+        .maybeSingle();
+
+      if (!lessonRow) {
+        return { success: false, error: "Lesson not found in this course." };
+      }
+
+      const [{ allowed: isManager }, { data: enrollment }] = await Promise.all([
+        canManageCourse(service, request.courseId, user.id),
+        service
+          .from("enrollments")
+          .select("id, status")
+          .eq("course_id", request.courseId)
+          .eq("user_id", user.id)
+          .eq("status", "active")
+          .maybeSingle(),
+      ]);
+
+      if (!isManager && !enrollment) {
+        return {
+          success: false,
+          error: "Enroll in this course to join the live lesson studio.",
+        };
+      }
+
+      isModerator = isManager;
+      resolvedRoomName = deterministicLessonRoomName(request.lessonId);
     } else if (request.scope === "test") {
       const { data: profile } = await service
         .from("profiles")
@@ -266,7 +287,7 @@ export async function generateJitsiToken(
         iss: "chat",
         room: resolvedRoomName,
         sub: appId,
-        exp: nowSec + 3 * 60 * 60,
+        exp: nowSec + 90 * 60, // 90-minute scoped session window
         nbf: nowSec - 10,
       },
       privateKey,

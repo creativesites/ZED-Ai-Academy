@@ -1,12 +1,7 @@
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentTenantAccess, isTeachingRole } from "@/lib/tenants/access";
-
-import { TenantAdminNavbar } from "@/components/tenant/admin/Navbar";
-import { getProfileContext } from "@/actions/profile";
-import TenantHomeNavBar from "@/components/tenant/TenantHomeNavBar";  
-
+import { requireMember } from "@/lib/tenants/context";
+import { loadStudentCohorts } from "@/lib/classroom/home";
+import { BrandProvider } from "@/components/shared/brand-provider";
+import { StudentClassroomShell } from "@/components/shell/StudentClassroomShell";
 
 export default async function TenantClassroomLayout({
   children,
@@ -16,48 +11,23 @@ export default async function TenantClassroomLayout({
   params: Promise<{ domain: string }>;
 }) {
   const { domain } = await params;
-  const { userId } = await auth();
-
-  if (!userId) {
-    redirect(`/sign-in?redirect_url=/academy/${domain}/classroom`);
-  }
-
-  const supabase = createClient();
-  const { data: company } = await supabase
-    .from("companies")
-    .select("*")
-    .eq("slug", domain)
-    .single();
-
-  if (!company) {
-    redirect("/dashboard");
-  }
-
-  const access = await getCurrentTenantAccess(company.id);
-  const isMember = Boolean(access?.isSuperAdmin || access?.isMember || company.admin_id === userId);
-  const tenantRole = access?.isSuperAdmin
-    ? "super_admin"
-    : company.admin_id === userId
-    ? "company_admin"
-    : access?.tenantRole || "";
-  
-  // Students and staff must be members (or platform super admins) to access the classroom
-  if (!isMember) {
-    redirect(`/academy/${company.slug}`);
-  }
+  const ctx = await requireMember(domain);
+  const cohorts = await loadStudentCohorts(
+    ctx.company.id,
+    ctx.userId,
+    ctx.isTeacher
+  );
 
   return (
-    <div className="bg-slate-50 min-h-screen">
-      <TenantHomeNavBar 
-        tenant={company} 
-        template={"modern"} 
-        userId={userId || ""} 
-        role={tenantRole} 
-        isMember={true} 
-      />
-      <main>
+    <BrandProvider color={ctx.company.primary_color}>
+      <StudentClassroomShell
+        company={ctx.company}
+        basePath={ctx.basePath}
+        isTeacher={ctx.isTeacher}
+        cohorts={cohorts.map((c) => ({ id: c.id, name: c.name }))}
+      >
         {children}
-      </main>
-    </div>
+      </StudentClassroomShell>
+    </BrandProvider>
   );
 }

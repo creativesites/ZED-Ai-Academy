@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { requestLiveSessionBooking } from "@/actions/live-sessions";
+import { requestLiveSessionBooking, rescheduleLiveSessionBooking } from "@/actions/live-sessions";
 import { downloadIcsFile, getGoogleCalendarUrl } from "@/lib/calendar/calendar-export";
 import { toast } from "sonner";
 
@@ -36,13 +36,14 @@ type BookingUIProps = {
   serviceId: string;
   courseId?: string;
   lessonId?: string;
+  existingBookingId?: string;
   onSuccess?: () => void;
   onClose?: () => void;
 };
 
 type Step = "date" | "time" | "details" | "success";
 
-export function LiveSessionBookingUI({ serviceId, courseId, lessonId, onSuccess, onClose }: BookingUIProps) {
+export function LiveSessionBookingUI({ serviceId, courseId, lessonId, existingBookingId, onSuccess, onClose }: BookingUIProps) {
   const [step, setStep] = React.useState<Step>("date");
   const [loading, setLoading] = React.useState(true);
   const [service, setService] = React.useState<any>(null);
@@ -57,20 +58,28 @@ export function LiveSessionBookingUI({ serviceId, courseId, lessonId, onSuccess,
 
   React.useEffect(() => {
     async function fetchData() {
+      setLoading(true);
       try {
-        const res = await fetch(`/api/live-sessions/services/${serviceId}/slots?timezone=${encodeURIComponent(timezone)}`);
+        const y = currentMonth.getFullYear();
+        const m = currentMonth.getMonth();
+        const from = `${y}-${String(m + 1).padStart(2, "0")}-01`;
+        const lastDay = new Date(y, m + 1, 0).getDate();
+        const to = `${y}-${String(m + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+        const res = await fetch(
+          `/api/live-sessions/services/${serviceId}/slots?timezone=${encodeURIComponent(timezone)}&from=${from}&to=${to}`
+        );
         if (!res.ok) throw new Error("Failed to fetch availability");
         const data = await res.json();
         setService(data.service);
         setDays(data.days);
-      } catch (err) {
+      } catch {
         toast.error("Could not load availability");
       } finally {
         setLoading(false);
       }
     }
     fetchData();
-  }, [serviceId, timezone]);
+  }, [serviceId, timezone, currentMonth]);
 
   const handleDateSelect = (date: string) => {
     setSelectedDate(date);
@@ -92,15 +101,20 @@ export function LiveSessionBookingUI({ serviceId, courseId, lessonId, onSuccess,
     formData.append("starts_at", selectedSlot.starts_at);
     formData.append("ends_at", selectedSlot.ends_at);
     formData.append("timezone", timezone);
+    if (existingBookingId) formData.append("booking_id", existingBookingId);
     if (courseId) formData.append("course_id", courseId);
     if (lessonId) formData.append("lesson_id", lessonId);
 
     try {
-      await requestLiveSessionBooking(formData);
+      if (existingBookingId) {
+        await rescheduleLiveSessionBooking(formData);
+      } else {
+        await requestLiveSessionBooking(formData);
+      }
       setStep("success");
       onSuccess?.();
     } catch (err: any) {
-      toast.error(err.message || "Failed to request booking");
+      toast.error(err.message || (existingBookingId ? "Failed to reschedule booking" : "Failed to request booking"));
     } finally {
       setSubmitting(false);
     }
@@ -244,7 +258,7 @@ export function LiveSessionBookingUI({ serviceId, courseId, lessonId, onSuccess,
               </div>
               <div>
                 <h4 className="font-bold text-ink">{service.title}</h4>
-                <p className="text-xs text-slate-500">{service.duration_minutes} min • Zoom Session</p>
+                <p className="text-xs text-slate-500">{service.duration_minutes} min • Live Studio</p>
               </div>
             </div>
             {renderCalendar()}
@@ -255,9 +269,16 @@ export function LiveSessionBookingUI({ serviceId, courseId, lessonId, onSuccess,
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center">
               <h3 className="text-lg font-bold text-ink">
-                {new Date(selectedDate!).toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric' })}
+                {selectedDate
+                  ? new Date(`${selectedDate}T12:00:00Z`).toLocaleDateString("en", {
+                      timeZone: timezone,
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                    })
+                  : ""}
               </h3>
-              <p className="text-xs text-slate-500 mt-1">Available slots for this day</p>
+              <p className="text-xs text-slate-500 mt-1">Available slots for this day ({timezone})</p>
             </div>
             <div className="grid gap-2">
               {selectedDay?.slots.map((slot) => (
@@ -308,8 +329,8 @@ export function LiveSessionBookingUI({ serviceId, courseId, lessonId, onSuccess,
                     <MapPin className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-ink">Zoom Meeting</p>
-                    <p className="text-[10px] text-slate-500">Virtual Training</p>
+                    <p className="text-xs font-bold text-ink">CS Learn Live Studio</p>
+                    <p className="text-[10px] text-slate-500">Encrypted Video Classroom</p>
                   </div>
                 </div>
               </div>

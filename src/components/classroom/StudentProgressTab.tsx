@@ -171,13 +171,19 @@ export function StudentProgressTab({
               Live Attendance
             </span>
             <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-xl sm:text-2xl font-black text-white">{progress.attendancePercent}%</span>
-              <span className="text-[10px] text-slate-300">
-                ({progress.totalClassesAttended}/{progress.totalClassSessions || 1})
+              <span className="text-xl sm:text-2xl font-black text-white">
+                {progress.totalClassSessions > 0 ? `${progress.attendancePercent}%` : "—"}
               </span>
+              {progress.totalClassSessions > 0 && (
+                <span className="text-[10px] text-slate-300">
+                  ({progress.totalClassesAttended}/{progress.totalClassSessions})
+                </span>
+              )}
             </div>
             <span className="text-[10px] text-emerald-300 font-bold block mt-2">
-              {progress.attendanceRecords.filter((a) => a.status === "present").length} Present
+              {progress.totalClassSessions > 0
+                ? `${progress.attendanceRecords.filter((a) => a.status === "present").length} Present`
+                : "No live sessions yet"}
             </span>
           </div>
         </div>

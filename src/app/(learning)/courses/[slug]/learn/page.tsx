@@ -68,7 +68,11 @@ export default async function LearnPage({ params, searchParams }: PageProps) {
       ? supabase.from("certificates").select("id, public_id, issued_at").eq("user_id", userId).eq("course_id", course.id).maybeSingle()
       : Promise.resolve({ data: null }),
     userId
-      ? supabase.from("live_session_bookings").select("*, zoom_meetings(*)").eq("learner_id", userId).in("status", ["requested", "confirmed", "reschedule_requested", "completed"])
+      ? supabase
+          .from("live_session_bookings")
+          .select("id, service_id, course_id, lesson_id, instructor_id, learner_id, status, starts_at, ends_at, timezone, learner_notes")
+          .eq("learner_id", userId)
+          .in("status", ["requested", "confirmed", "reschedule_requested", "completed"])
       : Promise.resolve({ data: [] }),
   ]);
 

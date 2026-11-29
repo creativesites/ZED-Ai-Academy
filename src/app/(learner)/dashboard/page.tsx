@@ -19,7 +19,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { CompanyMemberRole, UserRole } from "@/types/database";
-import { getUpcomingUserClasses } from "@/actions/classroom";
+import { getActiveUserLiveSessions } from "@/actions/classroom";
 import { TeacherUpNextCard } from "@/components/tutor/TeacherUpNextCard";
 import { loadLearnerTutorOverview, type LearnerTutorOverview } from "@/lib/tutor/server/learner-overview";
 import { loadTeacherUpNext } from "@/lib/tutor/server/up-next";
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
       .eq("user_id", userId)
       .eq("status", "active")
       .order("enrolled_at", { ascending: false }),
-    getUpcomingUserClasses(),
+    getActiveUserLiveSessions(),
     loadLearnerTutorOverview(userId, { kind: "platform" }).catch(() => null),
   ]);
 
@@ -267,9 +267,13 @@ export default async function DashboardPage() {
               </div>
             </div>
             <Link
-              href={`/academy/${activeLiveClass.companySlug}/classroom?tab=session${
-                activeLiveClass.cohortId ? `&cohort=${activeLiveClass.cohortId}` : ""
-              }${activeLiveClass.scheduleId ? `&scheduleId=${activeLiveClass.scheduleId}` : ""}`}
+              href={`/academy/${activeLiveClass.companySlug}/classroom/live${
+                activeLiveClass.cohortId ? `?group=${activeLiveClass.cohortId}` : ""
+              }${
+                activeLiveClass.scheduleId
+                  ? `${activeLiveClass.cohortId ? "&" : "?"}scheduleId=${activeLiveClass.scheduleId}`
+                  : ""
+              }`}
               className="shrink-0 bg-white hover:bg-slate-100 text-red-600 font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
             >
               <Video className="h-4 w-4 text-red-600" />

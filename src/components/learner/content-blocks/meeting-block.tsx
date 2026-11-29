@@ -4,73 +4,44 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
-import { Calendar, Loader2, Download, Bell, Video, Check, ExternalLink } from "lucide-react";
+import { Calendar, Loader2, Download, Bell, Video, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { LiveSessionRoom } from "@/components/live-sessions/live-session-room";
+import { LiveStudio } from "@/components/live-studio/LiveStudio";
 import { BookingModal } from "@/components/learner/booking-modal";
 import { createPersonalReminder } from "@/actions/notifications";
+import { downloadIcsFile, getGoogleCalendarUrl } from "@/lib/calendar/calendar-export";
 import { toast } from "sonner";
 
 function getMeetingGoogleCalendarUrl(title: string, startTime?: string) {
-  const encTitle = encodeURIComponent(title || "Live Training Session");
+  const startIso =
+    startTime && !isNaN(Date.parse(startTime))
+      ? new Date(startTime).toISOString()
+      : new Date(Date.now() + 86_400_000).toISOString();
+  const endsAt = new Date(new Date(startIso).getTime() + 60 * 60 * 1000).toISOString();
   const url = typeof window !== "undefined" ? window.location.href : "";
-  const encDetails = encodeURIComponent(`Live training session in your coursework.\n\nJoin link: ${url}`);
-  const encLoc = encodeURIComponent("CS Learn Live Studio");
-
-  let startIso = "";
-  let endIso = "";
-  if (startTime && !isNaN(Date.parse(startTime))) {
-    const s = new Date(startTime);
-    const e = new Date(s.getTime() + 60 * 60 * 1000);
-    startIso = s.toISOString().replace(/-|:|\.\d\d\d/g, "");
-    endIso = e.toISOString().replace(/-|:|\.\d\d\d/g, "");
-  } else {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(10, 0, 0, 0);
-    const end = new Date(d.getTime() + 60 * 60 * 1000);
-    startIso = d.toISOString().replace(/-|:|\.\d\d\d/g, "");
-    endIso = end.toISOString().replace(/-|:|\.\d\d\d/g, "");
-  }
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encTitle}&dates=${startIso}/${endIso}&details=${encDetails}&location=${encLoc}`;
+  return getGoogleCalendarUrl({
+    title: title || "Live Training Session",
+    startsAt: startIso,
+    endsAt,
+    description: `Live training session in your coursework.\n\nJoin link: ${url}`,
+    location: "CS Learn Live Studio",
+  });
 }
 
 function downloadMeetingIcs(title: string, startTime?: string) {
-  const encTitle = title || "Live Training Session";
+  const startIso =
+    startTime && !isNaN(Date.parse(startTime))
+      ? new Date(startTime).toISOString()
+      : new Date().toISOString();
+  const endsAt = new Date(new Date(startIso).getTime() + 3_600_000).toISOString();
   const url = typeof window !== "undefined" ? window.location.href : "";
-  let startIso = new Date().toISOString().replace(/-|:|\.\d\d\d/g, "");
-  let endIso = new Date(Date.now() + 3600000).toISOString().replace(/-|:|\.\d\d\d/g, "");
-
-  if (startTime && !isNaN(Date.parse(startTime))) {
-    const s = new Date(startTime);
-    const e = new Date(s.getTime() + 3600000);
-    startIso = s.toISOString().replace(/-|:|\.\d\d\d/g, "");
-    endIso = e.toISOString().replace(/-|:|\.\d\d\d/g, "");
-  }
-
-  const ics = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//CreativeSites//CS Learn Live Lesson//EN",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    `SUMMARY:${encTitle}`,
-    `DESCRIPTION:Live training session\\nJoin URL: ${url}`,
-    `URL:${url}`,
-    `DTSTART:${startIso}`,
-    `DTEND:${endIso}`,
-    "STATUS:CONFIRMED",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-
-  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-  const link = document.createElement("a");
-  link.href = window.URL.createObjectURL(blob);
-  link.setAttribute("download", `${encTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  downloadIcsFile({
+    title: title || "Live Training Session",
+    startsAt: startIso,
+    endsAt,
+    description: `Live training session\nJoin URL: ${url}`,
+    location: "CS Learn Live Studio",
+  });
   toast.success("Calendar invite (.ics) downloaded!");
 }
 
@@ -227,10 +198,6 @@ export function MeetingBlockInner({
   if (currentBooking) {
     const isConfirmed = currentBooking.status === "confirmed";
     const isRequested = currentBooking.status === "requested" || currentBooking.status === "reschedule_requested";
-    // @ts-ignore - currentBooking might be partial for optimistic state
-    const zoomMeeting = currentBooking.zoom_meetings?.[0] || currentBooking.zoom_meetings;
-    
-    const displayMeetingId = zoomMeeting?.zoom_meeting_id || meetingId;
 
     if (isRequested) {
       const bookedAt = (currentBooking as any).starts_at
@@ -261,6 +228,7 @@ export function MeetingBlockInner({
                     serviceId={serviceId}
                     courseId={courseId}
                     lessonId={lessonId}
+                    existingBookingId={(currentBooking as any).id}
                     onSuccess={() => router.refresh()}
                     trigger={
                       <Button
@@ -281,7 +249,7 @@ export function MeetingBlockInner({
       );
     }
 
-    if (isConfirmed && displayMeetingId) {
+    if (isConfirmed) {
       const confirmedBooking = currentBooking as any;
       const startsAt = confirmedBooking.starts_at ? new Date(confirmedBooking.starts_at).getTime() : 0;
       const endsAt = confirmedBooking.ends_at ? new Date(confirmedBooking.ends_at).getTime() : 0;
@@ -292,9 +260,9 @@ export function MeetingBlockInner({
       if (joined && user) {
         return (
           <div className="space-y-4">
-            <LiveSessionRoom
-              bookingId={confirmedBooking.id || displayMeetingId}
-              roomName={displayMeetingId}
+            <LiveStudio
+              scope="booking"
+              bookingId={confirmedBooking.id}
               isInstructor={false}
               sessionTitle={title}
               onLeave={() => setJoined(false)}
@@ -470,13 +438,13 @@ export function MeetingBlockInner({
   }
 
   // Standalone live class in coursework (not tied to 1-on-1 booking service)
-  const directRoomId = meetingId || lessonId || "live-coursework-room";
-  if (joined && user) {
+  if (joined && user && courseId && lessonId) {
     return (
       <div className="space-y-4">
-        <LiveSessionRoom
-          bookingId={directRoomId}
-          roomName={directRoomId}
+        <LiveStudio
+          scope="lesson"
+          courseId={courseId}
+          lessonId={lessonId}
           isInstructor={false}
           sessionTitle={title}
           onLeave={() => setJoined(false)}

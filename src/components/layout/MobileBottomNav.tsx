@@ -312,7 +312,8 @@ export function MobileBottomNav() {
     pathname.startsWith("/creator/") ||
     pathname.startsWith("/company") ||
     pathname.startsWith("/live-sessions/") ||
-    pathname.startsWith("/courses/");
+    pathname.startsWith("/courses/") ||
+    /^\/academy\/[^/]+\/(admin|classroom)(\/|$)/.test(pathname);
 
   if (hide) return null;
 

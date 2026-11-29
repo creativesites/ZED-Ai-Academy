@@ -17,6 +17,8 @@ import {
   Layers,
   GraduationCap,
   FileText,
+  Printer,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,8 +34,18 @@ import {
   getStudyPacks,
   generateClassStudyPack,
   deleteStudyPack,
+  recordStudyPackAttempt,
+  getMyStudyPackAttempts,
   type StudyPack,
 } from "@/actions/classroom-study-packs";
+
+function escapeHtml(text: string): string {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 interface StudyPacksModalProps {
   isOpen: boolean;
@@ -72,6 +84,10 @@ export function StudyPacksModal({
   // Quiz state
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
+  const [attemptsByPack, setAttemptsByPack] = useState<
+    Record<string, { score: number; total_questions: number; created_at: string }>
+  >({});
+  const [savingQuiz, setSavingQuiz] = useState(false);
 
   async function loadPacks() {
     setLoading(true);
@@ -81,11 +97,93 @@ export function StudyPacksModal({
       if (data.length > 0 && !activePack) {
         setActivePack(data[0]);
       }
+      if (data.length > 0) {
+        const attempts = await getMyStudyPackAttempts(
+          companyId,
+          data.map((d) => d.id)
+        ).catch(() => ({}));
+        setAttemptsByPack(attempts);
+      }
     } catch (e) {
       console.error(e);
       toast.error("Failed to load study packs");
     } finally {
       setLoading(false);
+    }
+  }
+
+  function handlePrintStudyPack(pack: StudyPack) {
+    const win = window.open("", "_blank", "width=840,height=920");
+    if (!win) {
+      toast.error("Pop-up blocked — allow pop-ups to print or save as PDF");
+      return;
+    }
+
+    const conceptsHtml = (pack.concepts || [])
+      .map(
+        (c) =>
+          `<div style="margin-bottom:10px;"><strong>${escapeHtml(c.term)}</strong>: ${escapeHtml(c.explanation)}</div>`
+      )
+      .join("");
+    const cardsHtml = (pack.flashcards || [])
+      .map(
+        (f, i) =>
+          `<div style="border:1px solid #e2e8f0;padding:10px;border-radius:8px;margin-bottom:8px;"><strong>Q${i + 1}:</strong> ${escapeHtml(f.front)}<br/><em>Answer:</em> ${escapeHtml(f.back)}</div>`
+      )
+      .join("");
+
+    win.document.write(`<!doctype html>
+<html>
+<head><title>${escapeHtml(pack.title)}</title></head>
+<body style="font-family:Inter,Arial,sans-serif;max-width:760px;margin:28px auto;color:#09152B;line-height:1.5;">
+  <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#EA580C;">CS Learn Study Pack</p>
+  <h1 style="margin:4px 0 16px;font-size:24px;">${escapeHtml(pack.title)}</h1>
+  <h2 style="font-size:15px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">Executive Summary</h2>
+  <p style="white-space:pre-line;font-size:13px;color:#334155;">${escapeHtml(pack.summary || "")}</p>
+  <h2 style="font-size:15px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-top:20px;">Key Concepts</h2>
+  <div style="font-size:13px;">${conceptsHtml}</div>
+  <h2 style="font-size:15px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-top:20px;">Flashcards</h2>
+  <div style="font-size:13px;">${cardsHtml}</div>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`);
+    win.document.close();
+  }
+
+  async function handleSaveQuizAttempt() {
+    if (!activePack || !activePack.quiz_questions?.length) return;
+    const total = activePack.quiz_questions.length;
+    const answersArr = activePack.quiz_questions.map((_, idx) => selectedAnswers[idx] ?? -1);
+    const score = activePack.quiz_questions.reduce(
+      (acc, q, idx) => acc + (selectedAnswers[idx] === q.correct_index ? 1 : 0),
+      0
+    );
+    setSavingQuiz(true);
+    try {
+      const res = await recordStudyPackAttempt({
+        companyId,
+        studyPackId: activePack.id,
+        score,
+        totalQuestions: total,
+        answers: answersArr,
+      });
+      setAttemptsByPack((prev) => ({
+        ...prev,
+        [activePack.id]: {
+          score,
+          total_questions: total,
+          created_at: new Date().toISOString(),
+        },
+      }));
+      toast.success(
+        res.saved
+          ? `Score recorded: ${score}/${total}`
+          : `Scored ${score}/${total}`
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Could not save attempt");
+    } finally {
+      setSavingQuiz(false);
     }
   }
 
@@ -327,7 +425,7 @@ export function StudyPacksModal({
               {activePack && (
                 <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-6">
                   {/* Pack Title & Meta */}
-                  <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                         Class Revision Resource
@@ -335,19 +433,39 @@ export function StudyPacksModal({
                       <h2 className="text-xl font-black text-ink mt-0.5">
                         {activePack.title}
                       </h2>
+                      {attemptsByPack[activePack.id] && (
+                        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                          <Check className="h-3 w-3" />
+                          Latest quiz score: {attemptsByPack[activePack.id].score}/
+                          {attemptsByPack[activePack.id].total_questions}
+                        </p>
+                      )}
                     </div>
 
-                    {isAdminOrInstructor && (
+                    <div className="flex items-center gap-2">
                       <Button
-                        variant="ghost"
+                        type="button"
+                        variant="outline"
                         size="sm"
-                        onClick={() => handleDelete(activePack.id)}
-                        className="text-red-500 hover:text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl"
+                        onClick={() => handlePrintStudyPack(activePack)}
+                        className="text-ink border-slate-200 hover:bg-slate-50 text-xs font-bold rounded-xl"
                       >
-                        <Trash2 className="h-3.5 w-3.5 mr-1" />
-                        Delete
+                        <Printer className="h-3.5 w-3.5 mr-1" />
+                        Print / Save PDF
                       </Button>
-                    )}
+
+                      {isAdminOrInstructor && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(activePack.id)}
+                          className="text-red-500 hover:text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />
+                          Delete
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Navigation Tabs */}
@@ -558,6 +676,24 @@ export function StudyPacksModal({
                           </div>
                         );
                       })}
+
+                      {(activePack.quiz_questions?.length || 0) > 0 && (
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                          <span className="text-xs font-semibold text-slate-500">
+                            Answered {Object.keys(selectedAnswers).length} of{" "}
+                            {activePack.quiz_questions.length}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={savingQuiz || Object.keys(selectedAnswers).length === 0}
+                            onClick={handleSaveQuizAttempt}
+                            className="rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold"
+                          >
+                            {savingQuiz ? "Saving..." : "Record Quiz Score"}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

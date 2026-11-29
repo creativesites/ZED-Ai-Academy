@@ -1,14 +1,15 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
-import { requireTenantMember, requireTenantTeacher } from "@/lib/tenants/access";
+import { requireTenantMember, requireTenantTeacher, isTeachingRole } from "@/lib/tenants/access";
 import {
   signClassroomStorageUrls,
   uploadFileToClassroomBucket,
 } from "@/lib/storage/classroom-bucket";
 import { insertSingleWithSchemaFallback } from "@/lib/supabase/schema-fallback";
+import { getLearnerCohortIds, validatePreUploadedPath } from "@/lib/classroom/authz-helpers";
+import { DEFAULT_TIMEZONE, formatDateTimeInTimezone } from "@/lib/time/weekdays";
 
 export interface RubricCriterion {
   id: string;
@@ -77,8 +78,8 @@ export async function getClassroomAssignments(
   companyId: string,
   cohortId?: string | null
 ): Promise<AssignmentWithMeta[]> {
-  const { userId, tenantRole, isSuperAdmin, supabase } = await requireTenantMember(companyId);
-  const isInstructorOrAdmin = isSuperAdmin || tenantRole === "company_admin" || tenantRole === "teacher" || tenantRole === "instructor";
+  const { userId, tenantRole, isSuperAdmin, isOwner, supabase } = await requireTenantMember(companyId);
+  const isInstructorOrAdmin = isSuperAdmin || isOwner || isTeachingRole(tenantRole);
 
   let query = supabase
     .from("classroom_assignments")
@@ -90,7 +91,23 @@ export async function getClassroomAssignments(
     `)
     .eq("company_id", companyId);
 
-  if (cohortId && cohortId !== "all") {
+  if (!isInstructorOrAdmin) {
+    query = query.eq("is_published", true);
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+
+    if (cohortId && cohortId !== "all") {
+      if (!learnerCohorts.includes(cohortId)) {
+        // Learner is not in the requested cohort: only return academy-wide assignments
+        query = query.is("cohort_id", null);
+      } else {
+        query = query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`);
+      }
+    } else if (learnerCohorts.length > 0) {
+      query = query.or(`cohort_id.is.null,cohort_id.in.(${learnerCohorts.join(",")})`);
+    } else {
+      query = query.is("cohort_id", null);
+    }
+  } else if (cohortId && cohortId !== "all") {
     query = query.or(`cohort_id.eq.${cohortId},cohort_id.is.null`);
   }
 
@@ -107,10 +124,10 @@ export async function getClassroomAssignments(
   const assignmentIds = assignments.map((a: any) => a.id);
 
   if (!isInstructorOrAdmin) {
-    // For student: fetch own submissions
     const { data: submissions } = await supabase
       .from("classroom_assignment_submissions")
       .select("*")
+      .eq("company_id", companyId)
       .in("assignment_id", assignmentIds)
       .eq("student_id", userId);
 
@@ -148,10 +165,10 @@ export async function getClassroomAssignments(
       my_submission: submissionMap.get(a.id) ?? null,
     }));
   } else {
-    // For instructor: fetch submission counts
     const { data: submissions } = await supabase
       .from("classroom_assignment_submissions")
       .select("id, assignment_id, status")
+      .eq("company_id", companyId)
       .in("assignment_id", assignmentIds);
 
     const serviceClient = createServiceClient();
@@ -213,7 +230,6 @@ export async function createClassroomAssignment(formData: FormData) {
 
   const dueDate = new Date(dueDateStr).toISOString();
 
-  // Rubric
   let rubric: RubricCriterion[] = [];
   const rubricJson = formData.get("rubric") as string;
   if (rubricJson) {
@@ -224,7 +240,6 @@ export async function createClassroomAssignment(formData: FormData) {
     }
   }
 
-  // File Attachment (prefer pre-uploaded signed URL for large files up to 50 MB)
   const attachments: AssignmentAttachment[] = [];
   const preUrl = (formData.get("preUploadedFileUrl") as string)?.trim();
   const preName = (formData.get("preUploadedFileName") as string)?.trim();
@@ -233,9 +248,10 @@ export async function createClassroomAssignment(formData: FormData) {
   const file = formData.get("file") as File | null;
 
   if (preUrl && preName) {
+    const validatedPath = validatePreUploadedPath(preUrl, `${companyId}/`);
     attachments.push({
       name: preName,
-      url: preUrl,
+      url: validatedPath,
       size: Number.isFinite(preSize) ? preSize : 0,
       type: preType || "application/octet-stream",
     });
@@ -277,7 +293,6 @@ export async function createClassroomAssignment(formData: FormData) {
     throw new Error(error.message);
   }
 
-  // Push notifications to enrolled students
   try {
     let studentIds: string[] = [];
     if (cohortId) {
@@ -297,16 +312,17 @@ export async function createClassroomAssignment(formData: FormData) {
     }
 
     if (studentIds.length > 0) {
+      const formattedDue = formatDateTimeInTimezone(dueDate, DEFAULT_TIMEZONE);
       const notifs = studentIds.map((pid) => ({
         user_id: pid,
         type: "assignment",
-        title: `📝 New Assignment: ${title}`,
-        body: `Due ${new Date(dueDate).toLocaleDateString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · Max ${maxPoints} points`,
+        title: `New Assignment: ${title}`,
+        body: `Due ${formattedDue} · Max ${maxPoints} points`,
         data: {
           assignment_id: newAssignment.id,
           company_id: companyId,
           company_slug: companySlug,
-          url: `/academy/${companySlug}/classroom?tab=assignments`,
+          url: `/academy/${companySlug}/classroom/assignments/${newAssignment.id}`,
         },
       }));
       await supabase.from("notifications").insert(notifs as any);
@@ -316,7 +332,75 @@ export async function createClassroomAssignment(formData: FormData) {
   }
 
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/assignments`);
+  revalidatePath(`/academy/${companySlug}/admin/classes`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/assignments`);
   return { success: true, assignment: newAssignment };
+}
+
+export async function updateClassroomAssignment(formData: FormData) {
+  const assignmentId = (formData.get("assignmentId") as string)?.trim();
+  const companyId = (formData.get("companyId") as string)?.trim();
+  const companySlug = (formData.get("companySlug") as string)?.trim();
+  const { supabase } = await requireTenantTeacher(companyId);
+
+  if (!assignmentId) throw new Error("Assignment ID is required.");
+
+  const title = (formData.get("title") as string)?.trim();
+  const description = (formData.get("description") as string)?.trim() || null;
+  const dueDateStr = (formData.get("dueDate") as string)?.trim();
+  const maxPoints = parseInt((formData.get("maxPoints") as string) || "100", 10);
+  const submissionType = ((formData.get("submissionType") as string) || "file_or_link") as "file" | "link" | "file_or_link";
+  const cohortIdRaw = formData.get("cohortId") as string;
+  const cohortId = cohortIdRaw && cohortIdRaw !== "all" ? cohortIdRaw : null;
+  const courseIdRaw = formData.get("courseId") as string;
+  const courseId = courseIdRaw && courseIdRaw !== "all" ? courseIdRaw : null;
+
+  if (!title) throw new Error("Assignment title is required.");
+
+  let rubric: RubricCriterion[] | undefined;
+  const rubricJson = formData.get("rubric") as string | null;
+  if (rubricJson !== null) {
+    try {
+      rubric = JSON.parse(rubricJson);
+    } catch {
+      rubric = [];
+    }
+  }
+
+  const updatePayload: Record<string, any> = {
+    title,
+    description,
+    max_points: Number.isFinite(maxPoints) ? maxPoints : 100,
+    submission_type: submissionType,
+    cohort_id: cohortId,
+    course_id: courseId,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (dueDateStr) {
+    updatePayload.due_date = new Date(dueDateStr).toISOString();
+  }
+  if (rubric !== undefined) {
+    updatePayload.rubric = rubric;
+  }
+
+  const { data: updated, error } = await supabase
+    .from("classroom_assignments")
+    .update(updatePayload as any)
+    .eq("id", assignmentId)
+    .eq("company_id", companyId)
+    .select()
+    .maybeSingle();
+
+  if (error || !updated) {
+    throw new Error(error?.message || "Assignment not found.");
+  }
+
+  revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/assignments`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/assignments`);
+  return { success: true, assignment: updated };
 }
 
 export async function deleteClassroomAssignment(
@@ -335,6 +419,8 @@ export async function deleteClassroomAssignment(
   if (error) throw new Error(error.message);
 
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/assignments`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/assignments`);
   return { success: true };
 }
 
@@ -351,15 +437,23 @@ export async function submitClassroomAssignment(formData: FormData) {
 
   if (!assignmentId) throw new Error("Assignment ID is required.");
 
-  // Check assignment details & due date
   const { data: assignment, error: aError } = await supabase
     .from("classroom_assignments")
-    .select("id, due_date, max_points, title")
+    .select("id, due_date, max_points, title, cohort_id, is_published")
     .eq("id", assignmentId)
     .eq("company_id", companyId)
     .single();
 
-  if (aError || !assignment) throw new Error("Assignment not found.");
+  if (aError || !assignment || !assignment.is_published) {
+    throw new Error("Assignment not found.");
+  }
+
+  if (assignment.cohort_id) {
+    const learnerCohorts = await getLearnerCohortIds(supabase, companyId, userId);
+    if (!learnerCohorts.includes(assignment.cohort_id)) {
+      throw new Error("You are not enrolled in this assignment's cohort.");
+    }
+  }
 
   let fileUrl: string | null = null;
   let fileName: string | null = null;
@@ -370,12 +464,13 @@ export async function submitClassroomAssignment(formData: FormData) {
   const preSize = parseInt((formData.get("preUploadedFileSize") as string) || "0", 10);
 
   if (preUrl && preName) {
-    fileUrl = preUrl;
+    // Strictly restrict pre-uploaded submission paths to this learner's folder inside this company
+    fileUrl = validatePreUploadedPath(preUrl, `${companyId}/submissions/${userId}/`);
     fileName = preName;
     fileSizeBytes = Number.isFinite(preSize) ? preSize : 0;
   } else if (file && file.size > 0) {
     const cleanFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const filePath = `${companyId}/submissions/${assignmentId}/${userId}_${Date.now()}_${cleanFileName}`;
+    const filePath = `${companyId}/submissions/${userId}/${assignmentId}_${Date.now()}_${cleanFileName}`;
     const serviceClient = createServiceClient();
     const { publicUrl } = await uploadFileToClassroomBucket(serviceClient, filePath, file, true);
 
@@ -384,9 +479,8 @@ export async function submitClassroomAssignment(formData: FormData) {
     fileSizeBytes = file.size;
   }
 
-  // Validate that student provided at least something
   if (!fileUrl && !repoUrl && !submissionText) {
-    throw new Error("Please upload a file, provide a GitHub repo link, or enter submission notes.");
+    throw new Error("Please upload a file, provide a link, or enter submission notes.");
   }
 
   const isLate = new Date() > new Date(assignment.due_date);
@@ -418,6 +512,8 @@ export async function submitClassroomAssignment(formData: FormData) {
   }
 
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/assignments`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/assignments`);
   return { success: true, submission };
 }
 
@@ -434,6 +530,7 @@ export async function getAssignmentSubmissionsForInstructor(
       student:profiles!classroom_assignment_submissions_student_id_fkey(id, full_name, avatar_url, email)
     `)
     .eq("assignment_id", assignmentId)
+    .eq("company_id", companyId)
     .order("submitted_at", { ascending: false });
 
   if (error) {
@@ -463,34 +560,37 @@ export async function gradeClassroomSubmission(formData: FormData) {
   const companySlug = formData.get("companySlug") as string;
   const grade = parseFloat(formData.get("grade") as string);
   const feedback = (formData.get("feedback") as string)?.trim() || null;
+  const requestResubmit = formData.get("requestResubmit") === "true";
 
   const { userId, supabase } = await requireTenantTeacher(companyId);
 
   if (!submissionId) throw new Error("Submission ID is required.");
-  if (isNaN(grade)) throw new Error("Valid numeric grade is required.");
+  if (!requestResubmit && isNaN(grade)) throw new Error("Valid numeric grade is required.");
+
+  const nextStatus = requestResubmit ? "resubmit_requested" : "graded";
 
   const { data: submission, error: updateError } = await supabase
     .from("classroom_assignment_submissions")
     .update({
-      grade,
+      grade: Number.isFinite(grade) ? grade : null,
       feedback,
-      status: "graded",
+      status: nextStatus,
       graded_by: userId,
       graded_at: new Date().toISOString(),
     })
     .eq("id", submissionId)
+    .eq("company_id", companyId)
     .select(`
       *,
       assignment:classroom_assignments(title, max_points)
     `)
-    .single();
+    .maybeSingle();
 
-  if (updateError) {
+  if (updateError || !submission) {
     console.error("Grading error:", updateError);
-    throw new Error(updateError.message);
+    throw new Error(updateError?.message || "Submission not found in this academy.");
   }
 
-  // Notify student
   try {
     const sub = submission as any;
     if (sub?.student_id) {
@@ -500,14 +600,18 @@ export async function gradeClassroomSubmission(formData: FormData) {
       await supabase.from("notifications").insert({
         user_id: sub.student_id,
         type: "grade",
-        title: `🎯 Assignment Graded: ${assignmentTitle}`,
-        body: `You received ${grade}/${maxPoints} points. Click to review your instructor's feedback.`,
+        title: requestResubmit
+          ? `Resubmission Requested: ${assignmentTitle}`
+          : `Assignment Graded: ${assignmentTitle}`,
+        body: requestResubmit
+          ? (feedback || "Your instructor asked you to update and resubmit your work.")
+          : `You received ${grade}/${maxPoints} points. Open Assignments to read your feedback.`,
         data: {
           submission_id: sub.id,
           assignment_id: sub.assignment_id,
           company_id: companyId,
           company_slug: companySlug,
-          url: `/academy/${companySlug}/classroom?tab=assignments`,
+          url: `/academy/${companySlug}/classroom/assignments/${sub.assignment_id}`,
         },
       } as any);
     }
@@ -516,5 +620,7 @@ export async function gradeClassroomSubmission(formData: FormData) {
   }
 
   revalidatePath(`/academy/${companySlug}/classroom`);
+  revalidatePath(`/academy/${companySlug}/classroom/assignments`);
+  revalidatePath(`/academy/${companySlug}/admin/classes/assignments`);
   return { success: true, submission };
 }
