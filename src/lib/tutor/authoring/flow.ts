@@ -101,7 +101,10 @@ const LANGUAGE_PATTERNS: { pack: SkillPack; pattern: RegExp }[] = [
   { pack: "language-bem", pattern: /\b(bemba|ichibemba|icibemba)\b/i },
   { pack: "language-ny", pattern: /\b(nyanja|chinyanja|chewa|chichewa)\b/i },
   { pack: "language-tog", pattern: /\b(tonga|chitonga)\b/i },
-  { pack: "health-sim", pattern: /\b(clinical intake|patient intake|triage|nursing intake)\b/i },
+  { pack: "health-sim", pattern: /\b(clinical|patient intake|triage|nursing|medical|healthcare|sbar)\b/i },
+  { pack: "ai-practitioner", pattern: /\b(prompt engineering|generative ai|llm|chatgpt|gemini|ai workflow|rag|ai agent)\b/i },
+  { pack: "coding-mentor", pattern: /\b(javascript|typescript|python|sql|react|programming|coding|debugging|algorithms)\b/i },
+  { pack: "business-case", pattern: /\b(unit economics|cash flow|gross margin|accounting|finance|pricing|entrepreneurship|balance sheet)\b/i },
 ];
 
 export function pickSkillPackForLesson(input: {

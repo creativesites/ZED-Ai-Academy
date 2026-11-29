@@ -29,14 +29,23 @@ export type EvidenceResult = (typeof EVIDENCE_RESULTS)[number];
 export const BOARD_WIDGETS = [
   { kind: "bullets", content: ["items"], doc: "a bulleted list" },
   { kind: "steps", content: ["items"], doc: "numbered steps, revealable one by one" },
-  { kind: "equation", content: ["text"], doc: "an equation or worked line" },
+  { kind: "equation", content: ["text"], doc: "an equation or worked line (LaTeX supported)" },
   { kind: "code", content: ["text"], doc: "a code snippet (language optional)" },
   { kind: "table", content: ["rows"], doc: "a small table; first row is the header" },
   { kind: "note", content: ["text"], doc: "a short note" },
   { kind: "diagram", content: ["items", "text"], doc: "ordered nodes, or arrow-separated text" },
   { kind: "chart", content: ["rows", "items"], doc: "bars from rows or 'Label: 42%' items" },
   { kind: "compare", content: ["rows", "items"], doc: "side-by-side pairs from rows or 'A vs B' items" },
-] as const satisfies readonly { kind: string; content: readonly ("items" | "text" | "rows")[]; doc: string }[];
+  { kind: "prompt_sandbox", content: ["payload", "text"], doc: "an interactive prompt challenge with rubric" },
+  { kind: "predict_output", content: ["payload", "text"], doc: "code where the learner predicts the output" },
+  { kind: "fix_the_bug", content: ["payload", "text"], doc: "buggy code for the learner to fix and run" },
+  { kind: "editable_table", content: ["payload", "rows"], doc: "a table with '?' cells for the learner to fill" },
+  { kind: "homework_review", content: ["payload", "items"], doc: "step-by-step feedback on uploaded homework" },
+] as const satisfies readonly {
+  kind: string;
+  content: readonly ("items" | "text" | "rows" | "payload")[];
+  doc: string;
+}[];
 
 export const BOARD_KINDS = BOARD_WIDGETS.map((w) => w.kind) as unknown as readonly [
   (typeof BOARD_WIDGETS)[number]["kind"],
@@ -159,50 +168,7 @@ const endSession = defineEvent(
   { since: 1, liveDescription: "End the session, with an optional summary for the learner." },
 );
 
-// ---- v2 teaching events (any subject). See docs/rive + the ZAI Teacher design. ----
-
-const showBoard = defineEvent(
-  "show_board",
-  {
-    kind: field(z.enum(BOARD_KINDS)),
-    title: field(z.string().max(120).optional(), {
-      turnDescription: "show_board: board heading. award: what was achieved.",
-    }),
-    items: field(z.array(z.string().min(1).max(240)).max(MAX_BOARD_ITEMS).optional(), { description: "bullets / steps" }),
-    text: field(z.string().max(1200).optional(), { description: "equation, code or note" }),
-    rows: field(z.array(z.array(z.string().max(120)).min(1).max(5)).max(MAX_BOARD_ITEMS).optional(), {
-      description: "table rows; first row is the header",
-      liveItemBounds: false,
-    }),
-    language: field(z.string().max(24).optional(), { description: "code language" }),
-    /** How many items to show at once; reveal_step shows the rest one by one. Defaults to all. */
-    revealed: field(z.number().int().min(0).max(MAX_BOARD_ITEMS).optional(), { description: "items visible at first" }),
-  },
-  {
-    since: 2,
-    liveDescription:
-      "Put teaching content on the board next to the teacher: bullets, numbered steps, an equation or worked line, code, a small table, or a short note. Only use facts from the lesson content.",
-    refine: {
-      check: (b) => (b.items && b.items.length > 0) || (b.text && b.text.trim() !== "") || (b.rows && b.rows.length > 0) || false,
-      message: "show_board needs items, text or rows",
-    },
-  },
-);
-
-const revealStep = defineEvent(
-  "reveal_step",
-  {
-    /** Zero-based item index to reveal up to. Omitted: reveal the next item. */
-    index: field(z.number().int().min(0).max(MAX_BOARD_ITEMS).optional()),
-  },
-  { since: 2, liveDescription: "Reveal the next item on the board (or up to index), in step with what you are saying." },
-);
-
-// ---- v3 answerable interactions (Architecture §3.4) ----
-// The model supplies an answer key; the server moves it into the session's pending check, strips it from every
-// event that leaves the server (`toClientEvent`) and grades the learner's reply itself. Live sessions are not
-// taught answer keys (`live: false`): Live tool calls reach the browser directly, so a key there could not be
-// kept from the learner and would not make the evidence trustworthy.
+// ---- v2/v4 teaching events + interactive board widgets. ----
 
 /** Server-held answer key: option text(s) for ask_choice, accepted answers per blank for ask_fill. */
 // The flat turn schema has one property per name, so only the first event using a name carries its turnDescription.
@@ -228,13 +194,71 @@ const checkObjective = (first = false) =>
 /** Set by the server when it holds the answer; the learner's reply quotes it. Never written by the model. */
 const checkId = () => field(z.string().max(64).optional(), { turn: false, live: false });
 
+const showBoard = defineEvent(
+  "show_board",
+  {
+    kind: field(z.enum(BOARD_KINDS)),
+    title: field(z.string().max(120).optional(), {
+      turnDescription: "show_board: board heading. award: what was achieved.",
+    }),
+    items: field(z.array(z.string().min(1).max(240)).max(MAX_BOARD_ITEMS).optional(), { description: "bullets / steps" }),
+    text: field(z.string().max(1200).optional(), { description: "equation, code or note" }),
+    rows: field(z.array(z.array(z.string().max(120)).min(1).max(5)).max(MAX_BOARD_ITEMS).optional(), {
+      description: "table rows; first row is the header",
+      liveItemBounds: false,
+    }),
+    language: field(z.string().max(24).optional(), { description: "code language" }),
+    /** How many items to show at once; reveal_step shows the rest one by one. Defaults to all. */
+    revealed: field(z.number().int().min(0).max(MAX_BOARD_ITEMS).optional(), { description: "items visible at first" }),
+    /** Contract v4: JSON string payload for interactive board widgets (keeps flat Gemini schema state-free). */
+    payload: field(z.string().max(4000).optional(), {
+      description: "JSON string payload for interactive widgets",
+      turnDescription:
+        "show_board: JSON string payload for interactive widgets (prompt_sandbox, predict_output, fix_the_bug, editable_table, homework_review).",
+    }),
+    /** Contract v4: server-held answer key for gradable interactive board widgets. */
+    widgetAnswer: field(z.string().max(1000).optional(), {
+      serverOnly: true,
+      live: false,
+      turnDescription:
+        "show_board: server-held answer key JSON or string for predict_output, fix_the_bug, or editable_table. Never shown.",
+    }),
+    objective: checkObjective(true),
+    checkId: checkId(),
+  },
+  {
+    since: 2,
+    liveDescription:
+      "Put teaching content or an interactive widget on the board next to the teacher: bullets, steps, equation (LaTeX), code, table, note, diagram, chart, compare, prompt_sandbox, predict_output, fix_the_bug, editable_table, or homework_review.",
+    refine: {
+      check: (b) =>
+        Boolean(
+          (b.items && b.items.length > 0) ||
+            (b.text && b.text.trim() !== "") ||
+            (b.rows && b.rows.length > 0) ||
+            (b.payload && b.payload.trim() !== ""),
+        ),
+      message: "show_board needs items, text, rows or payload",
+    },
+  },
+);
+
+const revealStep = defineEvent(
+  "reveal_step",
+  {
+    /** Zero-based item index to reveal up to. Omitted: reveal the next item. */
+    index: field(z.number().int().min(0).max(MAX_BOARD_ITEMS).optional()),
+  },
+  { since: 2, liveDescription: "Reveal the next item on the board (or up to index), in step with what you are saying." },
+);
+
 const askChoice = defineEvent(
   "ask_choice",
   {
     question: field(nonEmpty.max(240)),
     options: field(z.array(z.string().min(1).max(160)).min(2).max(5)),
     answer: answerKey(5, true),
-    objective: checkObjective(true),
+    objective: checkObjective(),
     checkId: checkId(),
   },
   {

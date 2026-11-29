@@ -103,14 +103,38 @@ export async function resolveTutorAccess(input: ResolveTutorAccessInput): Promis
     : { data: null };
 
   let learnerInGroup = false;
-  if (assignment?.group_id) {
-    const { data: membership } = await supabase
-      .from("classroom_group_members")
-      .select("group_id")
-      .eq("group_id", assignment.group_id)
-      .eq("profile_id", input.userId)
-      .maybeSingle();
-    learnerInGroup = !!membership;
+  let targetedToLearners = false;
+  let learnerTargeted = false;
+  if (assignment) {
+    if (assignment.group_id) {
+      const { data: membership } = await supabase
+        .from("classroom_group_members")
+        .select("group_id")
+        .eq("group_id", assignment.group_id)
+        .eq("profile_id", input.userId)
+        .maybeSingle();
+      learnerInGroup = !!membership;
+    }
+    const targetRes = await (supabase as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (k: string, v: unknown) => {
+            limit: (n: number) => Promise<{
+              data: Array<{ user_id: string }> | null;
+              error: { code?: string; message?: string } | null;
+            }>;
+          };
+        };
+      };
+    })
+      .from("tutor_assignment_learners")
+      .select("user_id")
+      .eq("assignment_id", assignment.id)
+      .limit(200);
+    if (!targetRes.error && targetRes.data && targetRes.data.length > 0) {
+      targetedToLearners = true;
+      learnerTargeted = targetRes.data.some((r) => r.user_id === input.userId);
+    }
   }
 
   let lesson: { exists: boolean; courseId: string | null } | null = null;
@@ -449,6 +473,8 @@ export async function resolveTutorAccess(input: ResolveTutorAccessInput): Promis
           companyId: assignment.company_id,
           groupId: assignment.group_id,
           learnerInGroup,
+          targetedToLearners,
+          learnerTargeted,
         }
       : input.assignmentId
         ? { exists: false, scenarioId: "", companyId: "", groupId: null, learnerInGroup: false }

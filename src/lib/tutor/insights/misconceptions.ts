@@ -36,6 +36,8 @@ export type MisconceptionCluster = {
   learnerCount: number;
   avgMasteryLevel: number;
   sampleDetails: string[];
+  /** Enrolled learner IDs affected by this misconception (for 1-click targeted Fix-It interventions). */
+  affectedUserIds?: string[];
   latestAt: string | null;
 };
 
@@ -44,6 +46,7 @@ export type ObjectiveMasteryStat = {
   objectiveText: string;
   learnerCount: number;
   avgLevel: number;
+  avgMasteryPct?: number;
   metCount: number;
   developingCount: number;
   reviewCount: number;
@@ -190,6 +193,7 @@ export function buildTeacherInsightsSummary(input: {
         learnerCount: entry.learners.size,
         avgMasteryLevel,
         sampleDetails: entry.details,
+        affectedUserIds: [...entry.learners].slice(0, 50),
         latestAt: entry.latestAt,
       };
     })

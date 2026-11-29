@@ -186,6 +186,7 @@ export function TutorSession({
 
   const [report, setReport] = useState<TutorReportContent | null>(null);
   const [words, setWords] = useState<CardItem[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
 
   // Refs hold what the event callbacks and the recorder need without re-creating them.
   const avatarRef = useRef<TeacherStageHandle | null>(null);
@@ -788,6 +789,7 @@ export function TutorSession({
     const setupSessionUi = (started: typeof data) => {
       setInferControls(!(typeof started.contractVersion === "number" && started.contractVersion >= 3));
       sessionIdRef.current = started.sessionId;
+      setActiveSessionId(client ? null : started.sessionId);
       personaLangRef.current = started.persona.languages?.[0] ?? "en";
       audioRef.current?.setLanguage(started.persona.languages?.[0]);
       audioRef.current?.setSessionId(client ? null : started.sessionId);
@@ -1163,6 +1165,7 @@ export function TutorSession({
 
   const practiseAgain = () => {
     sessionIdRef.current = null;
+    setActiveSessionId(null);
     setReport(null);
     setWords([]);
     void handleStart();
@@ -1690,6 +1693,11 @@ export function TutorSession({
                 savedKeys={savedDeckKeys}
                 onSaveTakeaway={handleSaveStudyItem}
                 onInteract={handleSendText}
+                onAnswerWidget={(checkId, value, summaryText) =>
+                  checkId ? handleAnswer(checkId, value, summaryText) : handleSendText(summaryText)
+                }
+                sessionId={activeSessionId}
+                courseId={sprintCourseId ?? null}
               />
             </div>
           )}

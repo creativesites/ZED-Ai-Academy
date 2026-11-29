@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ANSWERABLE_EVENT_TYPES, SERVER_ONLY_FIELDS, toClientEvent, type TutorEvent } from "../contract/index.ts";
+import { parseWidgetAnswerKey, type WidgetAnswerSpec } from "../widgets/registry.ts";
 import {
   fillBlanksFromAnswer,
   gradeInteraction,
@@ -44,8 +45,11 @@ export type PreparedTurnEvents = {
 
 const ANSWERABLE = new Set<string>(ANSWERABLE_EVENT_TYPES);
 
-export function isAnswerableEvent(e: { type?: unknown }): boolean {
-  return typeof e.type === "string" && ANSWERABLE.has(e.type);
+export function isAnswerableEvent(e: { type?: unknown; widgetAnswer?: unknown }): boolean {
+  if (typeof e.type !== "string") return false;
+  if (ANSWERABLE.has(e.type)) return true;
+  // Contract v4: show_board is answerable only when it carries a server-side widgetAnswer key.
+  return e.type === "show_board" && typeof e.widgetAnswer === "string" && e.widgetAnswer.trim().length > 0;
 }
 
 // ---- deterministic shuffle (seeded by the check id, so a re-render or replay shows the same order) ----
@@ -119,6 +123,10 @@ export function specFromModelEvent(e: TutorEvent): AnswerSpec | null {
         ...(e.unit ? { unit: e.unit } : {}),
       };
     }
+    case "show_board": {
+      const widget = parseWidgetAnswerKey(e.kind, e.widgetAnswer);
+      return widget ? { kind: "widget", widget } : null;
+    }
     default:
       return null;
   }
@@ -127,6 +135,7 @@ export function specFromModelEvent(e: TutorEvent): AnswerSpec | null {
 function promptOf(e: TutorEvent): string {
   if (e.type === "ask_choice") return e.question;
   if (e.type === "ask_order" || e.type === "ask_fill" || e.type === "ask_numeric") return e.prompt;
+  if (e.type === "show_board") return e.title || e.text?.slice(0, 120) || `${e.kind} widget`;
   return "";
 }
 
@@ -220,6 +229,33 @@ export function parseAnswerSpec(raw: unknown): AnswerSpec | null {
             ...(typeof r.unit === "string" ? { unit: r.unit } : {}),
           }
         : null;
+    case "widget": {
+      if (!r.widget || typeof r.widget !== "object") return null;
+      const w = r.widget as Record<string, unknown>;
+      if (w.widgetKind === "predict_output" && strs(w.expectedOutputs)) {
+        return { kind: "widget", widget: { widgetKind: "predict_output", expectedOutputs: w.expectedOutputs } };
+      }
+      if (w.widgetKind === "fix_the_bug" && strs(w.expectedOutputs)) {
+        const spec: WidgetAnswerSpec = {
+          widgetKind: "fix_the_bug",
+          expectedOutputs: w.expectedOutputs,
+          ...(strs(w.mustContain) ? { mustContain: w.mustContain } : {}),
+          ...(strs(w.mustNotContain) ? { mustNotContain: w.mustNotContain } : {}),
+        };
+        return { kind: "widget", widget: spec };
+      }
+      if (w.widgetKind === "editable_table" && strs(w.cells)) {
+        return {
+          kind: "widget",
+          widget: {
+            widgetKind: "editable_table",
+            cells: w.cells,
+            ...(typeof w.tolerance === "number" ? { tolerance: w.tolerance } : {}),
+          },
+        };
+      }
+      return null;
+    }
     default:
       return null;
   }
@@ -255,6 +291,8 @@ export function interactionLearnerText(check: PendingCheck, value: InteractionIn
       return `My answer: ${asList.map(String).join(" / ")}`.slice(0, 1000);
     case "numeric":
       return `My answer: ${String(asList[0])}${spec.unit ? ` ${spec.unit}` : ""}`.slice(0, 1000);
+    case "widget":
+      return `My board response (${spec.widget.widgetKind}): ${asList.map(String).join(", ")}`.slice(0, 1000);
   }
 }
 

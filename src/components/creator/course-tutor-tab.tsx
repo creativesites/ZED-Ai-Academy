@@ -27,6 +27,7 @@ import { TeacherInsightsPanel } from "@/components/tutor/studio/TeacherInsightsP
 import { CourseObjectivesPanel } from "@/components/creator/course-objectives-panel";
 import { VivaRubricEditor } from "@/components/creator/viva-rubric-editor";
 import { AUTHORING_TEMPLATES, type AuthoringTemplateId } from "@/lib/tutor/authoring/templates";
+import { filterPublishableDrafts } from "@/lib/tutor/authoring/approvals";
 import { TUTOR_STYLE_LABELS } from "@/lib/tutor/tutor-session-block";
 import {
   deleteScenario,
@@ -59,10 +60,10 @@ export function CourseTutorTab({
   const [editingScenario, setEditingScenario] = useState<ScenarioRecord | null>(null);
   const [isBusy, startBusy] = useTransition();
 
-  // Course Autopilot state
+  // Course Autopilot state (defaults to draft-first so educators review/simulate before publishing)
   const [autopilotTemplate, setAutopilotTemplate] = useState<AuthoringTemplateId | "auto">("auto");
   const [autopilotPersonaId, setAutopilotPersonaId] = useState<string>(initialPersonas[0]?.id ?? "");
-  const [autopilotAutoPublish, setAutopilotAutoPublish] = useState<boolean>(true);
+  const [autopilotAutoPublish, setAutopilotAutoPublish] = useState<boolean>(false);
   const [autopilotPreview, setAutopilotPreview] = useState<
     Array<{
       lessonId: string;
@@ -156,15 +157,18 @@ export function CourseTutorTab({
   }
 
   function handlePublishAllDrafts() {
-    const drafts = scenarios.filter((s) => s.status !== "published");
+    const drafts = filterPublishableDrafts(scenarios);
     if (drafts.length === 0) return;
     startBusy(async () => {
       try {
         await Promise.all(
           drafts.map((s) => updateScenarioQuick(companyId, s.id, { status: "published" })),
         );
-        setScenarios((prev) => prev.map((s) => ({ ...s, status: "published" })));
-        toast.success(`Published ${drafts.length} AI Teacher flow(s)!`);
+        const publishedIds = new Set(drafts.map((d) => d.id));
+        setScenarios((prev) =>
+          prev.map((s) => (publishedIds.has(s.id) ? { ...s, status: "published" } : s)),
+        );
+        toast.success(`Published ${drafts.length} draft AI Teacher flow(s)!`);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Could not publish all drafts");
       }

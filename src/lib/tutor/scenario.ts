@@ -8,7 +8,8 @@ export type SessionOrigin = (typeof SESSION_ORIGINS)[number];
 
 export const SKILL_PACKS = ["language-zh", "language-es", "language-fr", "health-sim", "general-tutor"] as const;
 export const LOCAL_LANGUAGE_PACKS = ["language-bem", "language-ny", "language-tog"] as const;
-export const ALL_SKILL_PACKS = [...SKILL_PACKS, ...LOCAL_LANGUAGE_PACKS] as const;
+export const DOMAIN_SKILL_PACKS = ["ai-practitioner", "coding-mentor", "business-case"] as const;
+export const ALL_SKILL_PACKS = [...SKILL_PACKS, ...LOCAL_LANGUAGE_PACKS, ...DOMAIN_SKILL_PACKS] as const;
 export type SkillPack = (typeof ALL_SKILL_PACKS)[number];
 
 export const MODES = ["live", "voice", "text"] as const;

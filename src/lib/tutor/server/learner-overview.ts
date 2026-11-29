@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { computeLearnerHabits, type LearnerHabitSummary } from "../habits.ts";
 import { summarizeDeck, type DeckSummary } from "../srs.ts";
 import { loadDisplayStreak } from "../learner/memory-server.ts";
+import { isAssignmentVisibleToLearner } from "../insights/cohort.ts";
 import { localDateString } from "../progress.ts";
 import { personaLookFromVariant, type TutorPersonaLook } from "../tutor-session-block.ts";
 
@@ -184,8 +185,44 @@ export async function loadLearnerTutorOverview(
       .order("due_at", { ascending: true, nullsFirst: false })
       .limit(12);
 
-    const visibleAssignments = (rawAssignments ?? []).filter(
-      (a) => a.group_id === null || groupIds.has(a.group_id),
+    const candidateAssignments = rawAssignments ?? [];
+    const targetMap = new Map<string, Set<string>>();
+    if (candidateAssignments.length > 0) {
+      const targetRes = await (supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            in: (k: string, vals: unknown[]) => {
+              limit: (n: number) => Promise<{
+                data: Array<{ assignment_id: string; user_id: string }> | null;
+                error: { code?: string; message?: string } | null;
+              }>;
+            };
+          };
+        };
+      })
+        .from("tutor_assignment_learners")
+        .select("assignment_id, user_id")
+        .in(
+          "assignment_id",
+          candidateAssignments.map((a) => a.id),
+        )
+        .limit(500);
+      if (!targetRes.error && targetRes.data) {
+        for (const row of targetRes.data) {
+          const set = targetMap.get(row.assignment_id) ?? new Set<string>();
+          set.add(row.user_id);
+          targetMap.set(row.assignment_id, set);
+        }
+      }
+    }
+
+    const visibleAssignments = candidateAssignments.filter((a) =>
+      isAssignmentVisibleToLearner({
+        userId,
+        groupId: a.group_id,
+        learnerGroupIds: groupIds,
+        targetedUserIds: targetMap.get(a.id) ?? null,
+      }),
     );
 
     const assignmentIds = visibleAssignments.map((a) => a.id);

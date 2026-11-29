@@ -44,7 +44,14 @@ async function latestVersion(
  */
 export async function recordScenarioVersion(
   db: Db,
-  input: { row: Record<string, unknown>; userId: string | null; note?: string | null; forceNew?: boolean },
+  input: {
+    row: Record<string, unknown>;
+    userId: string | null;
+    note?: string | null;
+    forceNew?: boolean;
+    evalRunId?: string | null;
+    gateOverrideNote?: string | null;
+  },
 ): Promise<number | null> {
   const scenarioId = String(input.row.id ?? "");
   if (!scenarioId) return null;
@@ -55,13 +62,29 @@ export async function recordScenarioVersion(
     if (!available) return null;
     const plan = planSaveVersion({ snapshot, latest, forceNew: input.forceNew });
     if (plan.action === "create") {
-      const { error } = await db.from("practice_scenario_versions").insert({
+      const baseInsert = {
         scenario_id: scenarioId,
         version: plan.version,
         snapshot: snapshot as unknown as Json,
         created_by: input.userId,
         note: input.note ?? null,
-      });
+      };
+      const extendedInsert =
+        input.evalRunId || input.gateOverrideNote
+          ? {
+              ...baseInsert,
+              ...(input.evalRunId ? { eval_run_id: input.evalRunId } : {}),
+              ...(input.gateOverrideNote ? { gate_override_note: input.gateOverrideNote } : {}),
+            }
+          : baseInsert;
+
+      let { error } = await db
+        .from("practice_scenario_versions")
+        .insert(extendedInsert as typeof baseInsert);
+      if (error && extendedInsert !== baseInsert && isSchemaUnavailableError(error)) {
+        const retry = await db.from("practice_scenario_versions").insert(baseInsert);
+        error = retry.error;
+      }
       if (error) {
         // A concurrent save took this number: re-read and try once more.
         if (error.code === UNIQUE_VIOLATION && attempt === 0) continue;
@@ -69,15 +92,17 @@ export async function recordScenarioVersion(
         return null;
       }
     }
-    const { error: publishError } = await db
-      .from("practice_scenarios")
-      .update({ published_version: plan.version })
-      .eq("id", scenarioId);
-    if (publishError) {
-      if (!isSchemaUnavailableError(publishError)) {
-        console.warn("[tutor/versions] could not publish version:", publishError.message);
+    if (String(input.row.status ?? "published") === "published") {
+      const { error: publishError } = await db
+        .from("practice_scenarios")
+        .update({ published_version: plan.version })
+        .eq("id", scenarioId);
+      if (publishError) {
+        if (!isSchemaUnavailableError(publishError)) {
+          console.warn("[tutor/versions] could not publish version:", publishError.message);
+        }
+        return null;
       }
-      return null;
     }
     return plan.version;
   }

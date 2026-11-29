@@ -12,6 +12,7 @@ import {
 import type { InteractionInput } from "./interactions.ts";
 import { commitTurn, planTurn } from "./plan.ts";
 import type { Move } from "./strategies.ts";
+import { retrieveCourseRagBlock } from "../rag/server.ts";
 import {
   beatIdsOf,
   claimAndRecordGrade,
@@ -73,7 +74,17 @@ export async function prepareRuntimeTurn(input: {
 
   const { state, persisted } = loadRuntimeState(ctx);
   const directivesEnabled = directivesEnabledFor(ctx.session.company_id);
-  const prerequisites = directivesEnabled ? await loadPrerequisites(ctx) : {};
+  const [prerequisites, ragBlock] = await Promise.all([
+    directivesEnabled ? loadPrerequisites(ctx) : Promise.resolve({}),
+    retrieveCourseRagBlock({
+      courseId: ctx.courseId,
+      companyId: ctx.session.company_id,
+      userId: ctx.session.user_id,
+      sessionId: ctx.session.id,
+      excludeLessonId: ctx.session.lesson_id,
+      learnerText,
+    }),
+  ]);
   const startedAt = Date.parse(ctx.session.started_at);
   const parts = buildPromptParts({
     // Same scenario layer as sessionSystemPrompt: objectives (P2-01) and the origin's role (ask dock, P1-06).
@@ -111,10 +122,11 @@ export async function prepareRuntimeTurn(input: {
 
   const model = modelFor("tutorTurn");
   let cacheHit = false;
+  const prelude = [plan.prelude, ragBlock].filter((s): s is string => Boolean(s && s.trim())).join("\n\n");
 
   return {
     systemInstruction: parts.prefix,
-    context: { prelude: plan.prelude, teacherNote: plan.teacherNote },
+    context: { prelude: prelude || null, teacherNote: plan.teacherNote },
     history: plan.window,
     learnerText,
     policyMove: plan.directive?.move ?? null,

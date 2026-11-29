@@ -31,6 +31,7 @@ import {
   isAskRuntimeEnabled,
 } from "@/lib/tutor/runtime/ask";
 import { EventPlayer, type PlayerUI, type SaySpeechEvent } from "@/components/tutor/EventPlayer";
+import type { InteractionAnswer } from "@/components/tutor/practice/api";
 import type { EventStreamController } from "@/lib/tutor/event-stream-queue";
 import { AskThread } from "./ask/AskThread";
 import { useAskRuntime } from "./ask/use-ask-runtime";
@@ -331,7 +332,7 @@ export function AiTutor({
     [activeRuntimeMessages],
   );
   const sendRuntime = useCallback(
-    (text: string, interaction?: { id: string; value: number }) => {
+    (text: string, interaction?: InteractionAnswer) => {
       stopSpeaking();
       audioRef.current?.unlock();
       setInput("");
@@ -771,7 +772,7 @@ export function AiTutor({
             </div>
           )}
 
-          {/* Pinned Teaching Board & lesson references (v2 contract unified into the dock) */}
+          {/* Pinned Teaching Board & lesson references (v2/v4 contract unified into the dock) */}
           {hasPinned && (
             <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm">
               <TeachingBoard
@@ -788,6 +789,14 @@ export function AiTutor({
                 onDismissAward={() => {}}
                 onLessonRefClick={(ref) => dispatchLessonSeek(ref)}
                 onInteract={onRuntime ? (prompt) => sendRuntime(prompt) : undefined}
+                onAnswerWidget={
+                  onRuntime
+                    ? (checkId, value, summaryText) =>
+                        sendRuntime(summaryText, checkId ? { id: checkId, value } : undefined)
+                    : undefined
+                }
+                sessionId={onRuntime ? runtime.sessionId : null}
+                courseId={courseId}
               />
             </div>
           )}

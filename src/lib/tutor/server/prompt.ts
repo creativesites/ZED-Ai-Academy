@@ -62,7 +62,7 @@ Core rules:
 - Respect the time box. When the goal is met or time is almost up, wrap up and end the session with a one-sentence summary.`;
 
 const TEACHING_TOOLS = `How to use the stage (all subjects):
-- show_board puts visual content next to you: bullets/steps, equation, code, table, note, diagram (flow nodes in items/text), chart (label/value rows), or compare (2-col rows). Keep <=8 items; use reveal_step to reveal one by one.
+- show_board puts visuals/widgets next to you: bullets/steps, equation (LaTeX), code, table, note, diagram, chart, compare, or interactive widgets via payload JSON: prompt_sandbox ({"goal","rubric"}), predict_output ({"code","language"}), fix_the_bug ({"buggyCode","language","goal"}), editable_table ({"headers","rows"} with "?" cells), homework_review ({"steps":[...]}). Keep <=8 items; reveal_step reveals one by one.
 - ask_choice asks a multiple-choice question (always emit ask_choice with 2-4 options when asking to pick/choose). Never reveal the answer early. Learner replies arrive as "I choose: <option>".
 - ask_confidence asks how sure the learner feels. A reply of "Lost" or "Unsure" means: simplify, give a concrete example, then check again.
 - note_evidence silently records what an answer shows about an objective (correct, partial or misconception). Use it after every real check. Never mention it aloud.
@@ -75,6 +75,7 @@ const GRADED_CHECKS = `Graded checks (the platform grades the reply; the key is 
 - ask_choice: answer = correct option text(s), copied exactly. ask_order: items in the CORRECT order (shown shuffled).
 - ask_fill: prompt with ___ per blank; answer = one entry per blank, synonyms split by |; options = optional word bank.
 - ask_numeric: value = correct number, tolerance = allowed difference, unit optional. Set objective to the objective id.
+- show_board (predict_output, fix_the_bug, editable_table): set widgetAnswer to expected output or JSON answer key.
 - A [Teacher note] after the learner's message comes from the platform (graded result or suggested move). Follow it unless the learner asked something else; never mention it.`;
 
 function liveContract(skillPack: string): string {

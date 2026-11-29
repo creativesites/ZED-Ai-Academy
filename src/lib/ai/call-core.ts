@@ -9,6 +9,8 @@ import {
   type AiErrorInfo,
   type AiProvider,
   type AiUsage,
+  type EmbedRequest,
+  type EmbedResult,
   type SpeechRequest,
   type SpeechResult,
   type StreamChunk,
@@ -50,6 +52,7 @@ export type CallMeta = {
 
 export type TextCallResult = TextResult & CallMeta;
 export type SpeechCallResult = SpeechResult & CallMeta;
+export type EmbedCallResult = EmbedResult & CallMeta;
 export type StreamCallResult = CallMeta & {
   /** Chunks of the reply. Usage is reported to the sink once the stream has been fully consumed. */
   stream: AsyncIterable<StreamChunk>;
@@ -185,4 +188,26 @@ export async function callStream(
   }
 
   return { ...meta, stream: metered() };
+}
+
+export async function callEmbed(
+  deps: AiCallDeps,
+  task: string,
+  request: Omit<EmbedRequest, "model">,
+): Promise<EmbedCallResult> {
+  if (!deps.provider.embedText) {
+    throw new AiConfigError(`Provider ${deps.provider.name} does not support embeddings`);
+  }
+  const embedFn = deps.provider.embedText.bind(deps.provider);
+  const result = await withFallback(deps, task, (model) => embedFn({ ...request, model }));
+  const { value, ...meta } = result;
+  await safeReport(deps, {
+    task,
+    model: meta.model,
+    kind: "llm",
+    usage: value.usage,
+    durationMs: meta.durationMs,
+    fellBack: meta.fellBack,
+  });
+  return { ...value, ...meta };
 }

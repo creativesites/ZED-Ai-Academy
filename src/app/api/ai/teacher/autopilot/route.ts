@@ -8,6 +8,7 @@ import {
   resolveAutopilotTemplate,
   selectAutopilotLessons,
 } from "@/lib/tutor/authoring/autopilot";
+import { resolveAutopilotInitialStatus } from "@/lib/tutor/authoring/approvals";
 import {
   FLOW_DRAFT_JSON_SCHEMA,
   buildDraftFlowPrompt,
@@ -326,8 +327,11 @@ export async function POST(req: NextRequest) {
           throw new Error(flowParsed.error);
         }
 
-        const scenarioStatus =
-          publish || lessonCtx.course.status === "published" ? "published" : "draft";
+        // Architecture §7.2: AI-generated flows on published courses always land as reviewable drafts.
+        const scenarioStatus = resolveAutopilotInitialStatus({
+          requestedPublish: publish,
+          courseStatus: lessonCtx.course.status,
+        });
 
         const { data: createdScenario, error: scenarioErr } = await db
           .from("practice_scenarios")
