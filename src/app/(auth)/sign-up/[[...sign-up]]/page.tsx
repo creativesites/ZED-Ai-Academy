@@ -1,48 +1,103 @@
 import { SignUp } from "@clerk/nextjs";
+import { redirect } from "next/navigation";
+import { createServiceClient } from "@/lib/supabase/server";
+import { decideSignUp } from "@/lib/auth/sign-up-context";
 import { getSiteAsset } from "@/lib/site-assets";
 import Link from "next/link";
-import { ArrowLeft, Rocket, CheckCircle2, Building2, GraduationCap, Users } from "lucide-react";
+import { ArrowLeft, Rocket, CheckCircle2, GraduationCap, Users } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
 
 export const metadata = { title: "Join" };
 
-export default async function SignUpPage(props: { searchParams: Promise<{ enroll_course?: string; role?: string; tenant?: string }> }) {
-  const { enroll_course, role, tenant } = await props.searchParams;
-  const bgImage = await getSiteAsset("auth_bg", "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=80&auto=format&fit=crop");
+type SignUpSearchParams = {
+  enroll_course?: string;
+  role?: string;
+  tenant?: string;
+  redirect_url?: string;
+};
 
-  const normalizedRole = role === "company_admin" || role === "teacher" || role === "student" ? role : null;
+export default async function SignUpPage(props: { searchParams: Promise<SignUpSearchParams> }) {
+  const params = await props.searchParams;
+  const decision = decideSignUp(params);
+
+  // CS Learn is multi-tenant: learners/teachers must sign up into an academy (LAUNCH_PLAN §4).
+  if (decision.kind === "pick-academy") redirect("/academies");
+
+  const bgImage = await getSiteAsset("auth_bg", "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=80&auto=format&fit=crop");
+  const supabase = createServiceClient();
+  let academy: { slug: string; name: string } | null = null;
+  let enrollCourse: string | null = params.enroll_course ?? null;
+
+  if (decision.kind === "course") {
+    const { data: course } = await supabase
+      .from("courses")
+      .select("slug, company_id")
+      .eq("slug", decision.courseSlug)
+      .eq("status", "published")
+      .not("company_id", "is", null)
+      .limit(1)
+      .maybeSingle();
+    if (!course?.company_id) redirect("/academies");
+    const { data: company } = await supabase
+      .from("companies")
+      .select("slug, name, status")
+      .eq("id", course.company_id)
+      .maybeSingle();
+    if (!company || company.status !== "active") redirect("/academies");
+    academy = { slug: company.slug, name: company.name };
+    enrollCourse = course.slug;
+  } else if (decision.kind === "academy") {
+    const { data: company } = await supabase
+      .from("companies")
+      .select("slug, name, status")
+      .eq("slug", decision.tenant)
+      .maybeSingle();
+    if (!company || company.status !== "active") redirect("/academies");
+    academy = { slug: company.slug, name: company.name };
+  }
+
+  const tenant = academy?.slug ?? null;
+  const redirectPath = decision.kind === "academy" ? decision.redirectPath : null;
+  const normalizedRole =
+    decision.kind === "owner" ? "company_admin" : decision.role;
+
   const redirectParams = new URLSearchParams();
   if (normalizedRole) redirectParams.set("role", normalizedRole);
-  if (enroll_course) redirectParams.set("enroll_course", enroll_course);
+  if (enrollCourse) redirectParams.set("enroll_course", enrollCourse);
   if (tenant) redirectParams.set("tenant", tenant);
+  if (redirectPath) redirectParams.set("redirect_url", redirectPath);
   const forceRedirectUrl = `/onboarding${redirectParams.toString() ? `?${redirectParams.toString()}` : ""}`;
+
+  const choiceBase = new URLSearchParams();
+  if (tenant) choiceBase.set("tenant", tenant);
+  if (enrollCourse) choiceBase.set("enroll_course", enrollCourse);
+  if (redirectPath) choiceBase.set("redirect_url", redirectPath);
+  const withRole = (r: string) => {
+    const p = new URLSearchParams(choiceBase);
+    p.set("role", r);
+    return `/sign-up?${p.toString()}`;
+  };
 
   const roleChoices = [
     {
-      href: "/sign-up?role=student",
+      href: withRole("student"),
       title: "Student",
-      description: "Join courses, classrooms, and academies as a learner.",
+      description: `Learn with ${academy?.name ?? "this academy"}: courses, AI tutor and certificates.`,
       icon: GraduationCap,
     },
     {
-      href: "/sign-up?role=teacher",
+      href: withRole("teacher"),
       title: "Teacher",
-      description: "Join a tenant academy as a teacher from its academy page.",
+      description: "Teach for this academy. You'll need the staff code from the academy owner.",
       icon: Users,
-    },
-    {
-      href: "/sign-up?role=company_admin",
-      title: "Tutor / School Owner",
-      description: "Create your own academy tenant and manage students.",
-      icon: Building2,
     },
   ];
 
   const roleLabel =
-    normalizedRole === "company_admin" ? "Create your academy owner account" :
-    normalizedRole === "teacher" ? "Create your teacher account" :
-    normalizedRole === "student" ? "Create your student account" :
-    "Choose how you want to join";
+    normalizedRole === "company_admin" ? "Launch your academy" :
+    normalizedRole === "teacher" ? `Join ${academy?.name ?? "the academy"} as a teacher` :
+    normalizedRole === "student" ? `Join ${academy?.name ?? "the academy"}` :
+    `Join ${academy?.name ?? "an academy"}`;
 
   return (
     <div className="flex min-h-screen bg-white overflow-hidden">
@@ -110,7 +165,11 @@ export default async function SignUpPage(props: { searchParams: Promise<{ enroll
             <BrandLogo variant="onLight" priority className="h-20 w-auto" />
             <h2 className="mt-6 text-3xl font-extrabold text-ink tracking-tight">{roleLabel}</h2>
             <p className="mt-2 text-sm text-slate-500">
-              {normalizedRole ? "You can change account details after signing in." : "This keeps learner and tenant-owner permissions separate."}
+              {normalizedRole === "company_admin"
+                ? "Free during launch. Your academy is ready as soon as you finish."
+                : normalizedRole
+                ? "You can change account details after signing in."
+                : "Choose how you'll use this academy."}
             </p>
           </div>
 
@@ -118,10 +177,7 @@ export default async function SignUpPage(props: { searchParams: Promise<{ enroll
             <div className="w-full space-y-3">
               {roleChoices.map((choice) => {
                 const Icon = choice.icon;
-                const choiceParams = new URLSearchParams(choice.href.split("?")[1]);
-                if (tenant) choiceParams.set("tenant", tenant);
-                if (enroll_course) choiceParams.set("enroll_course", enroll_course);
-                const href = `/sign-up?${choiceParams.toString()}`;
+                const href = choice.href;
                 return (
                   <Link
                     key={choice.href}
@@ -138,6 +194,12 @@ export default async function SignUpPage(props: { searchParams: Promise<{ enroll
                   </Link>
                 );
               })}
+              <p className="pt-3 text-center text-xs text-slate-500">
+                Want your own academy instead?{" "}
+                <Link href="/sign-up?role=company_admin" className="font-bold text-brand-text hover:underline">
+                  Launch one free
+                </Link>
+              </p>
             </div>
           ) : (
             <div>
@@ -164,9 +226,11 @@ export default async function SignUpPage(props: { searchParams: Promise<{ enroll
                   },
                 } as any}
               />
-              <Link href="/sign-up" className="mt-4 block text-center text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-brand-text">
-                Choose a different account type
-              </Link>
+              {normalizedRole !== "company_admin" && (
+                <Link href={`/sign-up?${choiceBase.toString()}`} className="mt-4 block text-center text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-brand-text">
+                  Choose a different account type
+                </Link>
+              )}
             </div>
           )}
         </div>

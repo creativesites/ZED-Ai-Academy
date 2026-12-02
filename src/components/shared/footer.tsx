@@ -18,7 +18,7 @@ const FOOTER_LINKS = {
   Company: [
     { href: "/pricing#teams", label: "Team Training" },
     { href: "/sign-in", label: "Sign In" },
-    { href: "/sign-up", label: "Create Account" },
+    { href: "/academies", label: "Find an academy" },
   ],
 };
 
@@ -60,7 +60,7 @@ export function Footer() {
             </div>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button className="rounded-full bg-brand px-6 text-white hover:bg-brand-hover" render={<Link href="/sign-up" />}>
+              <Button className="rounded-full bg-brand px-6 text-white hover:bg-brand-hover" render={<Link href="/academies" />}>
                 Start Learning
               </Button>
               <Button

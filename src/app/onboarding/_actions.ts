@@ -1,5 +1,6 @@
 "use server";
 
+import { FLAGSHIP_TENANT_SLUG } from "@/lib/tenants/constants";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -43,7 +44,11 @@ export async function completeOnboarding(formData: FormData) {
     
     // Check form data first, then cookies
     const cookieStore = await cookies();
-    const tenantSlug = (formData.get("tenantSlug") as string) || cookieStore.get("last_visited_tenant")?.value;
+    // Learners always belong to an academy: fall back to the flagship if none was given.
+    const tenantSlug =
+      (formData.get("tenantSlug") as string) ||
+      cookieStore.get("last_visited_tenant")?.value ||
+      (finalRole === "learner" && !formData.get("enrollCourse") ? FLAGSHIP_TENANT_SLUG : undefined);
     
     const teacherCode = formData.get("teacherCode") as string;
 

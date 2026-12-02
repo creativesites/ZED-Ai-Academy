@@ -8,7 +8,7 @@ export default function Process() {
             title: "Create Account",
             desc: "Sign up free in under 60 seconds — no credit card needed.",
             icon: <UserPlus size={28} />,
-            link: "/sign-up"
+            link: "/academies"
         },
         {
             num: "02",

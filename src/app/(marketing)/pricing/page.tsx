@@ -19,7 +19,7 @@ const INDIVIDUAL_PLANS = [
     priceLabel: "Free",
     description: "Start learning with curated free courses — no credit card needed.",
     cta: "Get started free",
-    href: "/sign-up",
+    href: "/academies",
     highlight: false,
     features: [
       "Access to all free courses",
@@ -35,7 +35,7 @@ const INDIVIDUAL_PLANS = [
     period: "/month",
     description: "Unlimited access to every course, live and on-demand.",
     cta: "Start Pro — ZMW 299/mo",
-    href: "/sign-up?plan=pro",
+    href: "/academies",
     highlight: true,
     badge: "Most popular",
     features: [
@@ -55,7 +55,7 @@ const INDIVIDUAL_PLANS = [
     savings: "Save ZMW 1,089",
     description: "Full Pro access billed once a year — 30% cheaper.",
     cta: "Start Annual — ZMW 2,499/yr",
-    href: "/sign-up?plan=pro_annual",
+    href: "/academies",
     highlight: false,
     badge: "Best value",
     features: [
@@ -379,7 +379,7 @@ export default async function PricingPage() {
                 <Button
                   size="lg"
                   className="w-full sm:w-auto px-10 py-8 rounded-full bg-brand text-white hover:bg-brand-hover font-bold text-lg shadow-2xl shadow-brand/20"
-                  render={<Link href="/sign-up" />}
+                  render={<Link href="/academies" />}
                 >
                   Get started free
                 </Button>

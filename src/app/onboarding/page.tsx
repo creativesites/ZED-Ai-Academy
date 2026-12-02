@@ -1,5 +1,6 @@
 "use client";
 
+import { safeRelativePath } from "@/lib/auth/sign-up-context";
 import * as React from "react";
 import { useUser, CreateOrganization, useOrganizationList } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -38,7 +39,10 @@ export default function OnboardingPage() {
       if (res?.success) {
         await user?.reload();
         toast.success("Welcome aboard!");
-        router.push(res.redirectUrl || "/dashboard");
+        // Come back to the academy page the learner signed up from (relative paths only).
+        const next = safeRelativePath(searchParams.get("redirect_url"));
+        const useNext = next && !enrollCourse && selectedRole !== "company_admin";
+        router.push((useNext ? next : res.redirectUrl) || "/dashboard");
       } else if (res?.error) {
         toast.error(res.error);
       }

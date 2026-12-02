@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link"
 import { useAuth } from "@clerk/nextjs"
-import { SignInButton, SignUpButton, UserButton, OrganizationSwitcher } from "@clerk/nextjs"
+import { SignInButton, UserButton, OrganizationSwitcher } from "@clerk/nextjs"
 import Menu from "../Menu"
 import MobileMenu from "../MobileMenu"
 import { LaunchAcademyCTA } from "@/components/layout/LaunchAcademyCTA"
@@ -94,12 +94,10 @@ function AuthButtons({ notificationBell }) {
                 Sign In
                 </button>
             </SignInButton>
-            <SignUpButton mode="redirect">
-                <button className="sign-up-btn text-[10px] md:text-xs px-3 md:px-6 py-1.5 md:py-1 whitespace-nowrap">
-                <span className="hidden xs:inline">Start Free</span>
+            <Link href="/academies" className="sign-up-btn text-[10px] md:text-xs px-3 md:px-6 py-1.5 md:py-1 whitespace-nowrap">
+                <span className="hidden xs:inline">Get started</span>
                 <span className="xs:hidden">Join</span>
-                </button>
-            </SignUpButton>
+            </Link>
         </div>
     )
 }

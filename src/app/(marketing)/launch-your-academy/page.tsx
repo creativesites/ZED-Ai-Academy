@@ -8,7 +8,7 @@ export default async function LaunchYourAcademyPage() {
   const { userId, orgId } = await auth();
 
   if (!userId) {
-    redirect("/sign-in?redirect_url=/launch-your-academy");
+    redirect("/sign-up?role=company_admin");
   }
 
   const supabase = createServiceClient();

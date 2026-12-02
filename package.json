@@ -12,7 +12,7 @@
     "test:tenant-admin": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/lib/tenants/**/*.test.ts\"",
     "test:payments": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/lib/payments/**/*.test.ts\"",
     "test:tutor": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/lib/tutor/**/*.test.ts\" \"src/lib/authz/**/*.test.ts\" \"src/lib/ai/**/*.test.ts\"",
-    "test:security": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/lib/sanitize.test.ts\" \"src/lib/safe-redirect.test.ts\"",
+    "test:security": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/lib/sanitize.test.ts\" \"src/lib/safe-redirect.test.ts\" \"src/lib/auth/**/*.test.ts\"",
     "test:classroom": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/lib/time/weekdays.test.ts\" \"src/lib/live/jitsi-auth.test.ts\" \"src/lib/ai/extract-document-text.test.ts\" \"src/lib/email/live-notifications.test.ts\"",
     "sync:rive": "node scripts/sync-rive.mjs",
     "check:rive": "node scripts/sync-rive.mjs --check",
