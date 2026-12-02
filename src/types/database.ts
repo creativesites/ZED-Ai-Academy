@@ -144,6 +144,12 @@ export interface Database {
         };
         Relationships: R;
       };
+      staff_code_attempts: {
+        Row: { id: number; company_id: string; profile_id: string; created_at: string };
+        Insert: { company_id: string; profile_id: string; created_at?: string };
+        Update: never;
+        Relationships: R;
+      };
       academy_pages: {
         Row: {
           id: string;

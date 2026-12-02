@@ -10,10 +10,18 @@ export async function generateMetadata({
 }: {
   params: Promise<{ domain: string; courseId: string }>;
 }) {
-  const { courseId } = await params;
+  // Metadata runs before the page's auth checks: only read the title for this academy's own course.
+  const { domain, courseId } = await params;
   const supabase = createClient();
-  const { data } = await supabase.from("courses").select("title").eq("id", courseId).maybeSingle();
-  return { title: data ? `${data.title} — Course Studio` : "Course Studio" };
+  const { data: company } = await supabase.from("companies").select("id").eq("slug", domain).maybeSingle();
+  if (!company) return { title: "Course Studio" };
+  const { data } = await supabase
+    .from("courses")
+    .select("title")
+    .eq("id", courseId)
+    .eq("company_id", company.id)
+    .maybeSingle();
+  return { title: data ? `${data.title} · Course Studio` : "Course Studio", robots: { index: false } };
 }
 
 export default async function TenantAdminCourseDetailPage({

@@ -1,4 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { assertAcademyActive, isAcademySuspended } from "@/lib/tenants/status";
+import { AcademyUnavailable } from "@/components/tenant/AcademyUnavailable";
 import { redirect, notFound } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { checkoutCurrency, initiatePayment } from "@/lib/payments/paychangu";
@@ -61,6 +63,7 @@ async function startCheckout(slug: string, courseId: string, formData: FormData)
   if (!course || course.price_type === "free" || !course.price_amount) {
     throw new Error("Course not found");
   }
+  await assertAcademyActive(course.company_id);
 
   // Check not already enrolled (active)
   const { data: existing } = await supabase
@@ -220,6 +223,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   } | null;
 
   if (!course) notFound();
+  if (await isAcademySuspended(course.company_id)) return <AcademyUnavailable />;
   if (course.price_type === "free") redirect(`/courses/${slug}`);
   if (!course.price_amount) redirect(`/courses/${slug}`);
 

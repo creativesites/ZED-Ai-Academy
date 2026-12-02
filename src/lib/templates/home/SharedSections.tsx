@@ -258,7 +258,7 @@ export function SharedSections({
               {content.testimonials.map((t: any, idx: number) => (
                 <div key={idx} className="p-8 bg-white rounded-3xl border border-gray-200 shadow-sm hover:shadow-xl transition-all space-y-4">
                   <div className="flex items-center gap-1 text-amber-400">
-                    {Array.from({ length: t.rating || 5 }).map((_, s) => (
+                    {Array.from({ length: Math.min(5, Math.max(1, Math.round(Number(t.rating) || 5))) }).map((_, s) => (
                       <Star key={s} className="h-4 w-4 fill-amber-400 text-amber-400" />
                     ))}
                   </div>

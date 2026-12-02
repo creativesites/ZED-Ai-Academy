@@ -18,7 +18,7 @@ Replaces the V1 template homepage (`home_template` + `home_content`, `src/lib/te
 | Editor | `src/components/site-studio/*` |
 | Settings hub, brand kit, profile | `src/app/(academy)/academy/[domain]/admin/settings/**`, `src/components/tenant/settings/*` |
 | Server actions | `src/actions/site.ts` |
-| Migration | `supabase/migrations/20261202000000_site_studio_v2.sql` |
+| Migrations | `supabase/migrations/20261202000000_site_studio_v2.sql`, `20261202010000_staff_code_attempts.sql` |
 
 ## Data
 
@@ -43,6 +43,10 @@ Tiptap at runtime, and our mobile editor replaces most of its UI. The editor use
 - An academy with no saved homepage renders one converted from its V1 content (or the Solo tutor
   starter), so nothing goes blank after the migration.
 - Staff can view a draft at `/academy/<slug>?preview=1`.
+- Share links (Page settings → Share a preview) show the saved draft to anyone for 7 days:
+  `?share=<token>`, an HMAC over academy id, page and expiry (`src/lib/site/share-token.ts`).
+  Set `SITE_PREVIEW_SECRET` to sign them with a dedicated secret; otherwise one is derived from
+  the service role key. Changing the secret invalidates every outstanding link.
 
 ## Tests
 

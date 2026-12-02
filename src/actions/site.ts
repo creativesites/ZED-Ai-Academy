@@ -3,13 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { clerkClient } from "@clerk/nextjs/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { requireTenantAdmin } from "@/lib/tenants/access";
+import { getCurrentTenantAccess, requireTenantAdmin } from "@/lib/tenants/access";
+import { ACADEMY_SUSPENDED_MESSAGE } from "@/lib/tenants/status";
 import { getPublicTenant } from "@/lib/tenants/public";
 import { brandKitInputSchema, normalizeHex, type BrandKit } from "@/lib/site/brand";
 import { MAX_PAGE_BYTES, parsePageData, type PageData } from "@/lib/site/blocks";
 import { isAllowedPageSlug, MAX_VERSIONS, parseSeo, STANDARD_PAGES, type PageSeo } from "@/lib/site/pages";
 import { aboutPage, contactPage, starterPage, STARTERS, type StarterId } from "@/lib/site/starters";
 import { fallbackHome } from "@/lib/site/server/pages";
+import { SHARE_TTL_MS, shareSecret, signShareToken } from "@/lib/site/share-token";
 import type { Json } from "@/types/database";
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -18,6 +20,10 @@ export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: 
 async function requireSiteAdmin(tenantSlug: string) {
   const tenant = await getPublicTenant(tenantSlug);
   if (!tenant) throw new Error("Academy not found.");
+  if (tenant.status === "suspended") {
+    const access = await getCurrentTenantAccess(tenant.id);
+    if (!access?.isSuperAdmin) throw new Error(ACADEMY_SUSPENDED_MESSAGE);
+  }
   const access = await requireTenantAdmin(tenant.id).catch(() => null);
   if (!access) throw new Error("Only academy administrators can change the website and brand.");
   return { tenant, userId: access.userId };
@@ -268,6 +274,22 @@ export async function setPageInNav(tenantSlug: string, pageSlug: string, show: b
     if (error) throw new Error(error.message);
     revalidateSite(tenant.slug);
     return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** A link that shows this page's saved draft to anyone who has it, for 7 days. */
+export async function createSharePreviewLink(
+  tenantSlug: string,
+  pageSlug: string,
+): Promise<ActionResult<{ path: string; expiresAt: string }>> {
+  try {
+    if (!isAllowedPageSlug(pageSlug)) return { ok: false, error: "Unknown page." };
+    const { tenant } = await requireSiteAdmin(tenantSlug);
+    const token = signShareToken(shareSecret(), tenant.id, pageSlug);
+    const path = `/academy/${tenant.slug}${pageSlug ? `/${pageSlug}` : ""}?share=${encodeURIComponent(token)}`;
+    return { ok: true, path, expiresAt: new Date(Date.now() + SHARE_TTL_MS).toISOString() };
   } catch (e) {
     return fail(e);
   }

@@ -43,6 +43,8 @@ const isPublicRoute = createRouteMatcher([
   '/launch-your-academy(.*)',
 ]);
 
+const LAUNCH_CHECK_COOKIE = 'csl_launch_checked';
+
 function supabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -137,8 +139,13 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
   }
 
   // Company admins browsing marketing site without an academy are guided to launch
-  if (userId && isMarketingBrowseRoute(req) && !req.nextUrl.pathname.startsWith('/academy')) {
+  // The result is remembered per user in a short-lived cookie, so signed-in visitors don't cost up
+  // to three database queries on every marketing page view.
+  const launchChecked = req.cookies.get(LAUNCH_CHECK_COOKIE)?.value === userId;
+  // Main domain only: on academy subdomains the request must reach the rewrite below.
+  if (userId && !isTenantSubdomain && !launchChecked && isMarketingBrowseRoute(req) && !req.nextUrl.pathname.startsWith('/academy')) {
     const admin = supabaseAdmin();
+    let needsLaunch = false;
     if (admin) {
       const { data: profile } = await admin
         .from('profiles')
@@ -170,11 +177,17 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
             hasCompany = Boolean(company);
           }
           if (!hasCompany) {
-            return NextResponse.redirect(new URL('/launch-your-academy', req.url));
+            needsLaunch = true;
           }
         }
       }
     }
+    if (needsLaunch) {
+      return NextResponse.redirect(new URL('/launch-your-academy', req.url));
+    }
+    const res = NextResponse.next();
+    res.cookies.set(LAUNCH_CHECK_COOKIE, userId, { path: '/', sameSite: 'lax', httpOnly: true, maxAge: 60 * 60 * 6 });
+    return res;
   }
 
   // Unauthenticated users trying to access private routes

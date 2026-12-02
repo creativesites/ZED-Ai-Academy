@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ACADEMY_SUSPENDED_MESSAGE, assertAcademyActive, isAcademySuspended } from "@/lib/tenants/status";
 import { redirect } from "next/navigation";
 import { currentUser } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export async function enrollManual(
 
   if (!course || course.status !== "published")
     return { success: false, error: "Course not available" };
+  if (await isAcademySuspended(course.company_id)) return { success: false, error: ACADEMY_SUSPENDED_MESSAGE };
 
   const { data: existing } = await supabase
     .from("enrollments")
@@ -102,6 +104,7 @@ export async function enrollFree(courseId: string, courseSlug: string) {
 
   if (!course || course.status !== "published") throw new Error("Course not available");
   if (course.price_type !== "free") throw new Error("This course requires payment");
+  await assertAcademyActive(course.company_id);
 
   const { data: existing } = await supabase
     .from("enrollments")

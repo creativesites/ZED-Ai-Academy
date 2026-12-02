@@ -29,3 +29,12 @@ test("generated codes are 8 digits, usable, and vary", () => {
   }
   assert.ok(codes.size > 45);
 });
+
+import { staffCodeBlocked, STAFF_CODE_LIMITS } from "./staff-code-limit.ts";
+
+test("staff code attempts are throttled per person and per academy", () => {
+  assert.equal(staffCodeBlocked(0, 0), null);
+  assert.equal(staffCodeBlocked(STAFF_CODE_LIMITS.perUser - 1, 0), null);
+  assert.match(String(staffCodeBlocked(STAFF_CODE_LIMITS.perUser, 0)), /15 minutes/);
+  assert.match(String(staffCodeBlocked(0, STAFF_CODE_LIMITS.perAcademy)), /paused/);
+});

@@ -2,12 +2,14 @@ import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { JoinClient } from "./join-client";
-import { ensureTenantMembership, validateAndJoinStaff } from "@/actions/tenants";
+import { ensureTenantMembership } from "@/actions/tenants";
 import { resolveJoinAssignments } from "@/lib/tenants/join-decision";
-import { staffCodeMatches } from "@/lib/tenants/staff-code";
 
 export const metadata = {
   title: "Join Academy",
+  // Older staff invite links carry the code in the URL: never leak it to other sites.
+  referrer: "no-referrer",
+  robots: { index: false },
 };
 
 interface JoinPageProps {
@@ -186,11 +188,8 @@ export default async function TenantJoinPage({
       );
     }
 
-    // Auto-join if valid credentials provided
-    if (role === "teacher" && staffCodeMatches(company.teacher_code, code)) {
-      await validateAndJoinStaff(company.slug, code ?? "");
-      redirect(`/academy/${company.slug}/admin`);
-    }
+    // Staff joining always needs a click on the form below (code pre-filled from older links), so
+    // opening a link never changes anyone's role and every attempt goes through the rate limit.
 
     if (role === "learner" && !isAlreadyMember) {
       await ensureTenantMembership(userId, company.id, "learner");

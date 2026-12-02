@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import {
   buildStarterDraft,
+  createSharePreviewLink,
   deleteSitePage,
   listPageVersions,
   publishPage,
@@ -415,6 +416,16 @@ export function SiteStudio({
                 : undefined
             }
             canDelete={slug !== ""}
+            onShare={async () => {
+              const saved = await saveNow();
+              if (!saved) return null;
+              const r = await createSharePreviewLink(tenantSlug, slug);
+              if (!r.ok) {
+                toast.error(r.error);
+                return null;
+              }
+              return `${window.location.origin}${r.path}`;
+            }}
             onDelete={async () => {
               const r = await deleteSitePage(tenantSlug, slug);
               if (!r.ok) return void toast.error(r.error);

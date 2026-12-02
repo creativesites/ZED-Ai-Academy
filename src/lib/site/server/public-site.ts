@@ -11,6 +11,7 @@ import { parseSeo, type PageSeo } from "@/lib/site/pages";
 import type { SiteContext } from "@/lib/site/live";
 import { BRAND, appUrl } from "@/lib/brand";
 import { fallbackHome } from "./pages";
+import { shareSecret, verifyShareToken } from "@/lib/site/share-token";
 import { loadSiteContext } from "./live-data";
 
 export type PublicSite = {
@@ -19,8 +20,10 @@ export type PublicSite = {
   seo: PageSeo;
   title: string;
   ctx: SiteContext;
-  /** True when a staff member is looking at the unpublished draft. */
+  /** True when a staff member (or someone with a valid share link) sees the unpublished draft. */
   isDraftPreview: boolean;
+  /** The draft is being viewed through a share link rather than by staff. */
+  isSharedPreview: boolean;
 };
 
 type PageRow = { slug: string; title: string; show_in_nav: boolean; published: unknown; draft: unknown; seo: unknown };
@@ -50,12 +53,14 @@ export const loadPublicSite = cache(async function loadPublicSite(
   domain: string,
   slug: string,
   preview: boolean,
+  shareToken?: string,
 ): Promise<PublicSite | null> {
   const tenant = await getPublicTenant(domain);
   if (!tenant) return null;
 
   const [rows, viewer] = await Promise.all([loadPages(tenant.id), loadViewer(tenant)]);
-  const isDraftPreview = preview && viewer.isStaff;
+  const isSharedPreview = !viewer.isStaff && verifyShareToken(shareSecret(), shareToken, tenant.id, slug);
+  const isDraftPreview = (preview && viewer.isStaff) || isSharedPreview;
   const row = rows.find((r) => r.slug === slug);
 
   let page: PageData | null = null;
@@ -78,6 +83,7 @@ export const loadPublicSite = cache(async function loadPublicSite(
     title: row?.title ?? "Home",
     ctx,
     isDraftPreview,
+    isSharedPreview,
   };
 });
 

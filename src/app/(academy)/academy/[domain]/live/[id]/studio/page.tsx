@@ -32,11 +32,36 @@ export default async function AcademyLiveSessionStudioPage({
 
   const booking = bookingRaw as unknown as BookingWithRelations | null;
   if (!booking) notFound();
-  if (booking.learner_id !== ctx.userId && booking.instructor_id !== ctx.userId && !ctx.isAdmin) {
+  const isParticipant = booking.learner_id === ctx.userId || booking.instructor_id === ctx.userId;
+  // Academy admins may only open bookings that belong to their own academy: the booking's course
+  // is theirs or, for bookings without a course, its instructor is staff there.
+  let adminOfThisBooking = false;
+  if (!isParticipant && ctx.isAdmin) {
+    if (booking.course_id) {
+      const { data: course } = await supabase
+        .from("courses")
+        .select("id")
+        .eq("id", booking.course_id)
+        .eq("company_id", ctx.company.id)
+        .maybeSingle();
+      adminOfThisBooking = Boolean(course);
+    } else {
+      const { data: staff } = await supabase
+        .from("company_members")
+        .select("profile_id")
+        .eq("company_id", ctx.company.id)
+        .eq("profile_id", booking.instructor_id)
+        .eq("status", "active")
+        .in("role", ["company_admin", "teacher", "instructor"])
+        .maybeSingle();
+      adminOfThisBooking = Boolean(staff);
+    }
+  }
+  if (!isParticipant && !adminOfThisBooking) {
     notFound();
   }
 
-  const isInstructor = booking.instructor_id === ctx.userId || ctx.isAdmin;
+  const isInstructor = booking.instructor_id === ctx.userId || adminOfThisBooking;
   const nowMs = Date.now();
   const startsMs = new Date(booking.starts_at).getTime();
   const endsMs = new Date(booking.ends_at).getTime();

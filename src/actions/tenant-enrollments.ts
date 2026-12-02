@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ACADEMY_SUSPENDED_MESSAGE } from "@/lib/tenants/status";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getCurrentTenantAccess } from "@/lib/tenants/access";
@@ -58,6 +59,7 @@ async function requireTenantStaff(companyId: string) {
   if (!authorized) {
     throw new Error("Only academy admins or instructors can manage enrollments.");
   }
+  if (access?.isSuspended && !access.isSuperAdmin) throw new Error(ACADEMY_SUSPENDED_MESSAGE);
 
   return { userId, supabase, company };
 }

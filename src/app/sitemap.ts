@@ -30,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const supabase = createServiceClient();
 
-    const [{ data: companies }, { data: courses }, { data: blogPosts }] = await Promise.all([
+    const [{ data: companies }, { data: courses }, { data: blogPosts }, { data: sitePages }] = await Promise.all([
       supabase
         .from("companies")
         .select("slug, updated_at, created_at")
@@ -38,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .limit(500),
       supabase
         .from("courses")
-        .select("slug, updated_at, created_at, company_id, companies(slug)")
+        .select("slug, updated_at, created_at, company_id, companies(slug, status)")
         .eq("status", "published")
         .limit(1000),
       supabase
@@ -46,6 +46,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select("slug, updated_at, published_at")
         .eq("status", "published")
         .limit(500),
+      // Site Studio pages other than the homepage (About, Contact) that are published.
+      supabase
+        .from("academy_pages")
+        .select("slug, published_at, companies(slug, status)")
+        .neq("slug", "")
+        .not("published", "is", null)
+        .limit(1000),
     ]);
 
     const academyRoutes: MetadataRoute.Sitemap = (companies ?? [])
@@ -59,6 +66,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const courseRoutes: MetadataRoute.Sitemap = (courses ?? [])
       .filter((c: any) => Boolean(c.slug))
+      // Courses of suspended academies are unavailable, so keep them out of search engines.
+      .filter((c: { companies?: { status?: string } | { status?: string }[] | null }) =>
+        (Array.isArray(c.companies) ? c.companies[0]?.status : c.companies?.status) !== "suspended")
       .map((c: any) => {
         const companySlug = Array.isArray(c.companies)
           ? c.companies[0]?.slug
@@ -83,7 +93,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.6,
       }));
 
-    return [...staticRoutes, ...academyRoutes, ...courseRoutes, ...blogRoutes];
+    type SitePageRow = { slug: string; published_at: string | null; companies: { slug: string; status: string } | { slug: string; status: string }[] | null };
+    const academyPageRoutes: MetadataRoute.Sitemap = ((sitePages ?? []) as unknown as SitePageRow[])
+      .flatMap((p) => {
+        const c = Array.isArray(p.companies) ? p.companies[0] : p.companies;
+        return c?.slug && c.status !== "suspended" ? [{ p, c }] : [];
+      })
+      .map(({ p, c }) => ({
+        url: `${baseUrl}/academy/${c.slug}/${p.slug}`,
+        lastModified: new Date(p.published_at || now),
+        changeFrequency: "monthly" as const,
+        priority: 0.5,
+      }));
+
+    return [...staticRoutes, ...academyRoutes, ...academyPageRoutes, ...courseRoutes, ...blogRoutes];
   } catch (err) {
     console.error("Failed to build dynamic sitemap entries:", err);
     return staticRoutes;

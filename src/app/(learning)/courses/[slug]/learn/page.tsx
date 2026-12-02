@@ -1,4 +1,6 @@
 import { currentUser } from "@clerk/nextjs/server";
+import { isAcademySuspended } from "@/lib/tenants/status";
+import { AcademyUnavailable } from "@/components/tenant/AcademyUnavailable";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { LessonPlayerClient } from "@/components/learner/lesson-player-client";
@@ -47,6 +49,10 @@ export default async function LearnPage({ params, searchParams }: PageProps) {
   const comp = Array.isArray(course.companies)
     ? course.companies[0]
     : course.companies;
+
+  if (await isAcademySuspended(course.company_id)) {
+    return <AcademyUnavailable name={comp?.name} />;
+  }
 
   // Unauthenticated guests may only view published courses with preview lessons.
   if (isGuest && course.status !== "published") {

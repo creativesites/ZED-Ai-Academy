@@ -1,7 +1,15 @@
 import { Eye } from "lucide-react";
 
 /** Shown to staff viewing ?preview=1: makes it obvious this isn't the live page. */
-export function DraftPreviewBar({ slug, page = "" }: { slug: string; page?: string }) {
+export function DraftPreviewBar({ slug, page = "", shared = false }: { slug: string; page?: string; shared?: boolean }) {
+  if (shared) {
+    return (
+      <div className="sticky top-0 z-40 flex items-center justify-center gap-3 bg-ink px-4 py-2.5 text-center text-sm text-white">
+        <Eye className="size-4 shrink-0 text-brand-electric" aria-hidden />
+        <span>Preview of an unpublished page. It may change before it goes live.</span>
+      </div>
+    );
+  }
   return (
     <div className="sticky top-0 z-40 flex items-center justify-center gap-3 bg-ink px-4 py-2.5 text-sm text-white">
       <Eye className="size-4 text-brand-electric" aria-hidden />

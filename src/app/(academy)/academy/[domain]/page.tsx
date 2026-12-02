@@ -9,17 +9,19 @@ import { LegacyTenantHome } from "@/components/tenant/LegacyTenantHome";
 
 type Props = {
   params: Promise<{ domain: string }>;
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{ preview?: string; share?: string }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { domain } = await params;
-  return siteMetadata(domain, "");
+  const { preview, share } = await searchParams;
+  const meta = await siteMetadata(domain, "");
+  return preview || share ? { ...meta, robots: { index: false, follow: false } } : meta;
 }
 
 export default async function TenantHomePage({ params, searchParams }: Props) {
   const { domain } = await params;
-  const { preview } = await searchParams;
+  const { preview, share } = await searchParams;
 
   const tenant = await getPublicTenant(domain);
   if (!tenant) notFound();
@@ -29,13 +31,13 @@ export default async function TenantHomePage({ params, searchParams }: Props) {
     return <LegacyTenantHome tenant={tenant} domain={domain} />;
   }
 
-  const site = await loadPublicSite(domain, "", preview === "1");
+  const site = await loadPublicSite(domain, "", preview === "1", share);
   if (!site) notFound();
 
   return (
     <>
       <TenantTracker domain={domain} />
-      {site.isDraftPreview ? <DraftPreviewBar slug={site.tenant.slug} /> : null}
+      {site.isDraftPreview ? <DraftPreviewBar slug={site.tenant.slug} shared={site.isSharedPreview} /> : null}
       <SiteRenderer page={site.page} ctx={site.ctx} currentSlug="" />
     </>
   );

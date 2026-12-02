@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantAccess, isTeachingRole } from "@/lib/tenants/access";
 
@@ -27,7 +27,7 @@ export default async function TenantAdminLayout({
     .single();
 
   if (!company) {
-    redirect("/dashboard");
+    notFound();
   }
 
   const access = await getCurrentTenantAccess(company.id);

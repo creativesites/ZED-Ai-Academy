@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantAccess, isTeachingRole } from "@/lib/tenants/access";
 import { DEFAULT_TIMEZONE } from "@/lib/time/weekdays";
@@ -90,7 +90,7 @@ export const getTenantContext = cache(async (domain: string): Promise<TenantCont
 
 export async function requireMember(domain: string): Promise<TenantContext & { userId: string }> {
   const ctx = await getTenantContext(domain);
-  if (!ctx) redirect("/dashboard");
+  if (!ctx) notFound();
 
   if (!ctx.userId) {
     redirect(`/sign-in?redirect_url=${encodeURIComponent(`/academy/${ctx.company.slug}/classroom`)}`);
@@ -105,7 +105,7 @@ export async function requireMember(domain: string): Promise<TenantContext & { u
 
 export async function requireTeacher(domain: string): Promise<TenantContext & { userId: string }> {
   const ctx = await getTenantContext(domain);
-  if (!ctx) redirect("/dashboard");
+  if (!ctx) notFound();
 
   if (!ctx.userId) {
     redirect(`/sign-in?redirect_url=${encodeURIComponent(`/academy/${ctx.company.slug}/admin`)}`);
@@ -123,7 +123,7 @@ export async function requireTeacher(domain: string): Promise<TenantContext & { 
 
 export async function requireAdmin(domain: string): Promise<TenantContext & { userId: string }> {
   const ctx = await getTenantContext(domain);
-  if (!ctx) redirect("/dashboard");
+  if (!ctx) notFound();
 
   if (!ctx.userId) {
     redirect(`/sign-in?redirect_url=${encodeURIComponent(`/academy/${ctx.company.slug}/admin`)}`);

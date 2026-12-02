@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import { TutorSession } from "@/components/tutor/practice/TutorSession";
 import { createClient } from "@/lib/supabase/server";
+import { requireMember } from "@/lib/tenants/context";
 import { DEFAULT_TEACHER_NAME } from "@/lib/tutor/course-teacher";
 import { loadWeakMasteryRows } from "@/lib/tutor/mastery/server";
 import { buildRevisionSprintScenario, parseObjectiveIdsParam } from "@/lib/tutor/mastery/sprint";
@@ -22,10 +23,11 @@ export default async function TenantRevisionSprintPage({
   if (!userId) {
     redirect(`/sign-in?redirect_url=/academy/${domain}/practice/sprint`);
   }
+  // Members of this academy only (redirects others to join).
+  const ctx = await requireMember(domain);
+  const company = { id: ctx.company.id, slug: ctx.company.slug };
 
   const supabase = createClient();
-  const { data: company } = await supabase.from("companies").select("id, slug").eq("slug", domain).maybeSingle();
-  if (!company) notFound();
 
   const [weak, courseRes, settingsRes, personaRes] = await Promise.all([
     loadWeakMasteryRows({
@@ -36,7 +38,7 @@ export default async function TenantRevisionSprintPage({
       limit: 6,
     }),
     courseId
-      ? supabase.from("courses").select("title").eq("id", courseId).maybeSingle()
+      ? supabase.from("courses").select("title").eq("id", courseId).eq("company_id", company.id).maybeSingle()
       : Promise.resolve({ data: null as { title: string } | null }),
     (supabase as unknown as {
       from: (t: string) => {

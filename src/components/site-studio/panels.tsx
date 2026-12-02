@@ -387,7 +387,9 @@ export function PageSettingsPanel({
   onToggleNav,
   onDelete,
   canDelete,
+  onShare,
 }: {
+  onShare?: () => Promise<string | null>;
   seo: PageSeo;
   onChange: (seo: PageSeo) => void;
   pageTitle: string;
@@ -424,6 +426,7 @@ export function PageSettingsPanel({
         </div>
         <textarea id="seo-desc" rows={3} maxLength={170} className={cn(inputCls, "py-3")} placeholder="Grade 12 maths lessons and live revision classes in Lusaka." value={seo.description} onChange={(e) => onChange({ ...seo, description: e.target.value })} />
       </div>
+      {onShare ? <SharePreviewCard onShare={onShare} /> : null}
       {onToggleNav ? (
         <button type="button" role="switch" aria-checked={Boolean(showInNav)} onClick={onToggleNav} className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-slate-200">
           <span className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", showInNav ? "bg-brand" : "bg-slate-200")}>
@@ -440,6 +443,46 @@ export function PageSettingsPanel({
           <Trash2 className="size-4" aria-hidden /> Delete this page
         </button>
       ) : null}
+    </div>
+  );
+}
+
+function SharePreviewCard({ onShare }: { onShare: () => Promise<string | null> }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  async function create() {
+    setBusy(true);
+    const u = await onShare();
+    setBusy(false);
+    if (!u) return;
+    setUrl(u);
+    try {
+      await navigator.clipboard.writeText(u);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard blocked: the link is still shown for manual copying.
+    }
+  }
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+      <p className="text-sm font-semibold text-ink">Share a preview</p>
+      <p className="mt-1 text-xs leading-relaxed text-slate-500">
+        A private link to this page&apos;s draft that works for 7 days, for anyone you send it to. They can&apos;t edit anything.
+      </p>
+      {url ? (
+        <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Preview link" className={cn(inputCls, "mt-3 h-11 font-mono text-xs")} />
+      ) : null}
+      <button
+        type="button"
+        onClick={create}
+        disabled={busy}
+        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-white hover:bg-ink-hover disabled:opacity-60"
+      >
+        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+        {copied ? "Link copied" : url ? "Copy a new link" : "Create and copy link"}
+      </button>
     </div>
   );
 }

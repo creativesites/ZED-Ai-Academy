@@ -21,7 +21,7 @@ import type { Metadata } from "next";
 import TenantHomeNavBar from "@/components/tenant/TenantHomeNavBar";
 import { getPublicTenant, toClientTenant } from "@/lib/tenants/public";
 import { getCurrentTenantAccess, isTeachingRole } from "@/lib/tenants/access";
-import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
+import { DEFAULT_PRIMARY_COLOR, appUrl } from "@/lib/brand";
 
 type PageProps = {
   params: Promise<{ domain: string; slug: string }>;
@@ -39,23 +39,29 @@ type ModuleRow = { id: string; title: string; position: number; lessons: LessonR
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { domain, slug } = await params;
+  const tenant = await getPublicTenant(domain);
+  if (!tenant || tenant.status === "suspended") return { title: "Course not found", robots: { index: false } };
   const supabase = createClient();
-  const { data: company } = await supabase
-    .from("companies")
-    .select("id")
-    .eq("slug", domain)
+  const { data: course } = await supabase
+    .from("courses")
+    .select("title, description, thumbnail_url")
+    .eq("slug", slug)
+    .eq("company_id", tenant.id)
+    .eq("status", "published")
     .maybeSingle();
-  const { data: course } = company
-    ? await supabase
-        .from("courses")
-        .select("title, description")
-        .eq("slug", slug)
-        .eq("company_id", company.id)
-        .maybeSingle()
-    : await supabase.from("courses").select("title, description").eq("slug", slug).maybeSingle();
+  if (!course) return { title: "Course not found", robots: { index: false } };
 
-  if (!course) return { title: "Course Not Found" };
-  return { title: `${course.title} — ${domain}` };
+  const title = `${course.title} · ${tenant.name}`;
+  const description = (course.description ?? "").replace(/\s+/g, " ").trim().slice(0, 170) || `A course from ${tenant.name}.`;
+  const image = course.thumbnail_url && /^https:\/\//.test(course.thumbnail_url) ? course.thumbnail_url : tenant.logo_url ?? undefined;
+  const url = `${appUrl()}/academy/${tenant.slug}/courses/${slug}`;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, siteName: tenant.name, type: "website", images: image ? [{ url: image }] : undefined },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image ? [image] : undefined },
+  };
 }
 
 export default async function TenantCourseDetailPage({ params, searchParams }: PageProps) {

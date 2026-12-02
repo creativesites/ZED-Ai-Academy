@@ -133,3 +133,19 @@ test("links and stat formatting", () => {
   assert.equal(formatStat(1240), "1.2k+");
   assert.equal(formatStat(128), "128");
 });
+
+import { signShareToken, verifyShareToken, SHARE_TTL_MS } from "./share-token.ts";
+
+test("share preview tokens are bound to academy, page and expiry", () => {
+  const now = 1_700_000_000_000;
+  const t = signShareToken("secret", "org_1", "about", now);
+  assert.equal(verifyShareToken("secret", t, "org_1", "about", now + 1000), true);
+  assert.equal(verifyShareToken("secret", t, "org_2", "about", now), false);
+  assert.equal(verifyShareToken("secret", t, "org_1", "", now), false);
+  assert.equal(verifyShareToken("other", t, "org_1", "about", now), false);
+  assert.equal(verifyShareToken("secret", t, "org_1", "about", now + SHARE_TTL_MS + 1), false);
+  const [body] = t.split(".");
+  assert.equal(verifyShareToken("secret", `${body}.AAAA`, "org_1", "about", now), false);
+  assert.equal(verifyShareToken("secret", "garbage", "org_1", "about", now), false);
+  assert.equal(verifyShareToken("", t, "org_1", "about", now), false);
+});

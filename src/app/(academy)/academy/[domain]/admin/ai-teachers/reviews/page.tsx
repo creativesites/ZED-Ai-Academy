@@ -110,7 +110,7 @@ export default async function TenantVivaReviewsPage({
             <VivaReviewQueue rows={rows} />
           ) : (
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              Oral check reviews aren&apos;t switched on yet (database update 20261125000501 pending). Courses that require
+              Oral check reviews aren&apos;t switched on for this academy yet. Contact CS Learn support to enable them. Courses that require
               an oral check keep certificates locked until a pass; nothing is issued automatically.
             </p>
           )}

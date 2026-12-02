@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantAccess } from "@/lib/tenants/access";
 import { canAccessTenantAdmin } from "@/lib/tenants/admin-helpers";
@@ -42,7 +42,7 @@ export async function requireTenantAdminPage(
     .single();
 
   if (!company) {
-    redirect("/dashboard");
+    notFound();
   }
 
   const access = await getCurrentTenantAccess(company.id);

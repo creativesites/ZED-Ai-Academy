@@ -32,7 +32,7 @@ export async function getCurrentTenantAccess(companyId: string) {
       .maybeSingle(),
     service
       .from("companies")
-      .select("admin_id")
+      .select("admin_id, status")
       .eq("id", companyId)
       .maybeSingle(),
   ]);
@@ -59,8 +59,16 @@ export async function getCurrentTenantAccess(companyId: string) {
     isSuperAdmin,
     isPlatformSuperAdmin,
     isMember: Boolean(typedMember || isOwner),
+    /** Suspended academies refuse every action except a platform super admin's. */
+    isSuspended: company?.status === "suspended",
     tenantRole: effectiveRole,
   };
+}
+
+function assertNotSuspended(access: { isSuspended: boolean; isSuperAdmin: boolean }) {
+  if (access.isSuspended && !access.isSuperAdmin) {
+    throw new Error("This academy is currently unavailable. Please contact the academy or CS Learn support.");
+  }
 }
 
 export async function requireTenantMember(companyId: string) {
@@ -68,6 +76,7 @@ export async function requireTenantMember(companyId: string) {
   if (!access || (!access.isSuperAdmin && !access.isMember)) {
     throw new Error("Tenant membership required.");
   }
+  assertNotSuspended(access);
   return { ...access, supabase: createClient() };
 }
 
@@ -80,6 +89,7 @@ export async function requireTenantAdmin(companyId: string) {
   if (!access || !isAdmin) {
     throw new Error("Tenant admin permissions required.");
   }
+  assertNotSuspended(access);
   return { ...access, supabase: createClient() };
 }
 
@@ -95,6 +105,7 @@ export async function requireTenantTeacher(companyId: string) {
   if (!access || !canTeach) {
     throw new Error("Teacher permissions required.");
   }
+  assertNotSuspended(access);
   return { ...access, supabase: createClient() };
 }
 

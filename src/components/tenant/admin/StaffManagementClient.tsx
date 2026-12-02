@@ -48,9 +48,8 @@ export function StaffManagementClient({
   const [searchQuery, setSearchQuery] = useState("");
 
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const staffInviteUrl = teacherCode
-    ? `${appUrl}/academy/${company.slug}/join?role=teacher&code=${teacherCode}`
-    : "";
+  // The code is shared separately from the link so a forwarded or logged link alone can't add staff.
+  const staffInviteUrl = teacherCode ? `${appUrl}/academy/${company.slug}/join?role=teacher` : "";
   const studentInviteUrl = `${appUrl}/academy/${company.slug}/join`;
 
   const copyToClipboard = (text: string, key: string) => {
@@ -206,6 +205,15 @@ export function StaffManagementClient({
                     {teacherCode || "Not generated"}
                   </div>
                 </div>
+                {teacherCode ? (
+                  <button
+                    onClick={() => copyToClipboard(teacherCode, "code")}
+                    className="shrink-0 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:text-brand-text flex items-center gap-1.5 transition-all shadow-sm"
+                  >
+                    {copiedKey === "code" ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>Copy code</span>
+                  </button>
+                ) : null}
                 <button
                   onClick={handleRegenerateCode}
                   disabled={isRegenerating}
@@ -219,8 +227,9 @@ export function StaffManagementClient({
             </div>
 
             <p className="text-xs text-slate-500 leading-relaxed">
-              Anyone with this link and code can register as a teacher in{" "}
-              <strong>{company.name}</strong>, create courses, and host live sessions.
+              Send the link and the code separately (for example, the code by phone or in person). Anyone with
+              both can register as a teacher in <strong>{company.name}</strong>, create courses and host live
+              sessions. Reset the code if it may have been shared too widely.
             </p>
           </div>
 

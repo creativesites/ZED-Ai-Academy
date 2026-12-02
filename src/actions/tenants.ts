@@ -1,12 +1,14 @@
 "use server";
 
 import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
+import { ACADEMY_SUSPENDED_MESSAGE, assertAcademyActive, isAcademySuspended } from "@/lib/tenants/status";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { CompanyMemberRole, UserRole } from "@/types/database";
 import { generateStaffCode, staffCodeMatches } from "@/lib/tenants/staff-code";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { STAFF_CODE_LIMITS, staffCodeBlocked } from "@/lib/tenants/staff-code-limit";
 import { appUrl } from "@/lib/brand";
 import { requireTenantAdmin } from "@/lib/tenants/access";
 
@@ -53,6 +55,7 @@ export async function joinTenantBySlug(formData: FormData) {
   if (!company) {
     throw new Error("Academy not found.");
   }
+  await assertAcademyActive(company.id);
 
   // Staff roles are only granted through the staff-code flow (validateAndJoinStaff).
   // A "teacher" request from the public join button sends them to the staff join page.
@@ -246,8 +249,36 @@ export async function validateAndJoinStaff(tenantSlug: string, code: string) {
   if (!company) {
     return { error: "Academy not found." };
   }
+  if (await isAcademySuspended(company.id)) {
+    return { error: ACADEMY_SUSPENDED_MESSAGE };
+  }
+
+  // Throttle guessing: failed attempts are logged per person and per academy.
+  const now = Date.now();
+  const [{ count: failedByUser }, { count: failedForAcademy }] = await Promise.all([
+    supabase
+      .from("staff_code_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", company.id)
+      .eq("profile_id", userId)
+      .gte("created_at", new Date(now - STAFF_CODE_LIMITS.perUserWindowMs).toISOString()),
+    supabase
+      .from("staff_code_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", company.id)
+      .gte("created_at", new Date(now - STAFF_CODE_LIMITS.perAcademyWindowMs).toISOString()),
+  ]);
+  const blocked = staffCodeBlocked(failedByUser ?? 0, failedForAcademy ?? 0);
+  if (blocked) return { error: blocked };
 
   if (!staffCodeMatches(company.teacher_code, code)) {
+    await supabase.from("staff_code_attempts").insert({ company_id: company.id, profile_id: userId });
+    // Opportunistic cleanup of old rows for this academy.
+    await supabase
+      .from("staff_code_attempts")
+      .delete()
+      .eq("company_id", company.id)
+      .lt("created_at", new Date(now - 24 * 60 * 60 * 1000).toISOString());
     return { error: "Invalid staff access code. Please check with your academy administrator." };
   }
 
