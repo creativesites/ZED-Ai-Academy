@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Studio V2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&family=Nunito:wght@500;700;800&family=Lora:wght@500;600;700&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* VOICE  work: a design review for the founder to approve, decisive and concrete
+   IDEA   the product itself: a working Site Studio on a phone, driving a live academy homepage
+   PICTURE phone editor (settings hub, brand kit, block stack) beside the live page it builds
+   COLOUR CS Learn tokens: soft white ground, deep navy ink, Royal Blue brand, electric blue on dark
+   TYPE   Manrope for headings, Inter for text (the app's own pair)
+   LAYOUT laptop: title row, then phone + browser stage; phone: title, phone, then the plan */
+:root{color-scheme:light dark;--bg:light-dark(#F5F7FC,#050D20);--ink:light-dark(#09152B,#E5EAF2);--mut:light-dark(#4B5872,#94A3B8);--card:light-dark(#FFFFFF,#101D35);--line:light-dark(#E5EAF2,#1E2C48);--brand:#075BEB;--bt:light-dark(#075BEB,#33C5F6);--soft:light-dark(#EEF4FF,#0E2350);--ok:light-dark(#15803D,#4ADE80);--warn:light-dark(#B45309,#FBBF24);--bad:light-dark(#B91C1C,#F87171)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:800}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:800;margin-bottom:10px}
+h3{font-size:18px;font-weight:700;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--bt)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.lede{font-size:18px;color:var(--mut);margin-top:14px}
+.ask{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.ask b{font-family:Manrope;font-size:15px}
+.ask ol{margin:8px 0 0;padding-left:20px;font-size:15px}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--card)}
+.nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px}
+.nav a:hover{background:var(--soft);color:var(--bt)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:20}}
+/* stage */
+.stage{display:grid;grid-template-columns:400px minmax(0,1fr);gap:28px;align-items:start;margin-top:28px}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{flex:1;border:0;background:none;color:var(--mut);font:600 14px Inter;padding:9px 6px;border-radius:8px;cursor:pointer;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--brand);color:#fff}
+.phone{width:100%;max-width:390px;height:760px;margin:0 auto;border-radius:44px;background:#0B1220;padding:12px;box-shadow:0 1px 0 #ffffff10 inset,0 24px 48px -24px #0006}
+.scr{height:100%;border-radius:34px;overflow:hidden;background:#F5F7FC;color:#09152B;position:relative;display:flex;flex-direction:column;font-size:15px}
+.sb{display:flex;justify-content:space-between;padding:12px 26px 6px;font:600 13px Inter;color:#09152B}
+.app{flex:1;overflow-y:auto;overflow-x:hidden}
+.ah{display:flex;align-items:center;gap:10px;padding:8px 16px 12px}
+.ah h4{font:800 20px Manrope;margin:0;flex:1;letter-spacing:-.01em}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid #E5EAF2;background:#fff;display:grid;place-items:center;cursor:pointer;color:#09152B;flex:none}
+.ib svg{width:18px;height:18px}
+.grp{margin:0 16px 14px;background:#fff;border:1px solid #E5EAF2;border-radius:16px;overflow:hidden}
+.gl{font:600 13px Inter;color:#64748B;margin:4px 20px 8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:0;border-top:1px solid #EEF1F6;background:none;text-align:left;font:500 15px Inter;color:#09152B;cursor:pointer;min-height:56px}
+.row:first-child{border-top:0}
+.row small{display:block;color:#64748B;font-size:13px;font-weight:400}
+.row .ic{width:34px;height:34px;border-radius:10px;background:#EEF4FF;color:#075BEB;display:grid;place-items:center;flex:none}
+.row .ic svg{width:18px;height:18px}
+.row .go{margin-left:auto;color:#94A3B8}
+.pill{font:600 12px Inter;padding:3px 8px;border-radius:999px;background:#DCFCE7;color:#166534;white-space:nowrap}
+.pill.w{background:#FEF3C7;color:#92400E}
+.fld{padding:12px 14px;border-top:1px solid #EEF1F6}
+.fld:first-child{border-top:0}
+.fld label{display:block;font:600 13px Inter;color:#334155;margin-bottom:8px}
+.fld input[type=text],.fld textarea{width:100%;font:16px Inter;padding:10px 12px;border:1px solid #D5DCE8;border-radius:10px;background:#fff;color:#09152B}
+.fld textarea{min-height:76px;resize:vertical}
+.fld input:focus,.fld textarea:focus,button:focus-visible{outline:2px solid #075BEB;outline-offset:2px}
+.hint{font-size:13px;color:#64748B;margin-top:6px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #D5DCE8;cursor:pointer}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 2px #09152B}
+.sw input{width:40px;height:40px;border:0;padding:0;background:none;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid #D5DCE8;background:#fff;border-radius:10px;padding:8px 12px;font:600 14px Inter;color:#09152B;cursor:pointer;min-height:44px}
+.chips button[aria-pressed=true]{border-color:#075BEB;background:#EEF4FF;color:#075BEB}
+.logo{display:flex;gap:12px;align-items:center}
+.mark{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;color:#fff;font:800 20px Manrope;flex:none}
+.up{border:1px dashed #94A3B8;border-radius:10px;padding:8px 12px;font:600 14px Inter;background:#fff;color:#09152B;min-height:44px;cursor:pointer}
+.mini{margin:0 16px 14px;border-radius:16px;overflow:hidden;border:1px solid #E5EAF2;position:sticky;top:0;z-index:2;box-shadow:0 8px 16px -12px #0003}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 18px;background:linear-gradient(#F5F7FC00,#F5F7FC 30%);display:flex;gap:8px}
+.btn{flex:1;min-height:48px;border-radius:12px;border:0;background:#075BEB;color:#fff;font:700 15px Manrope;cursor:pointer}
+.btn.s{background:#fff;color:#09152B;border:1px solid #D5DCE8;flex:none;padding:0 16px}
+.blk{display:flex;align-items:center;gap:10px;margin:0 16px;background:#fff;border:1px solid #E5EAF2;border-radius:14px;padding:10px 10px 10px 12px}
+.blk.off{opacity:.5}
+.blk .th{width:46px;height:46px;border-radius:10px;background:#EEF4FF;color:#075BEB;display:grid;place-items:center;flex:none}
+.blk .th svg{width:22px;height:22px}
+.blk .t{flex:1;cursor:pointer;background:none;border:0;text-align:left;padding:0;color:#09152B;font:inherit;min-height:44px}
+.blk .t b{display:block;font:700 15px Manrope}
+.blk .t span{display:block;font-size:13px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .mv{display:flex;flex-direction:column}
+.blk .mv button{width:32px;height:24px;border:0;background:none;color:#64748B;cursor:pointer;font-size:14px}
+.live{font:600 11px Inter;color:#075BEB;background:#EEF4FF;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:2px}
+.add{display:block;margin:6px auto;border:0;background:none;color:#075BEB;font:600 14px Inter;cursor:pointer;min-height:36px;padding:0 12px}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:82%;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -12px 32px #0003;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .22s ease;z-index:5}
+.sheet.on{transform:none}
+.scrim{position:absolute;inset:0;background:#09152B66;opacity:0;pointer-events:none;transition:opacity .2s;z-index:4}
+.scrim.on{opacity:1;pointer-events:auto}
+.sh{padding:10px 16px 8px;border-bottom:1px solid #EEF1F6}
+.sh i{display:block;width:40px;height:5px;border-radius:3px;background:#D5DCE8;margin:0 auto 10px}
+.sh div{display:flex;align-items:center;gap:8px}
+.sh h5{font:800 18px Manrope;margin:0;flex:1}
+.sbd{overflow-y:auto;padding:4px 0 16px}
+.ai{display:flex;align-items:center;gap:8px;margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:#09152B;color:#fff;border:0;font:600 14px Inter;width:calc(100% - 28px);cursor:pointer;min-height:44px}
+.ai svg{color:#33C5F6;width:18px;height:18px}
+.lib{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px}
+.lib button{border:1px solid #E5EAF2;background:#F8FAFD;border-radius:12px;padding:12px;text-align:left;cursor:pointer;color:#09152B;font:inherit;min-height:44px}
+.lib b{display:block;font:700 14px Manrope;margin:6px 0 2px}
+.lib small{color:#64748B;font-size:12px;line-height:1.35;display:block}
+.lib svg{width:20px;height:20px;color:#075BEB}
+.dirty{font:600 12px Inter;color:#92400E;background:#FEF3C7;border-radius:999px;padding:3px 9px}
+.toast{position:absolute;left:50%;bottom:90px;transform:translate(-50%,20px);background:#09152B;color:#fff;font:600 14px Inter;padding:10px 16px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* browser */
+.browser{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:sticky;top:76px}
+.bh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.url{flex:1;font:500 13px Inter;color:var(--mut);background:var(--bg);border-radius:8px;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.canvas{height:700px;overflow-y:auto;background:#fff}
+.cap{font-size:14px;color:var(--mut);margin-top:10px}
+/* rendered academy site */
+.site{container-type:inline-size;font-family:var(--f);background:var(--g);color:var(--gi);min-height:100%}
+.site h1,.site h2,.site h3{font-family:var(--hf);color:var(--gi);letter-spacing:-.02em}
+.site .in{padding:28px 20px;max-width:1080px;margin:0 auto}
+.site [data-i]{cursor:pointer;outline-offset:-2px}
+.site [data-i]:hover{outline:2px dashed var(--p)}
+.site [data-i].sel{outline:2px solid var(--p)}
+.snav{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--gl)}
+.snav .m{width:30px;height:30px;border-radius:calc(var(--r)*.6);background:var(--p);color:var(--pf);display:grid;place-items:center;font:800 13px var(--hf)}
+.snav b{font:700 15px var(--hf);flex:1}
+.snav span{font-size:13px;opacity:.75}
+.sbtn{display:inline-block;background:var(--p);color:var(--pf);border-radius:var(--r);padding:11px 18px;font:700 14px var(--hf);border:0}
+.sbtn.o{background:transparent;color:var(--gi);box-shadow:inset 0 0 0 1px var(--gl)}
+.hero .in{display:grid;gap:22px}
+.hero h1{font-size:30px;line-height:1.08;margin:0 0 10px}
+.hero p{opacity:.8;margin:0 0 16px;font-size:15px}
+.hero .art{border-radius:var(--r);min-height:170px;overflow:hidden}
+.hero.c .in{text-align:center;justify-items:center}
+.hero.c .art{display:none}
+.hero.b{background:linear-gradient(135deg,var(--p),color-mix(in oklab,var(--p) 55%,#09152B));color:var(--pf)}
+.hero.b h1{color:var(--pf)}.hero.b .art{display:none}.hero.b .sbtn{background:var(--pf);color:var(--p)}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.st b{display:block;font:800 22px var(--hf);color:var(--p)}
+.st span{font-size:12px;opacity:.75}
+.sec h2{font-size:22px;margin:0 0 14px}
+.cg{display:grid;gap:12px}
+.cc{border:1px solid var(--gl);border-radius:var(--r);overflow:hidden;background:var(--gc)}
+.cc i{display:block;height:84px}
+.cc div{padding:12px}
+.cc b{display:block;font:700 15px var(--hf)}
+.cc span{font-size:13px;opacity:.75}
+.ins{display:flex;gap:14px;align-items:flex-start}
+.av{width:64px;height:64px;border-radius:50%;background:color-mix(in oklab,var(--p) 18%,var(--gc));color:var(--p);display:grid;place-items:center;font:800 22px var(--hf);flex:none}
+.lv{border:1px solid var(--gl);border-radius:var(--r);background:var(--gc)}
+.lv div{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--gl);align-items:center}
+.lv div:first-child{border-top:0}
+.lv time{font:700 13px var(--hf);color:var(--p);white-space:nowrap;min-width:92px}
+.fq details{border-bottom:1px solid var(--gl);padding:12px 0}
+.fq summary{font-weight:600;cursor:pointer}
+.ctab{background:var(--ink2);color:#fff;border-radius:var(--r);padding:24px;text-align:center}
+.ctab h2{color:#fff;margin-bottom:12px}
+.ft{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.ft div{border:1px solid var(--gl);border-radius:var(--r);padding:14px;background:var(--gc)}
+.ft b{display:block;font:700 15px var(--hf);margin-bottom:4px}
+.ft span{font-size:13px;opacity:.75}
+.wa{display:flex;gap:12px;align-items:center;border:1px solid var(--gl);border-radius:var(--r);padding:14px;background:var(--gc)}
+.empty{border:1px dashed var(--gl);border-radius:var(--r);padding:16px;font-size:14px;opacity:.75;text-align:center}
+.sfoot{padding:20px;font-size:12px;opacity:.6;text-align:center;border-top:1px solid var(--gl)}
+@container (min-width:640px){
+ .site .in{padding:44px 36px}
+ .hero .in{grid-template-columns:1.1fr 1fr;align-items:center}
+ .hero.c .in,.hero.b .in{grid-template-columns:1fr}
+ .hero h1{font-size:44px}
+ .hero .art{min-height:280px}
+ .cg{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .st b{font-size:32px}
+ .sec h2{font-size:28px}
+}
+/* plan sections */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:20px 0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.layers div{padding:20px;background:var(--card);border-left:1px solid var(--line)}
+.layers div:first-child{border-left:0}
+.layers em{font-style:normal;font:800 13px Manrope;color:var(--bt);display:block;margin-bottom:6px}
+.layers ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 13px Manrope;color:var(--mut);background:var(--bg)}
+.tw{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tag{display:inline-block;font:600 12px Inter;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p0{background:color-mix(in oklab,var(--bad) 16%,transparent);color:var(--bad)}
+.p1{background:color-mix(in oklab,var(--warn) 18%,transparent);color:var(--warn)}
+.p2{background:var(--soft);color:var(--bt)}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--bad);font-weight:600}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.phases{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.phases .card b{font:800 15px Manrope;display:block}
+.phases .card span{font-size:13px;color:var(--bt);font-weight:600}
+.phases ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
+.dec{counter-reset:d;display:grid;gap:10px}
+.dec li{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 56px;position:relative}
+.dec li::before{counter-increment:d;content:counter(d);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:8px;background:var(--brand);color:#fff;font:800 14px Manrope;display:grid;place-items:center}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:1100px){.stage{grid-template-columns:1fr}.browser{position:static}.canvas{height:560px}}
+@media(max-width:900px){.top,.grid2{grid-template-columns:1fr}.layers{grid-template-columns:1fr}.layers div{border-left:0;border-top:1px solid var(--line)}.layers div:first-child{border-top:0}}
+@media(max-width:600px){.phone{padding:0;background:none;box-shadow:none;height:720px;border-radius:24px}.scr{border-radius:24px;border:1px solid var(--line)}.sb{display:none}.browser{display:none}table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 10px}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mut);flex:none;max-width:40%}}
+@media(prefers-reduced-motion:reduce){.sheet,.scrim,.toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>Academy Site Studio V2: brand kit, block pages, live data</h1>
+   <p class="lede">A mobile-first rebuild of tenant settings and the homepage builder. Academy owners pick a look once, then stack ready-made sections that fill themselves from their real courses, classes and students. The prototype below works: tap through it.</p>
+  </div>
+  <div class="ask">
+   <b>What I need from you</b>
+   <ol>
+    <li>Approve the look of the settings hub, brand kit and Site Studio.</li>
+    <li>Approve the engine (Puck, MIT) and the block list.</li>
+    <li>Answer the six decisions at the bottom.</li>
+   </ol>
+  </div>
+ </div>
+</header>
+<nav class="nav" aria-label="Sections">
+ <a href="#prototype">Prototype</a><a href="#today">What's wrong today</a><a href="#model">The V2 model</a><a href="#blocks">Block library</a><a href="#engine">Engine choice</a><a href="#data">Data and security</a><a href="#migrate">Migrating V1</a><a href="#audit">Tenant audit</a><a href="#plan">Build plan</a><a href="#decide">Decisions</a>
+</nav>
+
+<section class="band" id="prototype">
+ <div class="wrap">
+  <h2>Try it: the phone is the editor, the browser is the live page</h2>
+  <p>Edit on the phone and the page on the right changes as you type. Click any section on the page to open its editor. On a laptop the real editor puts the same panel to the left of the page; on a phone, Preview swaps to the page full-screen.</p>
+  <div class="stage">
+   <div>
+    <div class="tabs" role="group" aria-label="Prototype screen">
+     <button data-tab="hub">Settings</button><button data-tab="brand">Brand kit</button><button data-tab="studio">Site Studio</button><button data-tab="preview">Preview</button>
+    </div>
+    <div class="phone"><div class="scr" id="scr">
+     <div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div>
+     <div class="app" id="app"></div>
+     <div class="scrim" id="scrim"></div>
+     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"></div>
+     <div class="toast" id="toast" role="status"></div>
+    </div></div>
+   </div>
+   <div>
+    <div class="browser">
+     <div class="bh"><span class="dots"><i></i><i></i><i></i></span><span class="url" id="url">chanda-maths.learn.creativesites.site</span></div>
+     <div class="canvas" id="canvas"></div>
+    </div>
+    <p class="cap">Sample academy, courses and numbers for illustration. Sections marked "Live" read the academy's real data, so they never show invented figures.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="today" style="background:var(--card);border-block:1px solid var(--line)">
+ <div class="wrap grid2">
+  <div>
+   <h2>Why V1 feels old</h2>
+   <p>V1 is one 1,207-line form (<code>settings-form.tsx</code>) writing a single <code>home_content</code> JSON blob, rendered by one of eight fixed templates. Every academy gets the same sections in the same order, and the only real choice is which template draws them.</p>
+   <p>The editor is desktop-shaped: four tabs, seven sub-tabs, a 1200px preview that doesn't fit a phone, and section editing that sits far away from the section it changes.</p>
+  </div>
+  <div class="card">
+   <h3>Specific problems</h3>
+   <ul style="margin:0;padding-left:18px;color:var(--mut);font-size:15px">
+    <li>Placeholder content goes live by default: "University of Zambia", "Maureen Chanda" testimonials, a hardcoded "4.9/5" rating and a "95%" success fallback.</li>
+    <li>Templates are layouts, so switching template silently drops sections and fields.</li>
+    <li>The public homepage still imports the 6,155-line legacy Bootstrap stylesheet.</li>
+    <li>No draft or publish step: every save is instantly live, with no undo or history.</li>
+    <li>Brand colour, logo and homepage copy are mixed in one screen, so "change my logo" means opening the homepage builder.</li>
+    <li>No per-academy SEO title, description, share image or favicon.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="model">
+ <div class="wrap">
+  <h2>The V2 model: three layers that each do one job</h2>
+  <p>V1 tangled identity, look and content into one template. V2 separates them so any section works with any look, and changing the look never loses content.</p>
+  <div class="layers">
+   <div><em>Brand kit</em><h3>Who you are</h3><p class="note">Settings → Brand. Used everywhere: homepage, student portal, certificates, emails.</p><ul><li>Logo, square icon, favicon</li><li>Brand colour, with automatic hover, soft tint and readable text colour</li><li>Font style: Modern, Friendly, Classic, Clean</li><li>Corners: sharp, soft, round; light or dark site</li></ul></div>
+   <div><em>Pages</em><h3>What visitors read</h3><p class="note">Settings → Website opens Site Studio.</p><ul><li>Home plus optional About, Contact and custom pages</li><li>Navigation and footer, built from those pages</li><li>Draft, preview link, publish, and the last 20 versions to restore</li><li>SEO title, description and share image per page</li></ul></div>
+   <div><em>Blocks</em><h3>How a page is built</h3><p class="note">Ordered sections, each with a few designed variants.</p><ul><li>Typed fields only: no raw HTML, so nothing can break the design</li><li>Live blocks pull courses, classes, staff and real stats</li><li>Empty live blocks hide themselves on the public page</li><li>Write with AI on every text field (existing branding assistant)</li></ul></div>
+  </div>
+  <div class="grid2">
+   <div class="card"><h3>Starting points instead of templates</h3><p class="note" style="font-size:15px">New academies choose one of six starters: Solo tutor, School or college, Exam prep, Language school, Corporate training, Minimal. A starter is just a preset list of blocks plus a brand style. It is a starting point, not a cage: everything stays editable, and choosing another starter keeps any text already written for matching blocks.</p></div>
+   <div class="card"><h3>Built for non-technical owners</h3><p class="note" style="font-size:15px">One column of big cards on the phone. Tap a section to edit it in a bottom sheet; arrows to reorder (drag on desktop); an eye to hide. Character counters on titles, a contrast check on the colour, focal-point cropping on images, alt text asked for on upload, and a site checklist ("Add a logo", "Write a page description") instead of error messages.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="blocks" style="background:var(--card);border-block:1px solid var(--line)">
+ <div class="wrap">
+  <h2>Block library for launch: 16 blocks, 6 of them live</h2>
+  <p>Live blocks are what a generic page builder can't offer: they read the academy's own data, so a teacher publishes a course and the homepage updates itself.</p>
+  <div class="scroll tw"><table class="stack">
+   <thead><tr><th>Block</th><th>Variants</th><th>Content source</th><th>Replaces in V1</th></tr></thead>
+   <tbody id="blockTable"></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" id="engine">
+ <div class="wrap">
+  <h2>Engine: Puck, wrapped in our own mobile-first editor</h2>
+  <p>You asked not to reinvent the wheel. <a href="https://github.com/puckeditor/puck">Puck</a> (<code>@puckeditor/core</code> 0.24, MIT, React 19, last release 1 Dec 2026) is a visual editor for React components: we register our blocks as components with typed fields and it handles selection, drag and drop, field forms, undo and history. Its saved format is plain JSON (<code>{ root, content: [{ type, props }] }</code>), and the public page renders that JSON through our own components on the server.</p>
+  <p>Its default editor UI is desktop-only, so we use Puck's composition API (its preview, fields and outline pieces) inside our own chrome: the bottom-sheet phone layout above and a three-pane layout on desktop. A one-day spike confirms that before anything else is built.</p>
+  <div class="scroll tw" style="margin-top:16px"><table class="stack">
+   <thead><tr><th>Option</th><th>Licence and cost</th><th>Fits our stack</th><th>Safe for non-technical owners</th><th>Verdict</th></tr></thead>
+   <tbody>
+    <tr><td><b>Puck</b></td><td>MIT, free, self-hosted</td><td class="yes">React components, Next.js, JSON in Supabase</td><td class="yes">Only our blocks and fields exist</td><td><span class="tag p2">Recommended</span></td></tr>
+    <tr><td>GrapesJS</td><td>BSD, free</td><td class="no">Outputs raw HTML and CSS, not React</td><td class="no">Free-form layout; easy to break, XSS surface</td><td>No</td></tr>
+    <tr><td>Craft.js</td><td>MIT, free</td><td>React</td><td>Yes</td><td>No: no release since Feb 2025</td></tr>
+    <tr><td>Builder.io, Plasmic</td><td>Paid SaaS per seat or view</td><td>SDK, content lives in their cloud</td><td>Yes</td><td>No: cost and lock-in</td></tr>
+    <tr><td>Our own on dnd-kit</td><td>Free, already installed</td><td class="yes">Yes</td><td class="yes">Yes</td><td>Fallback if the spike fails; same JSON format</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" id="data" style="background:var(--card);border-block:1px solid var(--line)">
+ <div class="wrap grid2">
+  <div>
+   <h2>Data model and security</h2>
+   <p>Three new tables and one JSON column. Nothing in V1 is dropped until V2 has been live for a release.</p>
+   <ul style="padding-left:18px;font-size:15px">
+    <li><code>companies.brand</code> jsonb: accent, font style, corners, site ground, icon and favicon URLs, tagline. <code>logo_url</code> and <code>primary_color</code> stay where they are, so the rest of the app keeps working.</li>
+    <li><code>companies.site_version</code> smallint, default 1, switches the renderer per academy.</li>
+    <li><code>academy_pages</code>: company, slug (empty for home), title, nav order, <code>draft</code> and <code>published</code> jsonb, SEO jsonb, updated by and when.</li>
+    <li><code>academy_page_versions</code>: a snapshot on every publish, the last 20 kept.</li>
+    <li><code>academy_site</code>: navigation, footer, contact links, default SEO.</li>
+   </ul>
+  </div>
+  <div class="card">
+   <h3>Rules the builder enforces</h3>
+   <ul style="margin:0;padding-left:18px;color:var(--mut);font-size:15px">
+    <li>Writes go through one server action that checks owner or company admin, the same check the settings page uses (V1's action also lets teachers write branding).</li>
+    <li>Every block has a zod schema; saves are validated, capped at 200 KB per page and 40 blocks, and unknown block types are dropped.</li>
+    <li>Rich text is stored as structured marks, never HTML. Links allow https, mailto and tel only; videos accept YouTube IDs only.</li>
+    <li>Public reads return only <code>published</code>; drafts are visible to staff and through a signed preview link that expires.</li>
+    <li>Pages render on the server with tags per academy, so publishing revalidates exactly that academy.</li>
+    <li><code>generateMetadata</code> per page: title, description, Open Graph image, favicon from the brand kit.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="migrate">
+ <div class="wrap">
+  <h2>Migrating V1: convert everyone, keep V1 one release as a safety net</h2>
+  <p>All current academies are test sites, so I recommend a clean switch: a migration runs a converter once for every academy, sets <code>site_version = 2</code>, and each academy keeps a homepage built from what it already entered. Placeholder text that was never changed from V1's defaults is not carried over. The V1 renderer stays for one release so any academy can be flipped back, then V1 code and the legacy stylesheet import are deleted.</p>
+  <div class="scroll tw"><table class="stack">
+   <thead><tr><th>V1 field</th><th>V2 block</th><th>Rule</th></tr></thead>
+   <tbody>
+    <tr><td><code>hero_title</code>, <code>hero_subtitle</code>, <code>hero_image</code>, <code>cta_button</code></td><td>Hero</td><td>Image present: split variant; none: centred</td></tr>
+    <tr><td><code>stats_*</code> and the hardcoded rating</td><td>Stats (live)</td><td>Typed numbers are dropped; real counts only</td></tr>
+    <tr><td>Published courses</td><td>Course grid (live)</td><td>Always added after the hero</td></tr>
+    <tr><td><code>about_title</code>, <code>about_text</code>, <code>about_image</code></td><td>Image and text</td><td>Skipped when still the default sentence</td></tr>
+    <tr><td><code>tutor_*</code> and the admin profile</td><td>Instructor</td><td>"Lead Instructor" and "University of Zambia" defaults skipped</td></tr>
+    <tr><td><code>services</code>, <code>ecosystem_cards</code></td><td>Features</td><td>Only when edited away from the defaults</td></tr>
+    <tr><td><code>testimonials</code>, <code>faqs</code></td><td>Testimonials, FAQ</td><td>Default sample entries removed</td></tr>
+    <tr><td><code>cta_title</code>, <code>cta_button</code></td><td>Call to action</td><td>Kept as typed</td></tr>
+    <tr><td><code>home_template</code></td><td>Brand kit style</td><td>dark_mode and tech: dark site; elegant and classic: Classic fonts; creative: Friendly and round; others: Modern</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" id="audit" style="background:var(--card);border-block:1px solid var(--line)">
+ <div class="wrap">
+  <h2>Tenant production-readiness audit</h2>
+  <p id="auditLede">Six P0 security issues, independent of V2: I recommend fixing them first, in phase 0. The top four were confirmed by reading the code; the rest come from a code sweep with file references.</p>
+  <div class="scroll tw"><table class="stack">
+   <thead><tr><th>Priority</th><th>Finding</th><th>Where</th><th>Fix</th></tr></thead>
+   <tbody id="auditRows"></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" id="plan">
+ <div class="wrap">
+  <h2>Build plan: about four weeks in five phases</h2>
+  <p>Each phase ships on its own; the settings redesign lands first because it doesn't depend on the builder.</p>
+  <div class="phases">
+   <div class="card"><span>Phase 0 · 2 days</span><b>Spike and safety fixes</b><ul><li>Puck composition API in a phone-width shell</li><li>P0 audit items</li><li>Lock branding writes to owner and admins</li></ul></div>
+   <div class="card"><span>Phase 1 · 4 days</span><b>Settings hub and brand kit</b><ul><li>New settings list and sub-pages, mobile first</li><li><code>companies.brand</code> migration</li><li>Brand tokens applied to portal and homepage</li></ul></div>
+   <div class="card"><span>Phase 2 · 6 days</span><b>Blocks and renderer</b><ul><li>16 blocks, zod schemas, server rendering</li><li>Pages tables, RLS, metadata per page</li><li>V1 converter with tests</li></ul></div>
+   <div class="card"><span>Phase 3 · 6 days</span><b>Site Studio editor</b><ul><li>Phone sheet editor and desktop three-pane</li><li>Draft, preview link, publish, versions</li><li>AI write and site checklist</li></ul></div>
+   <div class="card"><span>Phase 4 · 2 days</span><b>Switch over</b><ul><li>Convert all academies, check each by eye</li><li>Remove V1 after one release</li><li>Drop legacy CSS from academy pages</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="decide" style="background:var(--card);border-top:1px solid var(--line)">
+ <div class="wrap">
+  <h2>Decisions for you</h2>
+  <ol class="dec">
+   <li><b>Clean switch to V2 for every academy?</b> Recommended: yes, with V1 kept one release for rollback.</li>
+   <li><b>Puck as the engine?</b> Recommended: yes, subject to the phase 0 spike; dnd-kit fallback keeps the same data format.</li>
+   <li><b>Extra pages at launch?</b> Recommended: Home plus About and Contact; custom pages in a later release.</li>
+   <li><b>Who may edit the website?</b> Recommended: owner and company admins only; teachers get read-only preview.</li>
+   <li><b>Custom fonts and colours beyond the presets?</b> Recommended: one free brand colour plus four font styles, no font uploads, to keep every site looking finished.</li>
+   <li><b>Custom domains in this project?</b> Recommended: no. Subdomain stays; custom domains get their own plan.</li>
+  </ol>
+ </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I={
+ brand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13.5" cy="6.5" r="2"/><circle cx="17.5" cy="10.5" r="2"/><circle cx="8.5" cy="7.5" r="2"/><circle cx="6.5" cy="12.5" r="2"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2Z"/></svg>',
+ web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
+ info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>',
+ join:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>',
+ live:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8Z"/></svg>',
+ team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 4a3.5 3.5 0 0 1 0 7M22 20c0-2.6-1.6-4.7-4-5.6"/></svg>',
+ pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20L12 3ZM12 10v4M12 17h.01"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+ eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+ spark:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20 10l-5.8 1.9L12 18l-2.2-6.1L4 10l5.8-1.7L12 2Zm7 12 1 2.8 2.8 1-2.8 1L19 22l-1-3.2-2.8-1 2.8-1L19 14Z"/></svg>',
+ hero:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M7 13h4M15 11h2v4h-2z"/></svg>',
+ grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+ stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ faq:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
+ cta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/></svg>',
+ text:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+ img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg>',
+ tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>',
+ logos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="3"/><rect x="11" y="9" width="5" height="6" rx="1"/><path d="m19 9 3 6h-6l3-6Z"/></svg>'
+};
+const FONTS={modern:{n:'Modern',h:'Manrope',b:'Inter'},friendly:{n:'Friendly',h:'Nunito',b:'Nunito'},classic:{n:'Classic',h:'Lora',b:'Inter'},clean:{n:'Clean',h:'Sora',b:'Inter'}};
+const RAD={sharp:'4px',soft:'12px',round:'22px'};
+const SWATCH=['#075BEB','#0F766E','#7C3AED','#BE185D','#C2410C','#15803D','#0E7490','#09152B'];
+const LIB={
+ hero:{n:'Hero',i:'hero',d:'Big welcome with a button',v:'Split image, centred, colour band',src:'Typed text, image',was:'hero_*',live:0},
+ courses:{n:'Course grid',i:'grid',d:'Your published courses',v:'Grid, carousel, featured one',src:'Published courses, automatic or picked',was:'Template course section',live:1},
+ stats:{n:'Stats',i:'stats',d:'Real student and course counts',v:'Row, cards',src:'Real counts, choose which to show',was:'stats_* and fake rating',live:1},
+ instructor:{n:'Instructor',i:'user',d:'Introduce yourself',v:'Single, team grid',src:'Profile and staff list, editable',was:'tutor_*',live:1},
+ live:{n:'Live classes',i:'cal',d:'Next scheduled sessions',v:'List, calendar strip',src:'class_schedules, next 30 days',was:'None',live:1},
+ pricing:{n:'Pricing',i:'tag',d:'Plans and course prices',v:'Cards, table',src:'Course prices, plus typed plans',was:'None',live:1},
+ features:{n:'Features',i:'check',d:'What students get',v:'Cards, checklist, icons',src:'Typed',was:'services, ecosystem_cards',live:0},
+ imageText:{n:'Image and text',i:'img',d:'Your story with a photo',v:'Image left or right',src:'Typed text, image',was:'about_*',live:0},
+ testimonials:{n:'Testimonials',i:'star',d:'Quotes from real students',v:'Cards, single large',src:'Typed, optional link to a learner',was:'testimonials',live:0},
+ faq:{n:'FAQ',i:'faq',d:'Common questions',v:'Accordion, two columns',src:'Typed',was:'faqs',live:0},
+ cta:{n:'Call to action',i:'cta',d:'Closing sign-up band',v:'Band, card',src:'Typed, links to join page',was:'cta_*',live:0},
+ contact:{n:'Contact',i:'chat',d:'WhatsApp, email, location',v:'Card, split',src:'Academy profile',was:'None',live:0},
+ video:{n:'Video',i:'play',d:'A YouTube intro',v:'Wide, beside text',src:'YouTube link',was:'None',live:0},
+ gallery:{n:'Gallery',i:'img',d:'Photos of classes',v:'Grid, strip',src:'Uploads',was:'None',live:0},
+ logos:{n:'Partners',i:'logos',d:'Schools or companies',v:'Row',src:'Uploads',was:'None',live:0},
+ text:{n:'Text',i:'text',d:'A paragraph or notice',v:'Narrow, wide',src:'Typed, simple formatting',was:'None',live:0}
+};
+const DATA={courses:[['Grade 12 Maths: Calculus','K350','#075BEB'],['ECZ exam prep: Paper 1','K200','#0E7490'],['Statistics made simple','Free','#7C3AED']],live:[['Tue 8 Dec · 18:00','Live revision: integration by parts'],['Thu 10 Dec · 18:00','Past paper walkthrough 2024'],['Sat 12 Dec · 09:00','Open Q&A for Grade 12']]};
+const AI={hero:['Pass Grade 12 maths with a teacher who explains every step','Calculus and exam prep, taught live from Lusaka','Turn maths from your hardest subject into your best one'],cta:['Join this term\'s class','Your first lesson is free']};
+let S={tab:'studio',sel:null,sheet:null,dirty:false,ai:0,
+ brand:{name:'Chanda Maths Academy',color:'#075BEB',font:'modern',radius:'soft',dark:false},
+ blocks:[
+  {t:'hero',on:1,v:'split',p:{title:'Grade 12 maths, explained step by step',sub:'Live classes and short video lessons for ECZ exam success.',btn:'Browse courses'}},
+  {t:'stats',on:1,v:'row',p:{}},
+  {t:'courses',on:1,v:'grid',p:{title:'Popular courses'}},
+  {t:'instructor',on:1,v:'single',p:{name:'Mr. J. Chanda',bio:'Secondary maths teacher for 12 years. I run small live classes every week and mark every assignment myself.'}},
+  {t:'live',on:1,v:'list',p:{title:'Upcoming live classes'}},
+  {t:'faq',on:1,v:'acc',p:{title:'Questions parents ask',items:'Do classes have recordings?|Yes. Every live class is recorded and added to the course the same evening.\nCan I pay with mobile money?|Yes, with MTN MoMo, Airtel Money or card.'}},
+  {t:'cta',on:1,v:'band',p:{title:'Start with a free lesson',btn:'Join the academy'}}
+ ]};
+const fg=h=>{const n=parseInt(h.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,L=[r,g,b].map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4});const l=.2126*L[0]+.7152*L[1]+.0722*L[2];return (1.05)/(l+.05)>=4.5?'#ffffff':'#09152B'};
+const ratio=h=>{const n=parseInt(h.slice(1),16),L=[n>>16&255,n>>8&255,n&255].map(c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4});const l=.2126*L[0]+.7152*L[1]+.0722*L[2];return Math.max(1.05/(l+.05),(l+.05)/.05)};
+const initials=s=>s.split(/\s+/).filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('')||'A';
+const vars=()=>{const b=S.brand,f=FONTS[b.font];return `--p:${b.color};--pf:${fg(b.color)};--r:${RAD[b.radius]};--f:${f.b},sans-serif;--hf:${f.h},sans-serif;--g:${b.dark?'#0B1324':'#ffffff'};--gi:${b.dark?'#E8EDF6':'#09152B'};--gc:${b.dark?'#121D33':'#ffffff'};--gl:${b.dark?'#233150':'#E5EAF2'};--ink2:${b.dark?'#1A2742':'#09152B'}`};
+const art=()=>`<svg viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block"><rect width="400" height="280" fill="color-mix(in oklab,var(--p) 14%,var(--gc))"/><rect x="40" y="40" width="250" height="150" rx="10" fill="#14324a"/><rect x="40" y="182" width="250" height="10" fill="#0d2234"/><g fill="none" stroke="#e8f1ff" stroke-width="3" stroke-linecap="round"><path d="M70 120c20-50 40-50 60 0s40 50 60 0"/><path d="M200 80h50M200 100h36M70 160h60"/><path d="M215 140l18 18M233 140l-18 18"/></g><circle cx="320" cy="150" r="34" fill="var(--p)"/><rect x="290" y="186" width="60" height="70" rx="20" fill="var(--p)"/><circle cx="320" cy="150" r="34" fill="#000" opacity=".08" transform="translate(6 0)"/><rect x="0" y="252" width="400" height="28" fill="color-mix(in oklab,var(--p) 30%,var(--gc))"/></svg>`;
+function block(b,i){
+ const p=b.p,sel=S.sel===i?' sel':'';const da=`data-i="${i}"`;
+ switch(b.t){
+ case 'hero':return `<section class="hero ${b.v==='centered'?'c':b.v==='band'?'b':''}${sel}" ${da}><div class="in"><div><h1>${esc(p.title)}</h1><p>${esc(p.sub)}</p><span class="sbtn">${esc(p.btn)}</span> <span class="sbtn o" style="${b.v==='band'?'color:inherit':''}">Sign in</span></div><div class="art">${art()}</div></div></section>`;
+ case 'stats':return `<section class="${sel}" ${da}><div class="in" style="padding-block:18px"><div class="st"><div><b>128</b><span>students</span></div><div><b>6</b><span>courses</span></div><div><b>1,240</b><span>lessons completed</span></div></div></div></section>`;
+ case 'courses':return `<section class="sec${sel}" ${da}><div class="in"><h2>${esc(p.title)}</h2><div class="cg">${DATA.courses.map(c=>`<div class="cc"><i style="background:linear-gradient(135deg,${c[2]},color-mix(in oklab,${c[2]} 50%,#09152B))"></i><div><b>${c[0]}</b><span>${c[1]} · 12 lessons</span></div></div>`).join('')}</div></div></section>`;
+ case 'instructor':return `<section class="sec${sel}" ${da}><div class="in"><h2>Your teacher</h2><div class="ins"><div class="av">${esc(initials(p.name))}</div><div><h3 style="margin:0 0 4px">${esc(p.name)}</h3><p style="margin:0;opacity:.8">${esc(p.bio)}</p></div></div></div></section>`;
+ case 'live':return `<section class="sec${sel}" ${da}><div class="in"><h2>${esc(p.title)}</h2><div class="lv">${DATA.live.map(l=>`<div><time>${l[0]}</time><span>${l[1]}</span></div>`).join('')}</div></div></section>`;
+ case 'faq':return `<section class="sec fq${sel}" ${da}><div class="in"><h2>${esc(p.title)}</h2>${String(p.items||'').split('\n').filter(Boolean).map(l=>{const[q,a]=l.split('|');return `<details><summary>${esc(q)}</summary><p style="margin:8px 0 0;opacity:.8">${esc(a)}</p></details>`}).join('')}</div></section>`;
+ case 'cta':return `<section class="${sel}" ${da}><div class="in"><div class="ctab"><h2>${esc(p.title)}</h2><span class="sbtn">${esc(p.btn)}</span></div></div></section>`;
+ case 'features':return `<section class="sec${sel}" ${da}><div class="in"><h2>${esc(p.title)}</h2><div class="ft"><div><b>Live classes</b><span>Weekly, with recordings</span></div><div><b>Marked homework</b><span>Feedback within two days</span></div><div><b>Certificates</b><span>On course completion</span></div></div></div></section>`;
+ case 'contact':return `<section class="sec${sel}" ${da}><div class="in"><h2>${esc(p.title)}</h2><div class="wa"><div class="av" style="width:44px;height:44px;font-size:16px">WA</div><div><b>WhatsApp +260 97 555 0123</b><br><span style="font-size:13px;opacity:.75">Replies on weekdays, 08:00 to 17:00</span></div></div></div></section>`;
+ default:return `<section class="sec${sel}" ${da}><div class="in"><h2>${esc(p.title||LIB[b.t].n)}</h2><div class="empty">${esc(LIB[b.t].n)} block. Fill it in from the editor; until then it stays hidden on the public page.</div></div></section>`;
+ }}
+function site(){const b=S.brand;return `<div class="site" style="${vars()}"><nav class="snav"><div class="m">${esc(initials(b.name))}</div><b>${esc(b.name)}</b><span>Courses</span><span>About</span></nav>${S.blocks.map((x,i)=>x.on?block(x,i):'').join('')}<div class="sfoot">© 2026 ${esc(b.name)} · Powered by CS Learn</div></div>`}
+function hub(){
+ const r=(ic,t,s,go,pill)=>`<button class="row" ${go?`data-go="${go}"`:''}><span class="ic">${I[ic]}</span><span>${t}<small>${s}</small></span>${pill||''}<span class="go">›</span></button>`;
+ return `<div class="ah"><h4>Settings</h4></div>
+ <div class="gl">Your academy</div><div class="grp">${r('info','Academy profile','Name, description, contact')}${r('brand','Brand kit','Logo, colour, fonts','brand')}${r('web','Website','Pages, sections, SEO','studio','<span class="pill w">Draft</span>')}</div>
+ <div class="gl">Students</div><div class="grp">${r('join','Joining and enrolment','Join link, approval')}${r('pay','Payments','Mobile money and card')}${r('live','Live sessions','Availability, reminders')}</div>
+ <div class="gl">Team</div><div class="grp">${r('team','Staff and roles','3 people')}${r('warn','Danger zone','Transfer or close academy')}</div><div style="height:20px"></div>`}
+function brand(){
+ const b=S.brand,k=ratio(b.color).toFixed(1),okc=fg(b.color)==='#ffffff';
+ return `<div class="ah"><button class="ib" data-go="hub" aria-label="Back">${I.back}</button><h4>Brand kit</h4>${S.dirty?'<span class="dirty">Unsaved</span>':''}</div>
+ <div class="mini" style="${vars()}"><div class="site"><nav class="snav"><div class="m">${esc(initials(b.name))}</div><b>${esc(b.name)}</b></nav><div class="in" style="padding:16px 18px 18px"><h1 style="font-size:22px;margin:0 0 6px">${esc(S.blocks[0].p.title)}</h1><span class="sbtn">${esc(S.blocks[0].p.btn)}</span></div></div></div>
+ <div class="gl">Logo</div><div class="grp"><div class="fld"><div class="logo"><div class="mark" style="background:${b.color};color:${fg(b.color)};border-radius:${RAD[b.radius]}">${esc(initials(b.name))}</div><div><button class="up">Upload logo</button><div class="hint">PNG or SVG. We make the favicon and app icon from it.</div></div></div></div>
+ <div class="fld"><label for="bn">Academy name</label><input type="text" id="bn" value="${esc(b.name)}" maxlength="40"></div></div>
+ <div class="gl">Brand colour</div><div class="grp"><div class="fld"><div class="sw">${SWATCH.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c.toLowerCase()===b.color.toLowerCase()}"></button>`).join('')}<input type="color" id="bc" value="${b.color}" aria-label="Custom colour"></div>
+ <div class="hint">Button text will be ${okc?'white':'dark'}; contrast ${k}:1 ${k>=4.5?'passes':'is low for small text'}.</div></div></div>
+ <div class="gl">Font style</div><div class="grp"><div class="fld"><div class="chips">${Object.entries(FONTS).map(([id,f])=>`<button data-f="${id}" aria-pressed="${b.font===id}" style="font-family:${f.h}">${f.n}</button>`).join('')}</div></div></div>
+ <div class="gl">Corners and background</div><div class="grp"><div class="fld"><div class="chips">${Object.keys(RAD).map(id=>`<button data-r="${id}" aria-pressed="${b.radius===id}">${id[0].toUpperCase()+id.slice(1)}</button>`).join('')}<button data-d="0" aria-pressed="${!b.dark}">Light</button><button data-d="1" aria-pressed="${b.dark}">Dark</button></div></div></div>
+ <div style="height:96px"></div>`}
+function studio(){
+ return `<div class="ah"><button class="ib" data-go="hub" aria-label="Back">${I.back}</button><h4>Home page</h4><button class="ib" data-go="preview" aria-label="Preview">${I.eye}</button></div>
+ <div style="margin:0 16px 12px;display:flex;gap:8px;align-items:center;font-size:13px;color:#64748B"><span class="pill w">Draft</span> ${S.dirty?'Unpublished changes · saved on this device':'Matches the live site'}</div>
+ ${S.blocks.map((b,i)=>`<div class="blk${b.on?'':' off'}"><span class="th">${I[LIB[b.t].i]}</span><button class="t" data-ed="${i}"><b>${LIB[b.t].n}${LIB[b.t].live?'<span class="live">Live</span>':''}</b><span>${esc(b.p.title||b.p.name||LIB[b.t].d)}</span></button><button class="ib" data-hide="${i}" aria-label="${b.on?'Hide':'Show'} section" style="border:0;width:36px">${b.on?I.eye:I.x}</button><span class="mv"><button data-up="${i}" aria-label="Move up">▲</button><button data-dn="${i}" aria-label="Move down">▼</button></span></div><button class="add" data-add="${i+1}">+ Add section</button>`).join('')}
+ <div style="height:96px"></div>`}
+function preview(){return `<div class="ah"><button class="ib" data-go="studio" aria-label="Back to editor">${I.back}</button><h4>Preview</h4><span class="pill w">Draft</span></div><div style="border-top:1px solid #E5EAF2">${site()}</div>`}
+function sheetEdit(i){
+ const b=S.blocks[i],L=LIB[b.t],p=b.p;const f=(k,l,ta,max)=>`<div class="fld"><label for="f-${k}">${l}</label>${ta?`<textarea id="f-${k}" data-k="${k}" maxlength="${max||400}">${esc(p[k])}</textarea>`:`<input type="text" id="f-${k}" data-k="${k}" value="${esc(p[k])}" maxlength="${max||80}">`}<div class="hint">${String(p[k]||'').length} of ${max||(ta?400:80)} characters</div></div>`;
+ let body='';
+ if(b.t==='hero')body=`<div class="fld"><label>Layout</label><div class="chips">${[['split','Split image'],['centered','Centred'],['band','Colour band']].map(v=>`<button data-v="${v[0]}" aria-pressed="${b.v===v[0]}">${v[1]}</button>`).join('')}</div></div>${f('title','Headline',0,70)}${f('sub','Supporting line',1,160)}${f('btn','Button text',0,24)}`;
+ else if(b.t==='stats')body=`<div class="fld"><label>Numbers shown</label><div class="chips"><button aria-pressed="true">Students</button><button aria-pressed="true">Courses</button><button aria-pressed="true">Lessons completed</button><button aria-pressed="false">Certificates</button></div><div class="hint">Counted from your academy every hour. You can't type these, so they are always true.</div></div>`;
+ else if(b.t==='courses')body=`${f('title','Section title',0,50)}<div class="fld"><label>Which courses</label><div class="chips"><button aria-pressed="true">Newest published</button><button aria-pressed="false">Pick by hand</button></div><div class="hint">3 of 6 published courses shown. New courses appear automatically.</div></div>`;
+ else if(b.t==='instructor')body=`${f('name','Name',0,40)}${f('bio','Short bio',1,280)}<div class="fld"><label>Photo</label><button class="up">Use my profile photo</button></div>`;
+ else if(b.t==='live')body=`${f('title','Section title',0,50)}<div class="fld"><div class="hint" style="margin:0">Shows the next 3 sessions from your class schedule. Hidden when nothing is scheduled.</div></div>`;
+ else if(b.t==='faq')body=`${f('title','Section title',0,50)}<div class="fld"><div class="hint" style="margin:0">The real editor has one card per question with add, reorder and delete. Here: one per line, question | answer.</div></div>${f('items','Questions',1,800)}`;
+ else body=`${f('title','Section title',0,50)}${b.t==='cta'?f('btn','Button text',0,24):''}`;
+ const ai=AI[b.t]?`<button class="ai" data-ai="${i}">${I.spark} Write with AI</button>`:'';
+ return `<div class="sh"><i></i><div><span class="th" style="width:36px;height:36px;border-radius:10px;background:#EEF4FF;color:#075BEB;display:grid;place-items:center">${I[L.i]}</span><h5 id="shT">${L.n}</h5><button class="ib" data-close aria-label="Done">${I.check}</button></div></div><div class="sbd">${ai}<div class="grp" style="margin-top:12px">${body}</div><button class="add" data-del="${i}" style="color:#B91C1C">Remove section</button></div>`}
+function sheetAdd(at){return `<div class="sh"><i></i><div><h5 id="shT">Add a section</h5><button class="ib" data-close aria-label="Close">${I.x}</button></div></div><div class="sbd"><div class="lib">${Object.entries(LIB).map(([k,L])=>`<button data-new="${k}" data-at="${at}">${I[L.i]}<b>${L.n}${L.live?'<span class="live">Live</span>':''}</b><small>${L.d}</small></button>`).join('')}</div></div>`}
+const app=$('#app'),sh=$('#sheet'),scrim=$('#scrim'),cv=$('#canvas');
+function renderCanvas(){cv.innerHTML=site()}
+function renderApp(keep){const y=app.scrollTop;app.innerHTML={hub,brand,studio,preview}[S.tab]();if(keep)app.scrollTop=y;else app.scrollTop=0;
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));
+ const bar=S.tab==='brand'?`<div class="bar"><button class="btn" data-save>Save brand kit</button></div>`:S.tab==='studio'?`<div class="bar"><button class="btn s" data-go="preview">Preview</button><button class="btn" data-pub>Publish</button></div>`:'';
+ app.insertAdjacentHTML('beforeend',bar)}
+function openSheet(html){sh.innerHTML=html;sh.classList.add('on');scrim.classList.add('on');S.sheet=1;const t=sh.querySelector('input,textarea,button');t&&t.focus({preventScroll:true})}
+function closeSheet(){sh.classList.remove('on');scrim.classList.remove('on');S.sheet=null;S.sel=null;renderCanvas();renderApp(1)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+function all(keep){S.dirty=true;renderCanvas();renderApp(keep)}
+function edit(i){S.sel=i;if(S.tab!=='studio'){S.tab='studio';renderApp()}renderCanvas();openSheet(sheetEdit(i))}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S.sheet)closeSheet();S.tab=b.dataset.tab;renderApp()});
+document.getElementById('scr').addEventListener('click',e=>{
+ const t=e.target.closest('button,[data-i]');if(!t)return;const d=t.dataset;
+ if(d.go){if(S.sheet)closeSheet();S.tab=d.go;renderApp();return}
+ if(d.c){S.brand.color=d.c;all(1);return}
+ if(d.f){S.brand.font=d.f;all(1);return}
+ if(d.r){S.brand.radius=d.r;all(1);return}
+ if(d.d!==undefined){S.brand.dark=d.d==='1';all(1);return}
+ if(d.save){S.dirty=false;renderApp(1);toast('Brand kit saved');return}
+ if(d.pub){S.dirty=false;renderApp(1);toast('Published to your academy');return}
+ if(d.ed!==undefined){edit(+d.ed);return}
+ if(d.hide!==undefined){const b=S.blocks[+d.hide];b.on=b.on?0:1;all(1);return}
+ if(d.up!==undefined){const i=+d.up;if(i>0){[S.blocks[i-1],S.blocks[i]]=[S.blocks[i],S.blocks[i-1]];all(1)}return}
+ if(d.dn!==undefined){const i=+d.dn;if(i<S.blocks.length-1){[S.blocks[i+1],S.blocks[i]]=[S.blocks[i],S.blocks[i+1]];all(1)}return}
+ if(d.add!==undefined){openSheet(sheetAdd(+d.add));return}
+ if(d.new){const at=+d.at;S.blocks.splice(at,0,{t:d.new,on:1,v:'',p:{title:LIB[d.new].n==='Contact'?'Get in touch':d.new==='features'?'What you get':LIB[d.new].n,btn:'Join now'}});all(1);closeSheet();toast(LIB[d.new].n+' added');return}
+ if(d.del!==undefined){S.blocks.splice(+d.del,1);closeSheet();all(1);toast('Section removed');return}
+ if(d.v){const b=S.blocks[S.sel];b.v=d.v;all(1);sh.innerHTML=sheetEdit(S.sel);return}
+ if(d.ai!==undefined){const i=+d.ai,b=S.blocks[i],arr=AI[b.t];S.ai=(S.ai+1)%arr.length;b.p.title=arr[S.ai];all(1);sh.innerHTML=sheetEdit(i);toast('Suggestion added · tap again for another');return}
+ if('close' in d){closeSheet();return}
+});
+scrim.addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)closeSheet()});
+document.getElementById('scr').addEventListener('input',e=>{const t=e.target;
+ if(t.id==='bn'){S.brand.name=t.value;S.dirty=true;renderCanvas();const m=app.querySelector('.mini');if(m)m.outerHTML=brand().match(/<div class="mini"[\s\S]*?<\/div><\/div><\/div>/)[0];return}
+ if(t.id==='bc'){S.brand.color=t.value;all(1);return}
+ if(t.dataset.k&&S.sel!==null){S.blocks[S.sel].p[t.dataset.k]=t.value;S.dirty=true;renderCanvas();const h=t.parentElement.querySelector('.hint');if(h)h.textContent=`${t.value.length} of ${t.maxLength} characters`}
+});
+cv.addEventListener('click',e=>{const s=e.target.closest('[data-i]');if(s)edit(+s.dataset.i)});
+const AUD=[['p2','Security findings are kept out of the repository. See the published design review.','','']];
+const R=AUD.map(a=>`<tr><td><span class="tag ${a[0]}">${a[0].toUpperCase()}</span></td><td>${esc(a[1])}</td><td><code>${esc(a[2])}</code></td><td>${esc(a[3])}</td></tr>`).join('');
+$('#auditRows').innerHTML=R;
+$('#blockTable').innerHTML=Object.values(LIB).map(L=>`<tr><td><b>${L.n}</b>${L.live?' <span class="tag p2">Live</span>':''}</td><td>${L.v}</td><td>${L.src}</td><td>${L.was}</td></tr>`).join('');
+renderCanvas();renderApp();
+}
+</script>
+</body>
+</html>
