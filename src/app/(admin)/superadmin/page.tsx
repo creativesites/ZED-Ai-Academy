@@ -163,7 +163,7 @@ export default async function SuperAdminOverviewPage() {
                     <span className="font-semibold text-sm text-slate-200 truncate">
                       {t.name}
                     </span>
-                    {t.slug === "zedai" && (
+                    {t.slug === "creativesites" && (
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
                         Platform
                       </span>

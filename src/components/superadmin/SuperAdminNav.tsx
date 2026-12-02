@@ -77,7 +77,7 @@ export function SuperAdminNav({ adminName }: { adminName: string }) {
         {/* Right side controls */}
         <div className="flex items-center gap-4">
           <Link
-            href="/academy/zedai"
+            href="/academy/creativesites"
             target="_blank"
             className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors px-2.5 py-1 rounded-lg hover:bg-slate-800"
           >

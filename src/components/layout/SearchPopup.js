@@ -84,7 +84,7 @@ export default function SearchPopup({ isPopup, handlePopup }) {
                                             </Link>
                                         ))}
                                     </div>
-                                    <Link href="/academy/zedai" onClick={handlePopup} className="block text-center mt-8 text-sm font-bold text-brand-text hover:underline">
+                                    <Link href="/academy/creativesites" onClick={handlePopup} className="block text-center mt-8 text-sm font-bold text-brand-text hover:underline">
                                         View flagship courses →
                                     </Link>
                                 </>

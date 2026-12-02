@@ -8,8 +8,9 @@
  * (canvas, PDFs, emails, contrast maths, tenant fallbacks). In JSX/CSS prefer the
  * Tailwind tokens defined in `src/app/globals.css` (`bg-brand`, `text-ink`, …).
  *
- * NOTE: technical identifiers (the `zedai` tenant slug, ZEDAI_TENANT_ID, table names,
- * routes such as /academy/zedai) intentionally keep their legacy names.
+ * NOTE: some technical identifiers (ZEDAI_TENANT_ID, table names, the repo name)
+ * intentionally keep their legacy names. The flagship academy's public slug is
+ * `creativesites` (see `src/lib/tenants/constants.ts`); `zedai` URLs redirect to it.
  */
 
 export const BRAND = {

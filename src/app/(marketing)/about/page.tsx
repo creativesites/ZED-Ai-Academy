@@ -81,7 +81,7 @@ export default function AboutPage() {
                                     </Link>
                                     <Link 
                                         className="text-xs sm:text-sm font-bold text-ink hover:text-brand-text transition-colors py-2" 
-                                        href="/academy/zedai"
+                                        href="/academy/creativesites"
                                     >
                                         Visit Flagship Academy →
                                     </Link>
@@ -173,7 +173,7 @@ export default function AboutPage() {
                                 Launch Your Academy
                                 <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6" />
                             </Link>
-                            <Link href="/academy/zedai" className="inline-flex items-center gap-2 px-8 py-3 sm:py-4 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-base transition-all">
+                            <Link href="/academy/creativesites" className="inline-flex items-center gap-2 px-8 py-3 sm:py-4 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-base transition-all">
                                 Explore Courses
                             </Link>
                         </div>

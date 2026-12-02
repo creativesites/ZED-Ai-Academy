@@ -53,7 +53,7 @@ export default async function AcademiesSection() {
           {companies.map((tenant) => {
             const courseCount = courseCountsMap.get(tenant.id) ?? 0;
             const brandColor = tenant.primary_color || DEFAULT_PRIMARY_COLOR;
-            const isPlatform = tenant.slug === "zedai";
+            const isPlatform = tenant.slug === "creativesites";
 
             return (
               <div

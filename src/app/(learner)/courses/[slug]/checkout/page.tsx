@@ -226,7 +226,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   const comp = Array.isArray(course.companies)
     ? course.companies[0]
     : course.companies;
-  const tenantSlug = comp?.slug || "zedai";
+  const tenantSlug = comp?.slug || "creativesites";
 
   // Already enrolled (active)?
   const { data: existing } = await supabase

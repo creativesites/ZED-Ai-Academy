@@ -217,7 +217,7 @@ export default async function PricingPage() {
 
           <p className="mt-12 text-center text-sm font-medium text-slate-400 pt-12">
             Individual course purchases also available — buy once, own forever.{" "}
-            <Link href="/academy/zedai" className="text-brand-text font-bold hover:underline">
+            <Link href="/academy/creativesites" className="text-brand-text font-bold hover:underline">
               Browse flagship courses →
             </Link>
           </p>
@@ -387,7 +387,7 @@ export default async function PricingPage() {
                   size="lg"
                   variant="outline"
                   className="w-full sm:w-auto px-10 py-8 rounded-full bg-ink border-white/20 text-white hover:bg-white/10 hover:text-white font-bold text-lg"
-                  render={<Link href="/academy/zedai" />}
+                  render={<Link href="/academy/creativesites" />}
                 >
                   Browse flagship courses
                 </Button>

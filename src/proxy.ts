@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { FLAGSHIP_TENANT_SLUG, LEGACY_FLAGSHIP_SLUG } from '@/lib/tenants/constants';
 
 const isOnboardingRoute = createRouteMatcher(['/onboarding(.*)']);
 const isLaunchAcademyRoute = createRouteMatcher(['/launch-your-academy(.*)']);
@@ -105,6 +106,21 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
 
   const isTenantSubdomain = Boolean(subdomain && !RESERVED_SUBDOMAINS.has(subdomain));
 
+  // Legacy flagship slug: zedai.<root> and /academy/zedai/* → creativesites (permanent)
+  if (subdomain === LEGACY_FLAGSHIP_SLUG) {
+    return NextResponse.redirect(
+      new URL(`${pathname}${url.search}`, `${protocol}://${FLAGSHIP_TENANT_SLUG}.${rootDomain}`),
+      308
+    );
+  }
+  if (pathname === `/academy/${LEGACY_FLAGSHIP_SLUG}` || pathname.startsWith(`/academy/${LEGACY_FLAGSHIP_SLUG}/`)) {
+    const rest = pathname.slice(`/academy/${LEGACY_FLAGSHIP_SLUG}`.length);
+    return NextResponse.redirect(
+      new URL(`/academy/${FLAGSHIP_TENANT_SLUG}${rest}${url.search}`, req.url),
+      308
+    );
+  }
+
   // Redirect platform-only routes on tenant subdomains to the apex domain with the same path
   if (isTenantSubdomain && subdomain && isPlatformOnlyPath(pathname)) {
     return NextResponse.redirect(
@@ -114,7 +130,7 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
 
   // Redirect apex /courses to the platform academy (CS Learn)
   if (!isTenantSubdomain && (pathname === '/courses' || pathname === '/courses/')) {
-    return NextResponse.redirect(new URL('/academy/zedai', `${protocol}://${hostname}`));
+    return NextResponse.redirect(new URL('/academy/creativesites', `${protocol}://${hostname}`));
   }
 
   // Signed-in users on auth pages are redirected to resolve their landing destination (F6: allow /)

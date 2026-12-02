@@ -49,7 +49,7 @@ export default async function LegacyCourseDetailPage({ params }: PageProps) {
     const comp = Array.isArray(courses[0].companies)
       ? courses[0].companies[0]
       : courses[0].companies;
-    const tenantSlug = comp?.slug || "zedai";
+    const tenantSlug = comp?.slug || "creativesites";
     redirect(`/academy/${tenantSlug}/courses/${slug}`);
   }
 
@@ -66,7 +66,7 @@ export default async function LegacyCourseDetailPage({ params }: PageProps) {
           const comp = Array.isArray(course.companies)
             ? course.companies[0]
             : course.companies;
-          const tenantSlug = comp?.slug || "zedai";
+          const tenantSlug = comp?.slug || "creativesites";
           const tenantName = comp?.name || "CS Learn";
           return (
             <li key={course.id}>

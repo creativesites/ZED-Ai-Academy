@@ -96,7 +96,7 @@ export async function resolveCreatorCompanyContext(): Promise<{
   return {
     companyId: zedai?.id ?? ZEDAI_TENANT_ID,
     companyName: zedai?.name ?? "CS Learn",
-    companySlug: zedai?.slug ?? "zedai",
+    companySlug: zedai?.slug ?? "creativesites",
     isSuperAdmin,
   };
 }

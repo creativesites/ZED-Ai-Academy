@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
+import { ZEDAI_TENANT_ID } from "../../tenants/constants.ts";
 import { DEFAULT_TEACHER_NAME } from "../course-teacher.ts";
 import {
   decideTutorAccess,
@@ -162,7 +163,7 @@ export async function resolveTutorAccess(input: ResolveTutorAccessInput): Promis
     const [{ data: profile }, { data: memberships }, { data: platform }, { data: courseRow }] = await Promise.all([
       supabase.from("profiles").select("company_id").eq("id", input.userId).maybeSingle(),
       supabase.from("company_members").select("company_id, role").eq("profile_id", input.userId).eq("status", "active"),
-      supabase.from("companies").select("id").eq("slug", "zedai").maybeSingle(),
+      supabase.from("companies").select("id").eq("id", ZEDAI_TENANT_ID).maybeSingle(),
       input.courseId
         ? supabase.from("courses").select("id, title, company_id").eq("id", input.courseId).maybeSingle()
         : Promise.resolve({ data: null as { id: string; title: string; company_id: string } | null }),
@@ -372,7 +373,7 @@ export async function resolveTutorAccess(input: ResolveTutorAccessInput): Promis
   const [{ data: profile }, { data: memberships }, { data: platform }] = await Promise.all([
     supabase.from("profiles").select("company_id").eq("id", input.userId).maybeSingle(),
     supabase.from("company_members").select("company_id, role").eq("profile_id", input.userId).eq("status", "active"),
-    supabase.from("companies").select("id").eq("slug", "zedai").maybeSingle(),
+    supabase.from("companies").select("id").eq("id", ZEDAI_TENANT_ID).maybeSingle(),
   ]);
   const platformId = platform?.id ?? null;
   const activeRoles = new Map((memberships ?? []).map((m) => [m.company_id, m.role as string]));

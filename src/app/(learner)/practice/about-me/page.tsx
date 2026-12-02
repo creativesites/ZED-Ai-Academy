@@ -22,7 +22,7 @@ export default async function PracticeAboutMePage() {
   return (
     <WhatTeacherKnowsView
       data={data}
-      domain={company?.slug ?? "zedai"}
+      domain={company?.slug ?? "creativesites"}
       backHref="/practice"
       backLabel="Back to Teacher"
     />

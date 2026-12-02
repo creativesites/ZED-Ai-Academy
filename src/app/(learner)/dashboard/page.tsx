@@ -397,7 +397,7 @@ export default async function DashboardPage() {
               </p>
               <div className="flex items-center justify-center gap-3">
                 <Link
-                  href="/academy/zedai"
+                  href="/academy/creativesites"
                   className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all"
                 >
                   Visit CS Learn
@@ -553,7 +553,7 @@ async function UpNextSection({
         teacher={data.teacher}
         upNext={data.upNext}
         teacherHomeHref={academyHref(null, "/practice")}
-        startHref="/academy/zedai"
+        startHref="/academy/creativesites"
       />
     </div>
   );

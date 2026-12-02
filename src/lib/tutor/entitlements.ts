@@ -41,7 +41,7 @@ export type TutorAccessFacts = {
     staff?: boolean;
     /**
      * The learner has no active membership anywhere, so a practice session runs under the platform
-     * tenant (companies.slug = 'zedai') with its settings. Only platform scenarios are allowed then.
+     * tenant (companies.id = ZEDAI_TENANT_ID, slug 'creativesites') with its settings. Only platform scenarios are allowed then.
      */
     fallback?: boolean;
   };

@@ -45,7 +45,7 @@ export default async function Banner() {
                                     <span className="hover-btn hover-bx3"></span>
                                     <span className="hover-btn hover-bx4"></span>
                                 </Link>
-                                <Link className="thm-btn" href="/academy/zedai" style={{ background: 'transparent', border: '2px solid currentColor' }}>
+                                <Link className="thm-btn" href="/academy/creativesites" style={{ background: 'transparent', border: '2px solid currentColor' }}>
                                     Explore Academies
                                     <i className="icon-right-arrow21"></i>
                                     <span className="hover-btn hover-bx"></span>
