@@ -41,6 +41,8 @@ export type TutorVocabSource = "lesson" | "mistake" | "manual";
 export type TutorUsageKind = "live_audio_in" | "live_audio_out" | "tts" | "transcribe" | "llm" | "image";
 
 type R = [];
+export type TeamSizeBand = "1-10" | "11-50" | "51-200" | "201+";
+export type TeamMemberRole = "manager" | "member";
 export type TestimonialScope = "platform" | "academy";
 export type TestimonialStatus = "pending" | "approved" | "rejected";
 export type TestimonialAuthorRole = "owner" | "teacher" | "student" | "company";
@@ -522,6 +524,54 @@ export interface Database {
           current_period_start?: string | null;
           current_period_end?: string | null;
         };
+        Relationships: R;
+      };
+      teams: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          org_name: string | null;
+          size_band: TeamSizeBand | null;
+          created_by: string;
+          invite_code: string;
+          invites_enabled: boolean;
+          seat_limit: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          org_name?: string | null;
+          size_band?: TeamSizeBand | null;
+          created_by: string;
+          invite_code: string;
+          invites_enabled?: boolean;
+          seat_limit?: number | null;
+        };
+        Update: {
+          name?: string;
+          org_name?: string | null;
+          size_band?: TeamSizeBand | null;
+          invite_code?: string;
+          invites_enabled?: boolean;
+          seat_limit?: number | null;
+          updated_at?: string;
+        };
+        Relationships: R;
+      };
+      team_members: {
+        Row: { team_id: string; profile_id: string; role: TeamMemberRole; joined_at: string };
+        Insert: { team_id: string; profile_id: string; role?: TeamMemberRole; joined_at?: string };
+        Update: { role?: TeamMemberRole };
+        Relationships: R;
+      };
+      team_course_assignments: {
+        Row: { team_id: string; course_id: string; due_date: string | null; assigned_by: string | null; assigned_at: string };
+        Insert: { team_id: string; course_id: string; due_date?: string | null; assigned_by?: string | null };
+        Update: { due_date?: string | null };
         Relationships: R;
       };
       testimonials: {
@@ -2527,3 +2577,4 @@ export type TutorSettings = Database["public"]["Tables"]["tutor_settings"]["Row"
 export type AiUsageLedgerEntry = Database["public"]["Tables"]["ai_usage_ledger"]["Row"];
 
 export type Testimonial = Database["public"]["Tables"]["testimonials"]["Row"];
+export type Team = Database["public"]["Tables"]["teams"]["Row"];

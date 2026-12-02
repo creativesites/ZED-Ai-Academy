@@ -66,7 +66,12 @@ async function submitTestimonialImpl(input: SubmitInput) {
     companyId = company.id;
     authorRole = academyAuthorRole(member?.role, isOwner);
   } else {
-    authorRole = platformAuthorRole(profile.role);
+    const { count: managedTeams } = await db
+      .from("team_members")
+      .select("team_id", { count: "exact", head: true })
+      .eq("profile_id", userId)
+      .eq("role", "manager");
+    authorRole = platformAuthorRole(profile.role, (managedTeams ?? 0) > 0);
   }
 
   const row = {
