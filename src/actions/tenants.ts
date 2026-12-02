@@ -6,6 +6,9 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { CompanyMemberRole, UserRole } from "@/types/database";
 import { generateStaffCode, staffCodeMatches } from "@/lib/tenants/staff-code";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import { appUrl } from "@/lib/brand";
+import { requireTenantAdmin } from "@/lib/tenants/access";
 
 type JoinTenantRole = "student" | "learner" | "teacher";
 
@@ -51,14 +54,23 @@ export async function joinTenantBySlug(formData: FormData) {
     throw new Error("Academy not found.");
   }
 
-  await ensureTenantMembership(userId, company.id, normalizeJoinRole(requestedRole));
+  // Staff roles are only granted through the staff-code flow (validateAndJoinStaff).
+  // A "teacher" request from the public join button sends them to the staff join page.
+  if (normalizeJoinRole(requestedRole) === "teacher") {
+    redirect(`/academy/${company.slug}/join?role=teacher`);
+  }
+
+  const joined = await ensureTenantMembership(userId, company.id, "learner");
+  if (joined.inactive) {
+    redirect(`/academy/${company.slug}/join`);
+  }
 
   revalidatePath(`/academy/${company.slug}`);
   revalidatePath("/dashboard");
-  
-  // If they are a learner, go to the academy classroom. 
-  // If teacher, they'll also likely want the classroom/dashboard.
-  redirect(next || `/academy/${company.slug}/classroom`);
+
+  // Only same-site relative paths are honoured for `next`.
+  const safeNext = safeRedirectPath(next, appUrl());
+  redirect(safeNext || `/academy/${company.slug}/classroom`);
 }
 
 const TENANT_ROLE_RANK: Record<CompanyMemberRole, number> = {
@@ -88,7 +100,8 @@ function preserveHigherTenantRole(
 export async function ensureTenantMembership(
   userId: string,
   companyId: string,
-  role: CompanyMemberRole = "learner"
+  role: CompanyMemberRole = "learner",
+  options: { reactivate?: boolean } = {}
 ) {
   const supabase = createServiceClient();
   let clerkUser: any = null;
@@ -120,7 +133,7 @@ export async function ensureTenantMembership(
       .maybeSingle(),
     supabase
       .from("company_members")
-      .select("role, joined_at")
+      .select("role, status, joined_at")
       .eq("company_id", companyId)
       .eq("profile_id", userId)
       .maybeSingle(),
@@ -132,6 +145,13 @@ export async function ensureTenantMembership(
   ]);
 
   const isOwner = Boolean(companyRow?.admin_id && companyRow.admin_id === userId);
+
+  // An admin deactivated this member: only an admin-initiated action may re-activate them.
+  if (existingMember?.status === "deactivated" && !isOwner && !options.reactivate) {
+    // Leave the row untouched; callers in payment/webhook paths must not fail on this.
+    return { success: false as const, inactive: true as const };
+  }
+
   const effectiveTenantRole = preserveHigherTenantRole(
     (existingMember?.role as CompanyMemberRole | undefined) ?? null,
     role,
@@ -204,7 +224,7 @@ export async function ensureTenantMembership(
     // but ideally we should keep them in sync.
   }
 
-  return { success: true };
+  return { success: true as const, inactive: false as const };
 }
 
 /**
@@ -231,7 +251,10 @@ export async function validateAndJoinStaff(tenantSlug: string, code: string) {
     return { error: "Invalid staff access code. Please check with your academy administrator." };
   }
 
-  await ensureTenantMembership(userId, company.id, "teacher");
+  const joined = await ensureTenantMembership(userId, company.id, "teacher");
+  if (joined.inactive) {
+    return { error: "Your access to this academy has been paused. Please contact the academy administrator." };
+  }
 
   revalidatePath(`/academy/${company.slug}/admin`);
   revalidatePath(`/academy/${company.slug}/admin/staff`);
@@ -250,20 +273,10 @@ export async function regenerateStaffCode(companyId: string) {
   const supabase = createServiceClient();
   
   // Verify permissions
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "super_admin") {
-    const { data: member } = await supabase
-      .from("company_members")
-      .select("role")
-      .eq("company_id", companyId)
-      .eq("profile_id", userId)
-      .eq("status", "active")
-      .maybeSingle();
-
-    if (member?.role !== "company_admin") {
-      throw new Error("Only academy administrators can regenerate the staff code.");
-    }
-  }
+  // Owner, company admin or platform super admin (database membership is the source of truth).
+  await requireTenantAdmin(companyId).catch(() => {
+    throw new Error("Only academy administrators can regenerate the staff code.");
+  });
 
   const newCode = generateStaffCode();
 
@@ -291,19 +304,27 @@ export async function updateStaffRole(companyId: string, targetUserId: string, n
 
   const supabase = createServiceClient();
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "super_admin") {
-    const { data: member } = await supabase
-      .from("company_members")
-      .select("role")
-      .eq("company_id", companyId)
-      .eq("profile_id", userId)
-      .eq("status", "active")
-      .maybeSingle();
+  // Owner, company admin or platform super admin (database membership is the source of truth).
+  await requireTenantAdmin(companyId).catch(() => {
+    throw new Error("Only academy administrators can modify staff roles.");
+  });
 
-    if (member?.role !== "company_admin") {
-      throw new Error("Only academy administrators can modify staff roles.");
-    }
+  const allowedRoles: CompanyMemberRole[] = ["learner", "teacher", "instructor", "company_admin"];
+  if (!allowedRoles.includes(newRole)) {
+    throw new Error("Unknown role.");
+  }
+
+  const { data: target } = await supabase
+    .from("company_members")
+    .select("profile_id")
+    .eq("company_id", companyId)
+    .eq("profile_id", targetUserId)
+    .maybeSingle();
+  if (!target) throw new Error("That person is not a member of this academy.");
+
+  const { data: ownerRow } = await supabase.from("companies").select("admin_id").eq("id", companyId).maybeSingle();
+  if (ownerRow?.admin_id === targetUserId && newRole !== "company_admin") {
+    throw new Error("The academy owner must stay an administrator.");
   }
 
   const { error } = await supabase
@@ -313,6 +334,8 @@ export async function updateStaffRole(companyId: string, targetUserId: string, n
     .eq("profile_id", targetUserId);
 
   if (error) throw new Error(error.message);
+
+  await syncClerkOrgMembership(companyId, targetUserId, newRole);
 
   const { data: company } = await supabase.from("companies").select("slug").eq("id", companyId).single();
   if (company?.slug) {
@@ -343,20 +366,10 @@ export async function removeStaffMember(companyId: string, targetUserId: string)
     throw new Error("Cannot remove the primary academy owner.");
   }
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "super_admin") {
-    const { data: member } = await supabase
-      .from("company_members")
-      .select("role")
-      .eq("company_id", companyId)
-      .eq("profile_id", userId)
-      .eq("status", "active")
-      .maybeSingle();
-
-    if (member?.role !== "company_admin") {
-      throw new Error("Only academy administrators can remove members.");
-    }
-  }
+  // Owner, company admin or platform super admin (database membership is the source of truth).
+  await requireTenantAdmin(companyId).catch(() => {
+    throw new Error("Only academy administrators can remove members.");
+  });
 
   const { error } = await supabase
     .from("company_members")
@@ -366,11 +379,38 @@ export async function removeStaffMember(companyId: string, targetUserId: string)
 
   if (error) throw new Error(error.message);
 
+  await syncClerkOrgMembership(companyId, targetUserId, null);
+
   if (company.slug) {
     revalidatePath(`/academy/${company.slug}/admin/staff`);
   }
 
   return { success: true };
+}
+
+/**
+ * Mirror a role change or removal into the Clerk organization so the two never disagree.
+ * Failures are logged, not thrown: authorization reads the database, not Clerk.
+ */
+async function syncClerkOrgMembership(
+  organizationId: string,
+  userId: string,
+  role: CompanyMemberRole | null
+) {
+  try {
+    const client = await clerkClient();
+    if (role === null) {
+      await client.organizations.deleteOrganizationMembership({ organizationId, userId });
+      return;
+    }
+    await client.organizations.updateOrganizationMembership({
+      organizationId,
+      userId,
+      role: role === "company_admin" ? "org:admin" : "org:member",
+    });
+  } catch (e) {
+    console.warn("[Clerk Sync] Could not mirror membership change:", (e as Error).message);
+  }
 }
 
 export type UserAcademy = {

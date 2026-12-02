@@ -24,7 +24,7 @@ export default function TenantHomeNavBar({
     role,
     isMember = false,
 }: {
-    tenant: any;
+    tenant: { name: string; slug: string; logo_url: string | null };
     template: string;
     userId: string;
     role: string;

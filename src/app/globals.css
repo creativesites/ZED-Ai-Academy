@@ -628,3 +628,37 @@
 :is(.app-surface, [data-slot="dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="sheet-content"]) textarea {
   resize: revert-layer;
 }
+
+/* -------------------------------------------------------------------------------------------
+ * Site Studio V2: academy public sites (src/components/site). Every colour comes from the
+ * --site-* variables set per academy by siteThemeVars() in src/lib/site/brand.ts.
+ * ----------------------------------------------------------------------------------------- */
+.cs-site {
+  --site-dark-bg: var(--site-primary-deep);
+  --site-dark-ink: #f3f6fb;
+  font-feature-settings: "cv11", "ss01";
+}
+.cs-site .cs-site-heading {
+  font-family: var(--site-heading-font);
+}
+/* "Dark" section background: the same tokens, re-pointed for a deep brand-tinted ground. */
+.cs-site .cs-site-dark {
+  --site-ink: #f3f6fb;
+  --site-muted: rgb(226 232 244 / 0.72);
+  --site-line: rgb(255 255 255 / 0.12);
+  --site-card: rgb(255 255 255 / 0.05);
+  --site-bg-alt: rgb(255 255 255 / 0.06);
+  --site-primary-soft: rgb(255 255 255 / 0.1);
+  --site-primary: var(--site-primary-light);
+  --site-on-primary: #09152b;
+  background-image: radial-gradient(80% 120% at 0% 0%, rgb(255 255 255 / 0.08), transparent 60%);
+}
+.cs-site .cs-site-dark .cs-site-heading,
+.cs-site .cs-site-dark h2,
+.cs-site .cs-site-dark h3 {
+  color: #ffffff;
+}
+.cs-site.cs-site-darkmode {
+  --site-dark-bg: #040a18;
+  color-scheme: dark;
+}

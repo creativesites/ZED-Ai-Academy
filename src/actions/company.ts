@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { requireTenantAdmin } from "@/lib/tenants/access";
 import { generateUniqueSlug } from "@/lib/utils";
 
 export async function syncActiveOrganization() {
@@ -44,39 +45,24 @@ export async function updateCompanySettings(formData: FormData) {
 
   // Resolve target company: tenantSlug takes precedence when editing a specific academy
   let targetCompanyId: string | null = null;
-
   if (tenantSlug) {
     const { data: targetCompany } = await supabase
       .from("companies")
-      .select("id, admin_id")
+      .select("id")
       .eq("slug", tenantSlug)
       .maybeSingle();
-
-    if (targetCompany) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", userId)
-        .maybeSingle();
-
-      if (profile?.role === "super_admin" || targetCompany.admin_id === userId) {
-        targetCompanyId = targetCompany.id;
-      } else {
-        const { data: member } = await supabase
-          .from("company_members")
-          .select("role")
-          .eq("company_id", targetCompany.id)
-          .eq("profile_id", userId)
-          .eq("status", "active")
-          .maybeSingle();
-
-        if (member && (member.role === "company_admin" || member.role === "teacher" || member.role === "instructor")) {
-          targetCompanyId = targetCompany.id;
-        }
-      }
-    }
+    targetCompanyId = targetCompany?.id ?? null;
   } else if (orgId) {
     targetCompanyId = orgId;
+  }
+
+  // Branding is owner / company admin / platform super admin only (teachers can't change it).
+  if (targetCompanyId) {
+    try {
+      await requireTenantAdmin(targetCompanyId);
+    } catch {
+      targetCompanyId = null;
+    }
   }
 
   if (!targetCompanyId) {
@@ -85,13 +71,21 @@ export async function updateCompanySettings(formData: FormData) {
   
   const updates: any = {};
   if (logoUrl !== null) updates.logo_url = logoUrl;
-  if (primaryColor !== null) updates.primary_color = primaryColor;
+  if (primaryColor !== null) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(primaryColor)) throw new Error("Brand colour must be a hex colour like #075BEB.");
+    updates.primary_color = primaryColor;
+  }
+  if (logoUrl !== null && logoUrl !== "" && !/^https:\/\//.test(logoUrl)) {
+    throw new Error("Logo must be an https URL.");
+  }
   if (homeTemplate !== null) updates.home_template = homeTemplate;
   if (homeContent !== null) {
+    if (homeContent.length > 200_000) throw new Error("Homepage content is too large.");
     try {
-      updates.home_content = JSON.parse(homeContent);
-    } catch (e) {
-      // If not valid JSON, ignore or handle
+      const parsed = JSON.parse(homeContent);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) updates.home_content = parsed;
+    } catch {
+      throw new Error("Homepage content could not be read.");
     }
   }
 

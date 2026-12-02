@@ -81,7 +81,7 @@ export async function activateEnrollment(enrollmentId: string) {
 
   // AUTOMATIC TENANT JOIN ON ACTIVATION
   if (enrollmentData.company_id) {
-    await ensureTenantMembership(enrollmentData.user_id, enrollmentData.company_id, "learner");
+    await ensureTenantMembership(enrollmentData.user_id, enrollmentData.company_id, "learner", { reactivate: true });
   }
 
   const slug = enrollmentData.courses?.slug;
@@ -152,7 +152,7 @@ export async function createManualEnrollment(
 
     // AUTOMATIC TENANT JOIN ON MANUAL ENROLLMENT
     if (course?.company_id) {
-      await ensureTenantMembership(targetUserId, course.company_id, "learner");
+      await ensureTenantMembership(targetUserId, course.company_id, "learner", { reactivate: true });
     }
   }
 

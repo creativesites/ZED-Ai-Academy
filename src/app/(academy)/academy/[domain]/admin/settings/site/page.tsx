@@ -1,62 +1,47 @@
-import { auth } from "@clerk/nextjs/server";
-import { createClient } from "@/lib/supabase/server";
-import { notFound, redirect } from "next/navigation";
-import { getCurrentTenantAccess } from "@/lib/tenants/access";
-import { SettingsForm } from "@/components/creator/settings-form";
-import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
+import { loadSiteAdmin, homeDraft } from "@/lib/site/server/admin";
+import { SiteStudio, type StudioPage } from "@/components/site-studio/SiteStudio";
 
-export const metadata = { title: "Branding & Site Settings — Academy Admin" };
+export const metadata = { title: "Site Studio" };
 
-export default async function SettingsPage({
+export default async function SiteStudioPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ domain: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { domain } = await params;
-  const { userId } = await auth();
-  if (!userId) {
-    redirect(`/sign-in?redirect_url=/academy/${domain}/admin/settings/site`);
-  }
+  const { page } = await searchParams;
+  const data = await loadSiteAdmin(domain);
+  const { tenant, pages } = data;
 
-  const supabase = createClient();
-  const { data: company } = await supabase
-    .from("companies")
-    .select("id, name, slug, logo_url, primary_color, home_template, home_content")
-    .eq("slug", domain)
-    .single();
+  const home = pages.find((p) => p.slug === "");
+  const initialPages: StudioPage[] = [
+    {
+      slug: "",
+      title: "Home",
+      exists: Boolean(home),
+      showInNav: true,
+      draft: homeDraft(data),
+      published: home?.published ?? null,
+      seo: home?.seo ?? { title: "", description: "", image: "" },
+    },
+    ...pages
+      .filter((p) => p.slug !== "")
+      .map((p) => ({ slug: p.slug, title: p.title, exists: true, showInNav: p.showInNav, draft: p.draft, published: p.published, seo: p.seo })),
+  ];
 
-  if (!company) notFound();
-
-  const access = await getCurrentTenantAccess(company.id);
-  const isAuthorized = access?.isSuperAdmin || access?.tenantRole === "company_admin";
-
-  if (!isAuthorized) {
-    redirect(`/academy/${company.slug}/admin`);
-  }
+  const v1 = tenant.home_content;
+  const hasV1 = Boolean(v1 && typeof v1 === "object" && Object.keys(v1 as object).length > 0);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-brand-soft to-white">
-      <div className="px-4 py-6 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-5">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-            Branding &amp; Design
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Customize your visual identity, landing page templates, and student experience.
-          </p>
-        </div>
-
-        <SettingsForm 
-          initialData={{
-            logo_url: company.logo_url || "",
-            primary_color: company.primary_color || DEFAULT_PRIMARY_COLOR,
-            home_template: company.home_template,
-            home_content: company.home_content || {},
-          }}
-          tenantSlug={company.slug}
-          academyName={company.name}
-        />
-      </div>
-    </div>
+    <SiteStudio
+      tenantSlug={tenant.slug}
+      academyName={tenant.name}
+      initialPages={initialPages}
+      initialSlug={page ?? ""}
+      ctx={data.ctx}
+      hasV1={hasV1}
+    />
   );
 }

@@ -145,7 +145,7 @@ export default async function TenantStudentDashboardPage({
 
   return (
     <div className="bg-slate-50 min-h-screen">
-      <TenantNavbar tenant={company} staffRole={isStaff ? staffRole : null} />
+      <TenantNavbar tenant={{ name: company.name, slug: company.slug, logo_url: company.logo_url, primary_color: company.primary_color }} staffRole={isStaff ? staffRole : null} />
 
       {isStaff && (
         <div className="bg-ink text-white border-b border-white/10">

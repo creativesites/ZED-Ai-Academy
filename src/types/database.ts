@@ -98,6 +98,8 @@ export interface Database {
           status: "active" | "suspended";
           suspended_reason: string | null;
           suspended_at: string | null;
+          brand: Json;
+          site_version: number;
           created_at: string;
           updated_at: string;
         };
@@ -117,6 +119,8 @@ export interface Database {
           status?: "active" | "suspended";
           suspended_reason?: string | null;
           suspended_at?: string | null;
+          brand?: Json;
+          site_version?: number;
           updated_at?: string;
         };
         Update: {
@@ -134,8 +138,74 @@ export interface Database {
           status?: "active" | "suspended";
           suspended_reason?: string | null;
           suspended_at?: string | null;
+          brand?: Json;
+          site_version?: number;
           updated_at?: string;
         };
+        Relationships: R;
+      };
+      academy_pages: {
+        Row: {
+          id: string;
+          company_id: string;
+          slug: string;
+          title: string;
+          position: number;
+          show_in_nav: boolean;
+          draft: Json;
+          published: Json | null;
+          seo: Json;
+          published_at: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          slug?: string;
+          title: string;
+          position?: number;
+          show_in_nav?: boolean;
+          draft?: Json;
+          published?: Json | null;
+          seo?: Json;
+          published_at?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          slug?: string;
+          title?: string;
+          position?: number;
+          show_in_nav?: boolean;
+          draft?: Json;
+          published?: Json | null;
+          seo?: Json;
+          published_at?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: R;
+      };
+      academy_page_versions: {
+        Row: {
+          id: string;
+          page_id: string;
+          company_id: string;
+          data: Json;
+          seo: Json;
+          published_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          page_id: string;
+          company_id: string;
+          data: Json;
+          seo?: Json;
+          published_by?: string | null;
+        };
+        Update: never;
         Relationships: R;
       };
       company_members: {

@@ -46,7 +46,7 @@ export function TenantAdminNavbar({ slug, name }: { slug: string; name: string }
     { label: "Classes", href: `${base}/classes`, icon: Layers },
     { label: "Staff", href: `${base}/staff`, icon: Users },
     { label: "Live Sessions", href: `${base}/live-sessions`, icon: Video },
-    { label: "Settings", href: `${base}/settings/site`, icon: Settings },
+    { label: "Settings", href: `${base}/settings`, icon: Settings },
   ];
 
   const isItemActive = (item: NavItem) => {

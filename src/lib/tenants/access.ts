@@ -15,7 +15,7 @@ export type TenantProfile = {
 };
 
 export async function getCurrentTenantAccess(companyId: string) {
-  const { userId, orgId: activeOrgId, orgRole: activeOrgRole } = await auth();
+  const { userId } = await auth();
   if (!userId) return null;
 
   const supabase = createClient();
@@ -40,29 +40,25 @@ export async function getCurrentTenantAccess(companyId: string) {
   const typedProfile = profile as TenantProfile | null;
   const typedMember = member as TenantMembership | null;
   const isOwner = Boolean(company?.admin_id && company.admin_id === userId);
-  const clerkMatchesOrg = activeOrgId === companyId;
-  const clerkRole = clerkMatchesOrg
-    ? ((activeOrgRole?.replace("org:", "") || "learner") as CompanyMemberRole)
-    : null;
-
-  const isClerkOrgAdmin = clerkMatchesOrg && activeOrgRole === "org:admin";
   const isPlatformSuperAdmin = typedProfile?.role === "super_admin";
   // Keep `isSuperAdmin` strictly for platform super-admins (fixes S4: org:admin is tenant owner, not platform super-admin)
   const isSuperAdmin = isPlatformSuperAdmin;
 
-  const effectiveRole: CompanyMemberRole | null =
-    isOwner || isClerkOrgAdmin
-      ? "company_admin"
-      : (typedMember?.role ?? clerkRole);
+  // The database (company_members, synced from Clerk by the webhook) is the only source of truth.
+  // The active Clerk org/role in the session is NOT trusted: it can be stale after an admin
+  // demotes or removes someone, which previously let removed admins keep access.
+  const effectiveRole: CompanyMemberRole | null = isOwner
+    ? "company_admin"
+    : (typedMember?.role ?? null);
 
   return {
     userId,
     profile: typedProfile,
     membership: typedMember,
-    isOwner: isOwner || isClerkOrgAdmin,
+    isOwner,
     isSuperAdmin,
     isPlatformSuperAdmin,
-    isMember: Boolean(typedMember || isOwner || clerkMatchesOrg),
+    isMember: Boolean(typedMember || isOwner),
     tenantRole: effectiveRole,
   };
 }

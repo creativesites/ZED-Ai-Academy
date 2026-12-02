@@ -6,6 +6,35 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { getCurrentTenantAccess } from "@/lib/tenants/access";
 import { canAccessTenantAdmin } from "@/lib/tenants/admin-helpers";
 import type { ParsedStudentRow } from "@/lib/tenants/student-csv";
+import { appUrl } from "@/lib/brand";
+
+type ServiceClient = ReturnType<typeof createServiceClient>;
+
+/** Throws unless the course and cohort (when given) belong to this academy. */
+async function assertBelongsToCompany(
+  supabase: ServiceClient,
+  companyId: string,
+  ids: { courseId?: string | null; cohortId?: string | null }
+) {
+  if (ids.courseId) {
+    const { data } = await supabase
+      .from("courses")
+      .select("id")
+      .eq("id", ids.courseId)
+      .eq("company_id", companyId)
+      .maybeSingle();
+    if (!data) throw new Error("Course not found in this academy.");
+  }
+  if (ids.cohortId) {
+    const { data } = await supabase
+      .from("classroom_groups")
+      .select("id")
+      .eq("id", ids.cohortId)
+      .eq("company_id", companyId)
+      .maybeSingle();
+    if (!data) throw new Error("Class not found in this academy.");
+  }
+}
 
 async function requireTenantStaff(companyId: string) {
   const { userId } = await auth();
@@ -55,6 +84,9 @@ export async function selfEnrollTenantAdmin(
     .single();
 
   if (!course) throw new Error("Course not found in this academy.");
+  await assertBelongsToCompany(supabase, companyId, {
+    cohortId: cohortId && cohortId !== "all" ? cohortId : null,
+  });
 
   const { data: existingEnrollment } = await supabase
     .from("enrollments")
@@ -125,6 +157,7 @@ export async function enrollOrInviteTenantStudents(input: {
   courseId?: string | null;
   cohortId?: string | null;
   students: ParsedStudentRow[];
+  /** @deprecated Ignored: invite links always use the configured app URL. */
   appOrigin?: string;
 }): Promise<BulkInviteResult> {
   const { supabase, company } = await requireTenantStaff(input.companyId);
@@ -136,16 +169,16 @@ export async function enrollOrInviteTenantStudents(input: {
     throw new Error("No valid student emails provided.");
   }
 
+  await assertBelongsToCompany(supabase, company.id, { courseId, cohortId });
+
   const batch = input.students.slice(0, 200);
   let enrolledCount = 0;
   let invitedCount = 0;
   let alreadyEnrolledCount = 0;
   const failed: { email: string; reason: string }[] = [];
 
-  const origin =
-    input.appOrigin ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    "https://zed-ai-academy.vercel.app";
+  // Never trust a client-supplied origin for links that go out in emails.
+  const origin = appUrl();
 
   const joinParams = new URLSearchParams();
   if (courseId) joinParams.set("courseId", courseId);

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import TenantHomeNavBar from "@/components/tenant/TenantHomeNavBar";
+import { getPublicTenant, toClientTenant } from "@/lib/tenants/public";
 import { getCurrentTenantAccess, isTeachingRole } from "@/lib/tenants/access";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
 
@@ -64,11 +65,7 @@ export default async function TenantCourseDetailPage({ params, searchParams }: P
   const { userId } = await auth();
 
   // 1. Fetch Tenant
-  const { data: tenant } = await supabase
-    .from("companies")
-    .select("*")
-    .eq("slug", domain)
-    .single();
+  const tenant = await getPublicTenant(domain);
 
   if (!tenant) notFound();
 
@@ -158,7 +155,7 @@ export default async function TenantCourseDetailPage({ params, searchParams }: P
     <div className="min-h-screen bg-slate-50/50 pb-24">
       {/* Fixed Tenant Header */}
       <TenantHomeNavBar
-        tenant={tenant}
+        tenant={toClientTenant(tenant)}
         template={tenant.home_template || "modern"}
         userId={userId || ""}
         role={tenantRole || ""}

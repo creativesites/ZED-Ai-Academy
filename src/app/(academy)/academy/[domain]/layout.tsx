@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
+import { getPublicTenant } from "@/lib/tenants/public";
 
 export default async function TenantLayout({
   children,
@@ -17,11 +18,7 @@ export default async function TenantLayout({
   const { userId } = await auth();
 
   // Fetch tenant info from companies table
-  const { data: tenant } = await supabase
-    .from("companies")
-    .select("*")
-    .eq("slug", domain)
-    .single();
+  const tenant = await getPublicTenant(domain);
 
   if (!tenant) {
     notFound();
