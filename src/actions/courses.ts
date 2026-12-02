@@ -270,6 +270,37 @@ async function publishCourseImpl(courseId: string, publish: boolean, tenantSlug?
   }
 }
 
+async function setCourseOnMainHomeImpl(courseId: string, show: boolean, tenantSlug?: string) {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+
+  const supabase = createClient();
+  await assertCanManageCourse(supabase, courseId, userId);
+
+  if (show) {
+    const { data: course } = await supabase
+      .from("courses")
+      .select("status, company_id")
+      .eq("id", courseId)
+      .maybeSingle();
+    if (course?.status !== "published") {
+      throw new Error("Publish the course before showing it on the CS Learn homepage.");
+    }
+    if (!course.company_id) throw new Error("Only academy courses can be shown on the CS Learn homepage.");
+  }
+
+  const { error } = await supabase
+    .from("courses")
+    .update({ show_on_main_home: show })
+    .eq("id", courseId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/");
+  revalidatePath("/courses");
+  revalidatePath(`/creator/courses/${courseId}`);
+  if (tenantSlug) revalidatePath(getCourseEditorPath(courseId, tenantSlug));
+}
+
 async function deleteCourseImpl(courseId: string, tenantSlug?: string) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
@@ -299,4 +330,8 @@ export async function publishCourse(...args: Parameters<typeof publishCourseImpl
 
 export async function deleteCourse(...args: Parameters<typeof deleteCourseImpl>) {
   return toActionResult("deleteCourse", () => deleteCourseImpl(...args));
+}
+
+export async function setCourseOnMainHome(...args: Parameters<typeof setCourseOnMainHomeImpl>) {
+  return toActionResult("setCourseOnMainHome", () => setCourseOnMainHomeImpl(...args));
 }

@@ -128,11 +128,6 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
     );
   }
 
-  // Redirect apex /courses to the platform academy (CS Learn)
-  if (!isTenantSubdomain && (pathname === '/courses' || pathname === '/courses/')) {
-    return NextResponse.redirect(new URL('/academy/creativesites', `${protocol}://${hostname}`));
-  }
-
   // Signed-in users on auth pages are redirected to resolve their landing destination (F6: allow /)
   if (userId && !isTenantSubdomain && (pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up'))) {
     const afterSignInUrl = new URL('/after-sign-in', req.url);

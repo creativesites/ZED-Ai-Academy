@@ -180,6 +180,8 @@ export interface Database {
           price_type: PriceType;
           price_amount: number | null;
           is_featured: boolean;
+          show_on_main_home: boolean;
+          main_home_flagged_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -196,6 +198,7 @@ export interface Database {
           price_type?: PriceType;
           price_amount?: number | null;
           is_featured?: boolean;
+          show_on_main_home?: boolean;
         };
         Update: {
           slug?: string;
@@ -209,6 +212,7 @@ export interface Database {
           price_type?: PriceType;
           price_amount?: number | null;
           is_featured?: boolean;
+          show_on_main_home?: boolean;
         };
         Relationships: R;
       };

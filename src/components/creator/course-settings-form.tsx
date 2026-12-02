@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { updateCourse, publishCourse, deleteCourse } from "@/actions/courses";
+import { updateCourse, publishCourse, deleteCourse, setCourseOnMainHome } from "@/actions/courses";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +19,7 @@ import {
   Upload,
   X,
   CircleDollarSign,
+  Globe,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -48,6 +49,8 @@ export function CourseSettingsForm({
     companyClasses.filter((g) => g.course_id === course.id).map((g) => g.id)
   );
   const [uploading, setUploading] = useState(false);
+  const [onMainHome, setOnMainHome] = useState(Boolean(course.show_on_main_home));
+  const [mainHomePending, startMainHome] = useTransition();
 
   const showsPriceAmount = priceType === "one_time" || priceType === "both";
 
@@ -82,6 +85,24 @@ export function CourseSettingsForm({
         router.refresh();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Unable to change publish status.");
+      }
+    });
+  }
+
+  function handleMainHomeToggle() {
+    const target = !onMainHome;
+    startMainHome(async () => {
+      try {
+        await unwrapAction(setCourseOnMainHome(course.id, target, tenantSlug));
+        setOnMainHome(target);
+        toast.success(
+          target
+            ? "Course will be showcased on the CS Learn homepage and course catalogue."
+            : "Course removed from the CS Learn homepage."
+        );
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Unable to update homepage visibility.");
       }
     });
   }
@@ -143,6 +164,44 @@ export function CourseSettingsForm({
           </Button>
         </div>
       </section>
+
+      {/* Showcase on the CS Learn main site */}
+      {course.company_id && (
+        <section className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                  onMainHome ? "bg-brand-soft text-brand-text" : "bg-slate-100 text-slate-500"
+                }`}
+              >
+                <Globe className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-base font-bold text-ink">Show on CS Learn home</p>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
+                  {onMainHome
+                    ? "Listed in the CS Learn course catalogue. Homepage slots are shared fairly between academies, so it may rotate in and out of the 12 homepage spots."
+                    : "Showcase this course on the main CS Learn site. Learners who sign up from there join your academy."}
+                  {status !== "published" && !onMainHome && " Publish the course first."}
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              role="switch"
+              aria-checked={onMainHome}
+              onClick={handleMainHomeToggle}
+              disabled={mainHomePending || (!onMainHome && status !== "published")}
+              variant={onMainHome ? "outline" : "default"}
+              className="h-11 w-full sm:w-auto rounded-xl px-6 text-sm font-bold"
+            >
+              {mainHomePending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {onMainHome ? "Remove from CS Learn home" : "Show on CS Learn home"}
+            </Button>
+          </div>
+        </section>
+      )}
 
       <form action={handleSubmit} className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-2">
