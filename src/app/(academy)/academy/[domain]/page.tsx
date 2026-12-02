@@ -13,6 +13,8 @@ import type { CSSProperties } from "react";
 import { getCurrentTenantAccess } from "@/lib/tenants/access";
 import TenantHomeNavBar from "@/components/tenant/TenantHomeNavBar";  
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
+import { TestimonialsSection } from "@/components/marketing/testimonials-section";
+import { averageRating, loadAcademyTestimonials } from "@/lib/tenants/testimonials-server";
 
 
 type TenantHomeContent = {
@@ -76,11 +78,14 @@ export default async function TenantHomePage({ params }: { params: Promise<{ dom
     .eq("company_id", tenant.id)
     .not("completed_at", "is", null);
 
-  // Calculate dynamic stats
+  const testimonials = await loadAcademyTestimonials(tenant.id);
+  const avgRating = averageRating(testimonials);
+
+  // Real stats only — no invented numbers.
   const stats = {
     students: (studentCount || 0) > 100 ? `${(studentCount || 0).toLocaleString()}+` : (studentCount || 0).toString(),
-    rating: "4.9/5", // Hardcoded for now unless we have reviews
-    success: studentCount ? `${Math.round(((completionCount || 0) / (studentCount || 1)) * 100)}%` : "95%"
+    rating: avgRating ? `${avgRating}/5` : "New",
+    success: studentCount ? `${Math.round(((completionCount || 0) / (studentCount || 1)) * 100)}%` : "—"
   };
 
   return (
@@ -111,6 +116,13 @@ export default async function TenantHomePage({ params }: { params: Promise<{ dom
           template={template}
           adminProfile={adminProfile}
           stats={stats}
+        />
+        <TestimonialsSection
+          testimonials={testimonials}
+          eyebrow="Reviews"
+          title={`What learners say about ${tenant.name}`}
+          shareHref={isMember ? `/share-your-experience?academy=${tenant.slug}` : undefined}
+          dark={template === "dark_mode"}
         />
       </main>
 

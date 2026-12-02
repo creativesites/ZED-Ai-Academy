@@ -41,6 +41,9 @@ export type TutorVocabSource = "lesson" | "mistake" | "manual";
 export type TutorUsageKind = "live_audio_in" | "live_audio_out" | "tts" | "transcribe" | "llm" | "image";
 
 type R = [];
+export type TestimonialScope = "platform" | "academy";
+export type TestimonialStatus = "pending" | "approved" | "rejected";
+export type TestimonialAuthorRole = "owner" | "teacher" | "student" | "company";
 
 export interface Database {
   public: {
@@ -518,6 +521,57 @@ export interface Database {
           seat_count?: number;
           current_period_start?: string | null;
           current_period_end?: string | null;
+        };
+        Relationships: R;
+      };
+      testimonials: {
+        Row: {
+          id: string;
+          scope: TestimonialScope;
+          company_id: string | null;
+          author_profile_id: string;
+          author_name: string;
+          author_title: string | null;
+          author_role: TestimonialAuthorRole;
+          author_avatar_url: string | null;
+          rating: number;
+          quote: string;
+          status: TestimonialStatus;
+          promoted_to_platform: boolean;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          scope: TestimonialScope;
+          company_id?: string | null;
+          author_profile_id: string;
+          author_name: string;
+          author_title?: string | null;
+          author_role: TestimonialAuthorRole;
+          author_avatar_url?: string | null;
+          rating: number;
+          quote: string;
+          status?: TestimonialStatus;
+          promoted_to_platform?: boolean;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          author_name?: string;
+          author_title?: string | null;
+          author_role?: TestimonialAuthorRole;
+          author_avatar_url?: string | null;
+          rating?: number;
+          quote?: string;
+          status?: TestimonialStatus;
+          promoted_to_platform?: boolean;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          updated_at?: string;
         };
         Relationships: R;
       };
@@ -2471,3 +2525,5 @@ export type VocabItem = Database["public"]["Tables"]["vocab_items"]["Row"];
 export type LearnerVocab = Database["public"]["Tables"]["learner_vocab"]["Row"];
 export type TutorSettings = Database["public"]["Tables"]["tutor_settings"]["Row"];
 export type AiUsageLedgerEntry = Database["public"]["Tables"]["ai_usage_ledger"]["Row"];
+
+export type Testimonial = Database["public"]["Tables"]["testimonials"]["Row"];

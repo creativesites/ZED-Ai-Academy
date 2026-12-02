@@ -17,6 +17,7 @@ import {
   UserCheck,
   MoreHorizontal,
   Sparkles,
+  MessageSquareQuote,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ export function TenantAdminNavbar({ slug, name }: { slug: string; name: string }
     { label: "Classes", href: `${base}/classes`, icon: Layers },
     { label: "Staff", href: `${base}/staff`, icon: Users },
     { label: "Live Sessions", href: `${base}/live-sessions`, icon: Video },
+    { label: "Testimonials", shortLabel: "Reviews", href: `${base}/testimonials`, icon: MessageSquareQuote },
     { label: "Settings", href: `${base}/settings/site`, icon: Settings },
   ];
 

@@ -32,6 +32,15 @@ export function TemplateRenderer({ tenant, courses, membership, content, brandCo
   const ctaTitle = content.cta_title || "Start Your Journey Today";
   const ctaButton = content.cta_button || "Enroll Now";
 
+  // Real stats fill any figure the owner hasn't set, so templates never show invented numbers.
+  content = {
+    ...content,
+    stats_students: content.stats_students || stats?.students,
+    stats_rating: content.stats_rating || stats?.rating,
+    stats_success: content.stats_success || stats?.success,
+    stats_students_tutor: content.stats_students_tutor || stats?.students,
+  };
+
   const sharedProps = { 
     tenant, 
     courses, 

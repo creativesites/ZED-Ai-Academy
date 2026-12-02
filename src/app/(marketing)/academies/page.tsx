@@ -99,7 +99,7 @@ export default async function AcademiesPage(props: { searchParams: Promise<{ int
               <PlusCircle className="h-8 w-8 shrink-0 text-brand-electric" />
               <div>
                 <p className="font-black">Want to teach your own courses?</p>
-                <p className="text-sm text-white/60">Launch your own branded academy. It's free during launch.</p>
+                <p className="text-sm text-white/60">Launch your own branded academy. It&apos;s free during launch.</p>
               </div>
             </div>
             <Link href="/sign-up?role=company_admin" className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover">

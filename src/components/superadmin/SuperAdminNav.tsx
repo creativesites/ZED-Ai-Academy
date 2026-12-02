@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   ExternalLink,
   Sparkles,
+  MessageSquareQuote,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { name: "Academies", href: "/superadmin/tenants", icon: Building2 },
   { name: "Users & Roles", href: "/superadmin/users", icon: Users },
   { name: "Courses", href: "/superadmin/courses", icon: BookOpen },
+  { name: "Testimonials", href: "/superadmin/testimonials", icon: MessageSquareQuote },
   { name: "Avatar Lab", href: "/superadmin/avatar-lab", icon: Sparkles },
   { name: "Settings", href: "/superadmin/settings", icon: Settings },
 ];
