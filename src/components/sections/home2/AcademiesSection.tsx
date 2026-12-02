@@ -17,7 +17,7 @@ export default async function AcademiesSection() {
 
   // Fetch course counts per company
   const { data: courseRows } = companyIds.length > 0
-    ? await supabase.from("courses").select("company_id").in("company_id", companyIds)
+    ? await supabase.from("courses").select("company_id").eq("status", "published").in("company_id", companyIds)
     : { data: [] };
 
   const courseCountsMap = new Map<string, number>();
@@ -28,6 +28,8 @@ export default async function AcademiesSection() {
   });
 
   if (!companies || companies.length === 0) return null;
+  // Flagship first, then the rest in signup order.
+  companies.sort((a, b) => Number(b.slug === "creativesites") - Number(a.slug === "creativesites"));
 
   return (
     <section id="academies" className="py-24 bg-slate-50/80 border-t border-b border-slate-200/60">
@@ -37,14 +39,14 @@ export default async function AcademiesSection() {
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-50 text-brand-text border border-orange-200/60 text-xs font-black uppercase tracking-wider mb-4">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Multi-Tenant Network</span>
+            <span>Academies on CS Learn</span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight leading-tight uppercase">
             Featured <span className="text-brand-text">Academies</span>
           </h2>
           <p className="mt-4 text-slate-600 text-sm sm:text-base leading-relaxed">
-            Explore independent AI learning portals and teaching studios powered by CS Learn. 
-            Each academy features custom curricula, certified instructors, and dedicated classrooms.
+            Every academy runs its own courses, teachers and classrooms on CS Learn.
+            Visit one, or launch your own.
           </p>
         </div>
 
@@ -80,7 +82,7 @@ export default async function AcademiesSection() {
 
                     {isPlatform && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20 uppercase tracking-wider">
-                        Platform Core
+                        Flagship
                       </span>
                     )}
                   </div>
@@ -94,7 +96,7 @@ export default async function AcademiesSection() {
 
                   <div className="mt-4 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
                     <BookOpen className="h-3.5 w-3.5 text-slate-400" />
-                    <span>{courseCount} published course(s)</span>
+                    <span>{courseCount} published course{courseCount === 1 ? "" : "s"}</span>
                   </div>
                 </div>
 

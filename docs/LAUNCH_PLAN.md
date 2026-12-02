@@ -1,6 +1,17 @@
 # CS Learn — Production Launch Plan
 
-Status: **planning (agreed in grill session, Dec 2026)**. Course outlines below need final approval before seed files are written.
+Status: **course outlines approved. Platform features §5.1–5.7 built** on branch `claude/creative-sites-learning-planning-ahfzg2`. Next: course seeds (§5.8).
+
+### Deploy checklist for the platform features
+Apply these migrations, in order, before or with the code:
+1. `20261202000000_flagship_rename_creativesites.sql`: renames `zedai` → `creativesites` and re-points `platform_tenant_id()`
+2. `20261202000100_courses_show_on_main_home.sql`
+3. `20261202000200_testimonials.sql`
+4. `20261202000300_teams.sql`
+
+After deploying, check:
+- `/academy/zedai` redirects to `/academy/creativesites`.
+- If tenant subdomains are in use, add `creativesites.<root>` in DNS/Vercel (the old `zedai.<root>` redirects there).
 
 ---
 
