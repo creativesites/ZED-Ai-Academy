@@ -43,11 +43,13 @@ function normalizeDemoScene(scene: SceneArtboard): DemoScene {
     scene === "Scene_TeaHouse" ||
     scene === "Scene_Cafe" ||
     scene === "Scene_Rooftop" ||
-    scene === "Scene_Clinic"
+    scene === "Scene_Clinic" ||
+    scene === "Scene_Classroom" ||
+    scene === "Scene_Studio"
   ) {
     return scene;
   }
-  return "Scene_Clinic";
+  return "Scene_Classroom";
 }
 
 function extractVoiceName(voice: unknown): string {

@@ -11,12 +11,12 @@ import { BRAND_COLORS } from "@/lib/brand";
 // Glyphs follow the scene's language, so a Spanish café does not float Chinese characters.
 const GLYPHS: Record<SceneArtboard, readonly string[]> = {
   Scene_TeaHouse: ["你", "好", "学", "谢", "水", "山", "天", "茶", "ní", "hǎo", "xièxie", "ā", "ǒ"],
-  Scene_Cafe: ["¡Hola!", "café", "ñ", "¿", "gracias", "por favor", "té", "á", "é", "pan", "sí"],
-  Scene_Rooftop: ["Bonjour", "merci", "ç", "é", "è", "à", "pain", "café", "oui", "ô", "s'il vous plaît"],
+  Scene_Cafe: ["{ }", "def", "=>", "[]", "✓", "for", "0", "1", "return", "λ", "?"],
+  Scene_Rooftop: ["ROI", "KPI", "→", "%", "30d", "✓", "Q1", "plan", "goal", "+"],
   Scene_Clinic: ["Hello", "pain", "how", "when", "where", "breathe", "ache", "fever", "rest", "?"],
   // Subject-neutral scenes: the marks of any lesson, not one language.
-  Scene_Classroom: ["?", "✓", "+", "=", "÷", "%", "→", "1", "2", "3", "A", "B", "π", "Δ"],
-  Scene_Studio: ["idea", "why", "how", "→", "✓", "?", "!", "+", "=", "…"],
+  Scene_Classroom: ["?", "✓", "+", "=", "÷", "%", "→", "1", "2", "3", "x²", "π", "Δ"],
+  Scene_Studio: ["role", "why", "how", "→", "✓", "?", "!", "+", "=", "…"],
 };
 
 type Particle = { x: number; y: number; size: number; speed: number; alpha: number; glyph: string };

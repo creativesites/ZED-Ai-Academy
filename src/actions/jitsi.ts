@@ -1,6 +1,7 @@
 "use server";
 
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { currentUser } from "@clerk/nextjs/server";
@@ -309,6 +310,110 @@ export async function generateJitsiToken(
     return {
       success: false,
       error: error?.message || "Failed to generate session token.",
+    };
+  }
+}
+
+export type PublicLiveDemoResult =
+  | {
+      success: true;
+      token: string;
+      appId: string;
+      roomName: string;
+      displayName: string;
+      durationSeconds: number;
+      expiresAt: number;
+    }
+  | {
+      success: false;
+      error: string;
+    };
+
+const PUBLIC_DEMO_DURATION_SECONDS = 10 * 60; // Strict 10-minute sandbox window
+const PUBLIC_DEMO_ROOM_PATTERN = /^cslearn-demo-[a-z0-9]{6,16}$/;
+
+/**
+ * Generates a strictly time-boxed (10-minute) Jitsi JaaS JWT for the public /live-class
+ * interactive showcase. Recording, livestreaming, transcription, and outbound calls are
+ * permanently disabled on public demo tokens, and room names are locked to the
+ * `cslearn-demo-*` sandbox namespace so real academy classrooms cannot be accessed.
+ */
+export async function generatePublicLiveDemoToken(input?: {
+  displayName?: string;
+  roomName?: string;
+}): Promise<PublicLiveDemoResult> {
+  try {
+    const { appId, kid, privateKey } = loadJitsiConfig();
+
+    let signedInUser: Awaited<ReturnType<typeof currentUser>> = null;
+    try {
+      signedInUser = await currentUser();
+    } catch {
+      signedInUser = null;
+    }
+
+    const rawName = (input?.displayName ?? "").trim().slice(0, 60);
+    const clerkName = signedInUser
+      ? `${signedInUser.firstName || ""} ${signedInUser.lastName || ""}`.trim() ||
+        signedInUser.username ||
+        ""
+      : "";
+    const displayName = rawName || clerkName || "Guest Educator";
+
+    const requestedRoom = (input?.roomName ?? "").trim().toLowerCase();
+    const resolvedRoomName = PUBLIC_DEMO_ROOM_PATTERN.test(requestedRoom)
+      ? requestedRoom
+      : `cslearn-demo-${crypto.randomBytes(5).toString("hex")}`;
+
+    const participantId = signedInUser?.id || `guest-${crypto.randomBytes(6).toString("hex")}`;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const expSec = nowSec + PUBLIC_DEMO_DURATION_SECONDS;
+
+    const jwtToken = jwt.sign(
+      {
+        aud: "jitsi",
+        context: {
+          user: {
+            id: participantId,
+            name: displayName,
+            avatar: signedInUser?.imageUrl || "",
+            email: signedInUser?.emailAddresses?.[0]?.emailAddress || "",
+            moderator: "true",
+          },
+          features: {
+            livestreaming: "false",
+            recording: "false",
+            transcription: "false",
+            "outbound-call": "false",
+          },
+        },
+        iss: "chat",
+        room: resolvedRoomName,
+        sub: appId,
+        exp: expSec,
+        nbf: nowSec - 10,
+      },
+      privateKey,
+      {
+        algorithm: "RS256",
+        header: { kid, typ: "JWT", alg: "RS256" },
+      }
+    );
+
+    return {
+      success: true,
+      token: jwtToken,
+      appId,
+      roomName: resolvedRoomName,
+      displayName,
+      durationSeconds: PUBLIC_DEMO_DURATION_SECONDS,
+      expiresAt: expSec * 1000,
+    };
+  } catch (error: any) {
+    console.error("Error generating public live demo token:", error);
+    return {
+      success: false,
+      error: error?.message || "Live classroom demo is temporarily unavailable.",
     };
   }
 }

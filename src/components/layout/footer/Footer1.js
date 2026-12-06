@@ -48,6 +48,8 @@ export default function Footer1() {
                                     <ul className="footer-one__quick-links-list">
                                         <li><Link href="/"><span className="icon-right-arrow1"></span> Home</Link></li>
                                         <li><Link href="/courses"><span className="icon-right-arrow1"></span> Public Courses</Link></li>
+                                        <li><Link href="/ai-tutor"><span className="icon-right-arrow1"></span> AI Tutor Studio</Link></li>
+                                        <li><Link href="/live-class"><span className="icon-right-arrow1"></span> Live Classroom Demo</Link></li>
                                         <li><Link href="/#academies"><span className="icon-right-arrow1"></span> Featured Academies</Link></li>
                                         <li><Link href="/launch-your-academy"><span className="icon-right-arrow1"></span> Launch Your Academy (Free)</Link></li>
                                         <li><Link href="/about"><span className="icon-right-arrow1"></span> About Us</Link></li>

@@ -17,6 +17,9 @@ export default function Menu() {
                 <Link href="/ai-tutor">AI Tutor</Link>
             </li>
             <li>
+                <Link href="/live-class">Live Class</Link>
+            </li>
+            <li>
                 <Link href="/about">About</Link>
             </li>
             <li>

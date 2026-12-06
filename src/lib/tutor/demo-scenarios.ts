@@ -1,18 +1,34 @@
 import type { TutorEvent } from "./events.ts";
 import type { TutorReportContent } from "./report-model.ts";
 
-// The four public showcase scenarios, in code (no database). Each has a persona, the beats and target
-// items the live demo API uses as prompt context, and a scripted turn sequence for the zero-cost
-// "Watch the demo" mode. Pure data: relative imports only, no React, so node:test can check it.
+// The six public showcase scenarios, in code (no database): five general-tutor disciplines across
+// AI, software engineering, business, mathematics, and healthcare, plus one language scene (Mandarin).
+// Each has a persona, the beats and target items the live demo API uses as prompt context, and a
+// scripted turn sequence for the zero-cost "Watch demo" mode. Pure data: relative imports only,
+// no React, so node:test can check it directly.
 
-export const DEMO_SCENARIO_KEYS = ["zh-tea-house", "es-cafe", "fr-boulangerie", "health-intake"] as const;
+export const DEMO_SCENARIO_KEYS = [
+  "ai-prompt-lab",
+  "python-debug",
+  "business-pitch",
+  "math-exam-prep",
+  "health-intake",
+  "zh-tea-house",
+] as const;
 export type DemoScenarioKey = (typeof DEMO_SCENARIO_KEYS)[number];
 
-export const DEMO_SCENES = ["Scene_TeaHouse", "Scene_Cafe", "Scene_Rooftop", "Scene_Clinic"] as const;
+export const DEMO_SCENES = [
+  "Scene_Studio",
+  "Scene_Cafe",
+  "Scene_Rooftop",
+  "Scene_Classroom",
+  "Scene_Clinic",
+  "Scene_TeaHouse",
+] as const;
 export type DemoScene = (typeof DEMO_SCENES)[number];
 
-/** Keys of the Rive cast in design/rive/presets.json, resolved to looks in the client. */
-export type DemoPresetKey = "lin" | "sofia" | "camille" | "tendai";
+/** Keys of the Rive cast resolved via personaPreset() in the client. */
+export type DemoPresetKey = "tinashe" | "banda" | "amina" | "chanda" | "tendai" | "lin";
 
 export type DemoBeat = { id: string; goal: string; targetItems?: string[] };
 
@@ -38,22 +54,26 @@ export type ScriptedDemo = {
 
 export type DemoScenario = {
   key: DemoScenarioKey;
+  /** Subject/discipline category displayed in the showcase picker. */
+  field?: string;
+  /** Short setting label for the scene card. */
+  place?: string;
   title: string;
   /** One line for the picker card. */
   blurb: string;
   goal: string;
   level: string;
-  language: "zh" | "es" | "fr" | "en";
-  skillPack: "language-zh" | "language-es" | "language-fr" | "general-tutor";
+  language: "en" | "zh" | "es" | "fr";
+  skillPack: "general-tutor" | "language-zh" | "language-es" | "language-fr";
   maxMinutes: number;
   allowedModes: ("voice" | "text")[];
   scene: DemoScene;
   persona: DemoPersona;
   beats: DemoBeat[];
   targetItems: DemoTargetItem[];
-  /** Extra role instructions for the prompt (used for the training simulation). */
+  /** Extra role instructions for the prompt (used for simulations and strict rubrics). */
   roleNotes?: string;
-  /** Two colours for the picker thumbnail, from the scene's dusk palette. */
+  /** Two colours for the picker thumbnail accent bar. */
   thumb: { from: string; to: string };
   scripted: ScriptedDemo;
   /** The report shown at the end of the scripted demo. */
@@ -61,6 +81,61 @@ export type DemoScenario = {
 };
 
 export const DEMO_MAX_MINUTES = 6;
+
+const TINASHE: DemoPersona = {
+  id: "coach-tinashe",
+  name: "Coach Tinashe",
+  displayName: "Coach Tinashe",
+  languages: ["en"],
+  preset: "tinashe",
+  voiceName: "Puck",
+  personalityPrompt:
+    "You are Coach Tinashe, a sharp, encouraging AI systems educator who coaches professionals on writing reliable, structured prompts for real workplace workflows. You give concise critiques, highlight missing constraints, and use the Teaching Board to show before-and-after improvements.",
+};
+
+const BANDA: DemoPersona = {
+  id: "mentor-banda",
+  name: "Mentor Banda",
+  displayName: "Mentor Banda",
+  languages: ["en"],
+  preset: "banda",
+  voiceName: "Fenrir",
+  personalityPrompt:
+    "You are Mentor Banda, a calm senior software engineer who teaches Python debugging by guiding learners to trace state step by step instead of handing them the answer. You praise clear reasoning and put short code snippets on the Teaching Board.",
+};
+
+const AMINA: DemoPersona = {
+  id: "advisor-amina",
+  name: "Advisor Amina",
+  displayName: "Advisor Amina",
+  languages: ["en"],
+  preset: "amina",
+  voiceName: "Aoede",
+  personalityPrompt:
+    "You are Advisor Amina, a pragmatic corporate strategy and finance mentor who prepares founders and sales teams for executive pitches. You push for concrete metrics, unit economics, and crisp closing asks.",
+};
+
+const CHANDA: DemoPersona = {
+  id: "prof-chanda",
+  name: "Prof. Chanda",
+  displayName: "Prof. Chanda",
+  languages: ["en"],
+  preset: "chanda",
+  voiceName: "Leda",
+  personalityPrompt:
+    "You are Prof. Chanda, a patient mathematics educator who breaks quadratic equations and exam word problems into calm, repeatable steps on the Teaching Board. You check sign mistakes gently and celebrate each unlocked step.",
+};
+
+const TENDAI: DemoPersona = {
+  id: "nurse-tendai",
+  name: "Nurse Tendai",
+  displayName: "Nurse Tendai",
+  languages: ["en"],
+  preset: "tendai",
+  voiceName: "Charon",
+  personalityPrompt:
+    "You are Nurse Tendai, an experienced nurse who runs clinical communication training simulations. In this scene you play the patient, Mr Mwansa, and stay in character.",
+};
 
 const LIN: DemoPersona = {
   id: "lin-laoshi",
@@ -73,45 +148,627 @@ const LIN: DemoPersona = {
     "You are Lín Lǎoshī, a patient, warm Mandarin teacher who runs a quiet tea house. You are precise about tones, encouraging, and never rush the learner.",
 };
 
-const SOFIA: DemoPersona = {
-  id: "sofia",
-  name: "Sofía",
-  displayName: "Sofía",
-  languages: ["es", "en"],
-  preset: "sofia",
-  voiceName: "Aoede",
-  personalityPrompt:
-    "You are Sofía, a cheerful barista in Seville who teaches Spanish through everyday café talk. You are warm, a little playful, and patient.",
+const AI_PROMPT_LAB: DemoScenario = {
+  key: "ai-prompt-lab",
+  field: "AI & Automation",
+  place: "Prompt Studio",
+  title: "Structuring a reliable AI prompt",
+  blurb: "Turn a vague workplace request into a repeatable prompt with role, context, constraints, and output format.",
+  goal: "Upgrade a vague prompt by adding a role, audience constraints, and a structured output format.",
+  level: "Applied AI · All teams",
+  language: "en",
+  skillPack: "general-tutor",
+  maxMinutes: DEMO_MAX_MINUTES,
+  allowedModes: ["voice", "text"],
+  scene: "Scene_Studio",
+  persona: TINASHE,
+  beats: [
+    { id: "diagnose", goal: "Spot what is missing from a vague prompt.", targetItems: ["role", "constraints", "output format"] },
+    { id: "rewrite", goal: "Rewrite the prompt with clear role, context, and length limit.", targetItems: ["Act as", "under 120 words", "bullet points"] },
+    { id: "verify", goal: "Add a guardrail so the AI does not invent facts.", targetItems: ["only use the notes provided"] },
+  ],
+  targetItems: [
+    { text: "Role + Audience", meaning: "Tells the model whose perspective and tone to adopt" },
+    { text: "Concrete Constraints", meaning: "Word count, exclusions, and must-include details" },
+    { text: "Output Schema", meaning: "Exact structure such as bullets, JSON, or a 3-row table" },
+    { text: "Grounding Guardrail", meaning: "Prevents fabricated numbers or unsupported claims" },
+  ],
+  roleNotes:
+    "Coach the learner to improve a real workplace prompt for summarizing a client meeting. Keep turns concise, put frameworks on the Teaching Board, and challenge vague wording kindly.",
+  thumb: { from: "#075BEB", to: "#0B2545" },
+  scripted: {
+    learnerLines: [
+      null,
+      "It doesn't say who the summary is for or what format to use.",
+      "Act as a project manager. Summarize these notes into three bullet points under 120 words for our executive team.",
+      "Only use facts from the meeting notes, and list any open questions separately.",
+    ],
+    turns: [
+      [
+        { type: "gesture", name: "wave" },
+        { type: "mood", mood: "warm", intensity: 80 },
+        {
+          type: "show_board",
+          kind: "steps",
+          title: "The 4-Part Prompt Blueprint",
+          items: [
+            "1. Role & audience (who is writing, for whom)",
+            "2. Task & context (what source data to use)",
+            "3. Output format & length limit",
+            "4. Grounding guardrail (no invented facts)",
+          ],
+          revealed: 2,
+        },
+        {
+          type: "say",
+          text: "Welcome to Prompt Studio. I'm Coach Tinashe. Suppose a colleague types: 'Summarize this meeting.' Why does that prompt usually disappoint?",
+        },
+        {
+          type: "listen",
+          expect: "It misses the audience and output format",
+          hint: "Think about what the AI has to guess when a prompt is one line.",
+        },
+      ],
+      [
+        { type: "gesture", name: "nod" },
+        { type: "mood", mood: "happy" },
+        { type: "advance_scene", beat: "rewrite" },
+        {
+          type: "show_board",
+          kind: "compare",
+          title: "Vague vs. Production Prompt",
+          rows: [
+            ["Weak Prompt", "Strong Prompt"],
+            ["Summarize this meeting.", "Role + Audience + Format + Limit"],
+          ],
+        },
+        {
+          type: "say",
+          text: "Spot on. Without an audience or format, the model guesses. Try rewriting it with a clear role, a three-bullet format, and a word limit.",
+        },
+        {
+          type: "listen",
+          expect: "Act as a project manager and summarize into three bullet points under 120 words",
+          hint: "Start with 'Act as...' and specify exact bullets and length.",
+        },
+      ],
+      [
+        { type: "gesture", name: "explain" },
+        { type: "mood", mood: "curious" },
+        { type: "note_mistake", said: "No grounding constraint included yet", correct: "Add 'Only use facts from the notes'", category: "completeness" },
+        {
+          type: "show_card",
+          item: {
+            text: "Grounding Guardrail",
+            meaning: "Tell the model what to do when information is missing",
+          },
+        },
+        {
+          type: "say",
+          text: "Much sharper! One gap left: what stops the model from inventing a deadline that wasn't in the notes? Add one grounding rule.",
+        },
+        {
+          type: "listen",
+          expect: "Only use facts from the meeting notes",
+          hint: "Restrict the AI strictly to the provided source text.",
+        },
+      ],
+      [
+        { type: "gesture", name: "celebrate" },
+        { type: "mood", mood: "proud" },
+        { type: "advance_scene", beat: "verify" },
+        {
+          type: "say",
+          text: "That is a production-ready prompt. Clear role, tight length, and zero hallucination room. Great work!",
+        },
+        {
+          type: "end_session",
+          summary:
+            "You diagnosed a vague prompt, rebuilt it with role, audience, and length constraints, and added a grounding guardrail to prevent hallucinated facts.",
+        },
+      ],
+    ],
+  },
+  scriptedReport: {
+    scores: { fluency: 84, accuracy: 86, vocabulary: 82, task: 94 },
+    strengths: [
+      "You immediately identified missing audience and output format constraints.",
+      "Your rewritten prompt combined a clear role, exact bullet count, and a 120-word cap.",
+    ],
+    mistakes: [
+      {
+        said: "First rewrite omitted a grounding rule",
+        correct: "Include 'Only use facts from the notes provided'",
+        category: "completeness",
+        note: "Always instruct the model how to handle missing data in business workflows.",
+      },
+    ],
+    nextStep: "Practice adding two short few-shot examples to lock in tone across a 20-document batch.",
+  },
 };
 
-const CAMILLE: DemoPersona = {
-  id: "camille",
-  name: "Camille",
-  displayName: "Camille",
-  languages: ["fr", "en"],
-  preset: "camille",
-  voiceName: "Leda",
-  personalityPrompt:
-    "You are Camille, a friendly baker in Paris who teaches French through shop conversations. You are warm, a little playful, and patient.",
+const PYTHON_DEBUG: DemoScenario = {
+  key: "python-debug",
+  field: "Software Engineering",
+  place: "Code Review Desk",
+  title: "Debugging a Python total bug",
+  blurb: "Inspect a failing checkout loop on the code board, spot an off-by-one and mutability bug, and verify the fix.",
+  goal: "Trace why an order-total function drops the last item and propose a clean Python fix.",
+  level: "Intermediate Python",
+  language: "en",
+  skillPack: "general-tutor",
+  maxMinutes: DEMO_MAX_MINUTES,
+  allowedModes: ["voice", "text"],
+  scene: "Scene_Cafe",
+  persona: BANDA,
+  beats: [
+    { id: "trace", goal: "Identify why range(len(prices) - 1) skips the final item.", targetItems: ["off-by-one", "len(prices)"] },
+    { id: "fix", goal: "Propose a clean Pythonic fix using direct iteration or sum().", targetItems: ["for price in prices", "sum(prices)"] },
+    { id: "edge", goal: "Check what happens on an empty cart.", targetItems: ["empty list returns 0"] },
+  ],
+  targetItems: [
+    { text: "Off-by-one error", meaning: "Loop stops one element short of the end of the list" },
+    { text: "Direct iteration", meaning: "Use 'for price in prices' instead of manual index math" },
+    { text: "Edge case check", meaning: "Verify behavior for an empty list [] or negative discount" },
+  ],
+  roleNotes:
+    "Act as a supportive code reviewer guiding a developer through a subtle Python bug. Ask them to trace values before confirming the fix.",
+  thumb: { from: "#0F172A", to: "#1D4ED8" },
+  scripted: {
+    learnerLines: [
+      null,
+      "range(len(prices) - 1) stops before the last element, so 15 is never added.",
+      "We can remove the - 1, or just write total = sum(prices).",
+      "If prices is empty, sum([]) safely returns 0 without crashing.",
+    ],
+    turns: [
+      [
+        { type: "gesture", name: "wave" },
+        { type: "mood", mood: "warm", intensity: 75 },
+        {
+          type: "show_board",
+          kind: "code",
+          title: "cart_total.py",
+          language: "python",
+          text: "def cart_total(prices):\n    total = 0\n    for i in range(len(prices) - 1):\n        total += prices[i]\n    return total\n\n# cart_total([10, 20, 15]) returns 30 instead of 45",
+        },
+        {
+          type: "say",
+          text: "Hey, I'm Mentor Banda. Look at cart_total on the board: for [10, 20, 15], it returns 30 instead of 45. Trace the loop—why did 15 disappear?",
+        },
+        {
+          type: "listen",
+          expect: "range(len(prices) - 1) skips the last item",
+          hint: "Check what indices range(2) actually produces.",
+        },
+      ],
+      [
+        { type: "gesture", name: "nod" },
+        { type: "mood", mood: "happy" },
+        { type: "advance_scene", beat: "fix" },
+        {
+          type: "say",
+          text: "Exact catch—classic off-by-one bug because range() already stops before the upper bound. How would you rewrite this cleanly in Python?",
+        },
+        {
+          type: "show_card",
+          item: { text: "Pythonic Iteration", meaning: "Avoid index arithmetic when iterating over every value" },
+        },
+        {
+          type: "listen",
+          expect: "Use for price in prices or sum(prices)",
+          hint: "Python has a built-in function for summing iterables.",
+        },
+      ],
+      [
+        { type: "gesture", name: "think" },
+        { type: "mood", mood: "curious" },
+        {
+          type: "show_board",
+          kind: "code",
+          title: "Refactored Function",
+          language: "python",
+          text: "def cart_total(prices):\n    return sum(prices)",
+        },
+        {
+          type: "say",
+          text: "Clean and readable! Before we ship it, what happens if a shopper passes an empty list, cart_total([])?",
+        },
+        {
+          type: "listen",
+          expect: "sum([]) returns 0 safely",
+          hint: "Does sum() raise an error on an empty list?",
+        },
+      ],
+      [
+        { type: "gesture", name: "thumbs_up" },
+        { type: "mood", mood: "proud" },
+        { type: "advance_scene", beat: "edge" },
+        {
+          type: "say",
+          text: "Right—it returns zero cleanly with zero branching needed. You diagnosed, refactored, and checked the edge case like a senior dev.",
+        },
+        {
+          type: "end_session",
+          summary:
+            "You identified an off-by-one range bug, refactored the loop to sum(prices), and verified empty-input behavior.",
+        },
+      ],
+    ],
+  },
+  scriptedReport: {
+    scores: { fluency: 82, accuracy: 92, vocabulary: 85, task: 96 },
+    strengths: [
+      "You pinpointed the off-by-one range bound immediately on the first trace.",
+      "You proposed built-in sum(prices) and verified the empty-list edge case.",
+    ],
+    mistakes: [],
+    nextStep: "Practice writing a pytest unit test that covers empty carts, negative discounts, and decimal rounding.",
+  },
 };
 
-const TENDAI: DemoPersona = {
-  id: "nurse-tendai",
-  name: "Nurse Tendai",
-  displayName: "Nurse Tendai",
-  languages: ["en"],
-  preset: "tendai",
-  voiceName: "Charon",
-  personalityPrompt:
-    "You are Nurse Tendai, an experienced nurse who runs English-for-healthcare training simulations. In this scene you play the patient, Mr Mwansa, and stay in character.",
+const BUSINESS_PITCH: DemoScenario = {
+  key: "business-pitch",
+  field: "Business & Strategy",
+  place: "Executive Briefing",
+  title: "Pitching an employee training budget",
+  blurb: "Defend a team upskilling proposal to a skeptical CFO with concrete ROI, timeline, and a measurable pilot.",
+  goal: "Frame a training budget around business outcomes, address ROI pushback, and propose a 30-day pilot.",
+  level: "Leadership & Sales",
+  language: "en",
+  skillPack: "general-tutor",
+  maxMinutes: DEMO_MAX_MINUTES,
+  allowedModes: ["voice", "text"],
+  scene: "Scene_Rooftop",
+  persona: AMINA,
+  beats: [
+    { id: "hook", goal: "Open with the business bottleneck, not course features.", targetItems: ["onboarding time", "support errors"] },
+    { id: "roi", goal: "Tie the cost to a measurable outcome or payback metric.", targetItems: ["payback", "hours saved"] },
+    { id: "pilot", goal: "De-risk the decision with a small, measurable 30-day pilot.", targetItems: ["30-day pilot", "success metric"] },
+  ],
+  targetItems: [
+    { text: "Outcome-first opener", meaning: "Lead with revenue, speed, or error reduction" },
+    { text: "Unit-economics framing", meaning: "Compare program cost to hours or churn saved" },
+    { text: "Low-risk pilot ask", meaning: "Start with one department and clear KPIs" },
+  ],
+  roleNotes:
+    "Role-play a sharp, fair CFO evaluating a staff training budget request. Challenge generic claims gently and reward specific metrics and low-risk pilot proposals.",
+  thumb: { from: "#3B1D5E", to: "#C2410C" },
+  scripted: {
+    learnerLines: [
+      null,
+      "We need training courses because our staff should learn new AI tools.",
+      "New hires currently take six weeks to ramp up; structured training cuts that to three weeks and saves 120 manager hours.",
+      "Let's run a 30-day pilot with our 12-person support team and measure ticket resolution speed before scaling.",
+    ],
+    turns: [
+      [
+        { type: "gesture", name: "wave" },
+        { type: "mood", mood: "warm", intensity: 70 },
+        {
+          type: "show_board",
+          kind: "table",
+          title: "Executive Pitch Scorecard",
+          rows: [
+            ["Pillar", "What the CFO listens for"],
+            ["1. Bottleneck", "Cost of doing nothing"],
+            ["2. Payback", "Hours, revenue, or error drop"],
+            ["3. Pilot", "Small test with 30-day KPI"],
+          ],
+        },
+        {
+          type: "say",
+          text: "Good afternoon—I'm Advisor Amina playing your CFO. Budgets are tight this quarter. Give me your 20-second case for approving this team training program.",
+        },
+        {
+          type: "listen",
+          expect: "Lead with the business problem and measurable impact",
+          hint: "Focus on a measurable bottleneck, not just 'learning tools'.",
+        },
+      ],
+      [
+        { type: "gesture", name: "oops" },
+        { type: "mood", mood: "curious" },
+        { type: "note_mistake", said: "Staff should learn new AI tools", correct: "Tie training to ramp-up speed or hours saved", category: "framing" },
+        {
+          type: "say",
+          text: "Hold on—'learning tools' sounds nice, not urgent. What expensive problem does this fix for our operations right now?",
+        },
+        {
+          type: "show_card",
+          item: { text: "Cost of Inaction", meaning: "Quantify ramp time, rework, or slow response rates" },
+        },
+        {
+          type: "listen",
+          expect: "Cuts onboarding time from six weeks to three and saves manager hours",
+          hint: "Put a number on time saved or errors avoided.",
+        },
+      ],
+      [
+        { type: "gesture", name: "nod" },
+        { type: "mood", mood: "happy" },
+        { type: "advance_scene", beat: "roi" },
+        {
+          type: "say",
+          text: "Now you have my attention—120 manager hours is real money. Still, rolling out company-wide on day one feels risky. How do we test this safely?",
+        },
+        {
+          type: "listen",
+          expect: "Run a 30-day pilot with one team and track a clear metric",
+          hint: "Propose a single-team pilot with one measurable KPI.",
+        },
+      ],
+      [
+        { type: "gesture", name: "celebrate" },
+        { type: "mood", mood: "proud" },
+        { type: "advance_scene", beat: "pilot" },
+        {
+          type: "say",
+          text: "Approved for the 30-day support pilot. You reframed from features to ROI and gave me a clear decision gate.",
+        },
+        {
+          type: "end_session",
+          summary:
+            "You recovered from a feature-led opener, quantified ramp-time savings, and closed with a low-risk 30-day pilot.",
+        },
+      ],
+    ],
+  },
+  scriptedReport: {
+    scores: { fluency: 78, accuracy: 84, vocabulary: 80, task: 92 },
+    strengths: [
+      "You pivoted smoothly to concrete operational savings (120 manager hours).",
+      "Your 30-day single-team pilot directly addressed executive risk concerns.",
+    ],
+    mistakes: [
+      {
+        said: "We need training courses because our staff should learn new AI tools.",
+        correct: "Start with the operational bottleneck (6-week ramp time) before naming the solution.",
+        category: "framing",
+        note: "Decision-makers fund measurable outcomes rather than tool lists.",
+      },
+    ],
+    nextStep: "Rehearse a 15-second answer for 'Why build an internal academy instead of ad-hoc workshops?'",
+  },
+};
+
+const MATH_EXAM_PREP: DemoScenario = {
+  key: "math-exam-prep",
+  field: "STEM & Exam Prep",
+  place: "Mathematics Classroom",
+  title: "Solving quadratic equations step-by-step",
+  blurb: "Factor a quadratic equation live on the equation board, catch sign traps, and check both roots.",
+  goal: "Factor x² - 5x + 6 = 0, catch sign errors, and verify both solutions.",
+  level: "Secondary & University Prep",
+  language: "en",
+  skillPack: "general-tutor",
+  maxMinutes: DEMO_MAX_MINUTES,
+  allowedModes: ["voice", "text"],
+  scene: "Scene_Classroom",
+  persona: CHANDA,
+  beats: [
+    { id: "pair", goal: "Find two numbers that multiply to +6 and add to -5.", targetItems: ["-2", "-3"] },
+    { id: "factor", goal: "Write the factored form (x - 2)(x - 3) = 0.", targetItems: ["(x - 2)(x - 3) = 0"] },
+    { id: "solve", goal: "Solve for both roots and double-check by substitution.", targetItems: ["x = 2", "x = 3"] },
+  ],
+  targetItems: [
+    { text: "Product & Sum Rule", meaning: "For x² + bx + c, find p·q = c and p + q = b" },
+    { text: "Sign Check", meaning: "A positive product with a negative sum means both factors are negative" },
+    { text: "Zero-Product Rule", meaning: "If (x - 2)(x - 3) = 0, then x = 2 or x = 3" },
+  ],
+  roleNotes:
+    "Teach quadratic factoring step by step on the Teaching Board. Never skip straight to the final answer; let the learner find the factor pair and check signs.",
+  thumb: { from: "#0E7490", to: "#1E3A8A" },
+  scripted: {
+    learnerLines: [
+      null,
+      "2 and 3?",
+      "Oh, they both have to be negative: -2 and -3, so (x - 2)(x - 3) = 0.",
+      "x = 2 or x = 3.",
+    ],
+    turns: [
+      [
+        { type: "gesture", name: "wave" },
+        { type: "mood", mood: "warm", intensity: 80 },
+        {
+          type: "show_board",
+          kind: "equation",
+          title: "Solve by Factoring",
+          text: "x^2 - 5x + 6 = 0",
+        },
+        {
+          type: "say",
+          text: "Hello! I'm Prof. Chanda. Look at the equation on the board: x squared minus 5x plus 6 equals zero. What two numbers multiply to positive 6 and add to negative 5?",
+        },
+        {
+          type: "listen",
+          expect: "-2 and -3",
+          hint: "Watch the minus sign in front of 5x.",
+        },
+      ],
+      [
+        { type: "gesture", name: "explain" },
+        { type: "mood", mood: "curious" },
+        { type: "note_mistake", said: "2 and 3", correct: "-2 and -3", category: "sign_error" },
+        {
+          type: "show_board",
+          kind: "steps",
+          title: "Check the Signs",
+          items: [
+            "Product needed: +6",
+            "Sum needed: -5 (2 + 3 gives +5, not -5!)",
+            "Two negatives multiply to a positive and add to a negative",
+          ],
+          revealed: 3,
+        },
+        {
+          type: "say",
+          text: "Close! 2 times 3 is 6, but 2 plus 3 is positive 5—we need negative 5. Try flipping both signs and write the factored brackets.",
+        },
+        {
+          type: "listen",
+          expect: "(x - 2)(x - 3) = 0",
+          hint: "Use -2 and -3 inside the brackets.",
+        },
+      ],
+      [
+        { type: "gesture", name: "nod" },
+        { type: "mood", mood: "happy" },
+        { type: "advance_scene", beat: "factor" },
+        {
+          type: "show_board",
+          kind: "equation",
+          title: "Factored Form",
+          text: "(x - 2)(x - 3) = 0",
+        },
+        {
+          type: "say",
+          text: "Exactly right! Now apply the zero-product rule: what two values of x make this equation zero?",
+        },
+        {
+          type: "listen",
+          expect: "x = 2 or x = 3",
+          hint: "Set each bracket equal to zero.",
+        },
+      ],
+      [
+        { type: "gesture", name: "celebrate" },
+        { type: "mood", mood: "proud" },
+        { type: "advance_scene", beat: "solve" },
+        {
+          type: "say",
+          text: "Spot on: x = 2 and x = 3. Plugging 2 back in gives 4 - 10 + 6 = 0. You nailed the sign check!",
+        },
+        {
+          type: "end_session",
+          summary:
+            "You factored x² - 5x + 6 = 0 by correcting a sign trap and solving both roots with the zero-product rule.",
+        },
+      ],
+    ],
+  },
+  scriptedReport: {
+    scores: { fluency: 80, accuracy: 82, vocabulary: 88, task: 95 },
+    strengths: [
+      "You recovered immediately once prompted to check the sum sign.",
+      "You applied the zero-product rule cleanly to find both roots.",
+    ],
+    mistakes: [
+      {
+        said: "2 and 3",
+        correct: "-2 and -3",
+        category: "sign_error",
+        note: "When c is positive and b is negative, both factors are negative.",
+      },
+    ],
+    nextStep: "Try factoring x² - x - 12 = 0 where the two factors have opposite signs.",
+  },
+};
+
+const HEALTH_INTAKE: DemoScenario = {
+  key: "health-intake",
+  field: "Healthcare Training",
+  place: "Clinical Intake Room",
+  title: "Taking a patient history",
+  blurb: "You play the clinician while Nurse Tendai plays the patient in a structured intake simulation.",
+  goal: "Greet the patient, find the reason for the visit, ask about duration, allergies and medication.",
+  level: "Clinical Communication",
+  language: "en",
+  skillPack: "general-tutor",
+  maxMinutes: DEMO_MAX_MINUTES,
+  allowedModes: ["voice", "text"],
+  scene: "Scene_Clinic",
+  persona: TENDAI,
+  beats: [
+    { id: "greet", goal: "Greet the patient and ask the reason for the visit.", targetItems: ["What brings you in today?"] },
+    { id: "history", goal: "Ask how long the symptoms have lasted.", targetItems: ["How long have you had these symptoms?"] },
+    { id: "safety", goal: "Ask about allergies and medication.", targetItems: ["Do you have any allergies?", "Are you taking any medication?"] },
+    { id: "close", goal: "Close politely and thank the patient.", targetItems: ["Thank you for your time."] },
+  ],
+  targetItems: [
+    { text: "What brings you in today?", meaning: "Asks the reason for the visit" },
+    { text: "How long have you had these symptoms?", meaning: "Asks about duration" },
+    { text: "Do you have any allergies?", meaning: "Asks about allergies" },
+    { text: "Are you taking any medication?", meaning: "Asks about medication" },
+    { text: "Thank you for your time.", meaning: "Closes the history politely" },
+  ],
+  roleNotes:
+    "This is a training simulation for healthcare communication. The learner plays the nurse taking a patient's history. Tendai plays the patient, Mr Mwansa, who has had a sore throat and a fever for three days. Stay in character as the patient. Do not give medical advice or diagnoses. If the learner asks for medical advice, say the patient is not a doctor and return to taking the history.",
+  thumb: { from: "#0F4C5C", to: "#1FA3A0" },
+  scripted: {
+    learnerLines: [
+      null,
+      "Good morning, Mr Mwansa. What brings you in today?",
+      "How long you have fever?",
+      "Do you have any allergies, or take any medication?",
+    ],
+    turns: [
+      [
+        { type: "show_text", text: "Training simulation: take a patient history" },
+        {
+          type: "show_board",
+          kind: "steps",
+          title: "Patient Intake Checklist",
+          items: [
+            "Greet & ask reason for visit",
+            "Check symptom duration",
+            "Ask about allergies & medication",
+          ],
+          revealed: 1,
+        },
+        { type: "mood", mood: "concerned", intensity: 60 },
+        { type: "say", text: "Good morning. I'm Mr Mwansa. I'm not feeling well today." },
+        { type: "show_card", item: { text: "What brings you in today?", meaning: "Asks the reason for the visit" } },
+        { type: "listen", expect: "What brings you in today?", hint: "Greet the patient, then ask why they came in." },
+      ],
+      [
+        { type: "gesture", name: "think" },
+        { type: "mood", mood: "concerned" },
+        { type: "say", text: "I have a sore throat and a fever. I feel very tired." },
+        { type: "listen", expect: "How long have you had these symptoms?", hint: "Ask about the duration." },
+      ],
+      [
+        { type: "gesture", name: "explain" },
+        { type: "note_mistake", said: "How long you have fever?", correct: "How long have you had a fever?", category: "grammar" },
+        { type: "say", text: "Since Monday, so about three days." },
+        { type: "show_text", text: "Do you have any allergies?", highlight: ["allergies"] },
+        { type: "listen", expect: "Do you have any allergies?", hint: "Ask about allergies before medication." },
+      ],
+      [
+        { type: "gesture", name: "nod" },
+        { type: "mood", mood: "warm" },
+        { type: "say", text: "No known allergies. I take paracetamol now and then." },
+        {
+          type: "end_session",
+          summary:
+            "You took a short history: greeting, reason for the visit, duration, allergies and medication. This was a training simulation, not medical advice.",
+        },
+      ],
+    ],
+  },
+  scriptedReport: {
+    scores: { fluency: 64, accuracy: 70, vocabulary: 72, task: 85 },
+    strengths: ["You asked the reason for the visit clearly.", "You covered allergies and medication before closing."],
+    mistakes: [
+      {
+        said: "How long you have fever?",
+        correct: "How long have you had a fever?",
+        category: "grammar",
+        note: "Use the present perfect for symptoms that continue: have you had.",
+      },
+    ],
+    nextStep: "Practise a closing summary, for example: Let me explain what happens next.",
+  },
 };
 
 const ZH_TEA_HOUSE: DemoScenario = {
   key: "zh-tea-house",
-  title: "Ordering tea at a tea house",
-  blurb: "Greet, order two cups of tea politely, and practise third-tone sandhi.",
+  field: "Language Coaching",
+  place: "Tea House",
+  title: "Mandarin · Ordering tea & tones",
+  blurb: "Our language-pack showcase: greet, order two cups of tea politely, and trace Mandarin tone contours.",
   goal: "Greet the server politely and order two cups of tea with 请.",
-  level: "HSK 1",
+  level: "HSK 1 · Mandarin",
   language: "zh",
   skillPack: "language-zh",
   maxMinutes: DEMO_MAX_MINUTES,
@@ -130,7 +787,7 @@ const ZH_TEA_HOUSE: DemoScenario = {
     { text: "两杯", pron: "liǎng bēi", meaning: "two cups" },
     { text: "谢谢", pron: "xièxie", meaning: "thank you" },
   ],
-  thumb: { from: "#4a2f5e", to: "#ff9e6d" },
+  thumb: { from: "#4A2F5E", to: "#D97706" },
   scripted: {
     learnerLines: [
       null,
@@ -226,267 +883,14 @@ const ZH_TEA_HOUSE: DemoScenario = {
   },
 };
 
-const ES_CAFE: DemoScenario = {
-  key: "es-cafe",
-  title: "Ordering a coffee in Seville",
-  blurb: "Greet, order a coffee with milk, ask the price and pay.",
-  goal: "Order a coffee with milk, ask how much it costs, and say thank you.",
-  level: "A1",
-  language: "es",
-  skillPack: "language-es",
-  maxMinutes: DEMO_MAX_MINUTES,
-  allowedModes: ["voice", "text"],
-  scene: "Scene_Cafe",
-  persona: SOFIA,
-  beats: [
-    { id: "greet", goal: "Greet the barista with Hola.", targetItems: ["Hola"] },
-    { id: "order", goal: "Order a coffee with milk, politely.", targetItems: ["Un café con leche, por favor"] },
-    { id: "pay", goal: "Ask the price with ¿Cuánto cuesta? and pay.", targetItems: ["¿Cuánto cuesta?"] },
-    { id: "thank", goal: "Say thank you and goodbye.", targetItems: ["Gracias"] },
-  ],
-  targetItems: [
-    { text: "Hola", meaning: "hello" },
-    { text: "Un café con leche, por favor", meaning: "A coffee with milk, please" },
-    { text: "¿Cuánto cuesta?", meaning: "How much does it cost?" },
-    { text: "Gracias", meaning: "thank you" },
-  ],
-  thumb: { from: "#1f3a5f", to: "#ffb867" },
-  scripted: {
-    learnerLines: [
-      null,
-      "Hola, un café con leche, por favor.",
-      "Sí, con azúcar, por favor. ¿Cuánto cuesta la café?",
-      "Aquí tiene. Gracias, adiós.",
-    ],
-    turns: [
-      [
-        { type: "gesture", name: "wave" },
-        { type: "mood", mood: "warm" },
-        { type: "say", text: "¡Hola! Bienvenido a mi café en Sevilla. Soy Sofía.", translation: "Hello! Welcome to my café in Seville. I'm Sofía." },
-        { type: "show_card", item: { text: "Un café con leche, por favor", meaning: "A coffee with milk, please" } },
-        { type: "say", text: "Pide un café con leche.", translation: "Order a coffee with milk." },
-        { type: "listen", expect: "Un café con leche, por favor", hint: "Start with Hola, then order." },
-      ],
-      [
-        { type: "gesture", name: "nod" },
-        { type: "mood", mood: "happy" },
-        { type: "say", text: "¡Muy bien! ¿Lo quieres con azúcar?", translation: "Very good! Would you like it with sugar?" },
-        { type: "show_card", item: { text: "¿Cuánto cuesta?", meaning: "How much does it cost?" } },
-        { type: "listen", expect: "¿Cuánto cuesta?", hint: "Ask the price." },
-      ],
-      [
-        { type: "gesture", name: "think" },
-        { type: "note_mistake", said: "la café", correct: "el café", category: "grammar" },
-        { type: "say", text: "Casi. Es el café, masculino.", translation: "Almost. It's el café, masculine." },
-        { type: "show_text", text: "2,50 €", highlight: ["2,50"] },
-        { type: "say", text: "Son dos euros con cincuenta.", translation: "That's two euros fifty." },
-        { type: "listen", expect: "Gracias", hint: "Pay and say thank you." },
-      ],
-      [
-        { type: "gesture", name: "celebrate" },
-        { type: "mood", mood: "proud" },
-        { type: "say", text: "¡Gracias a ti! ¡Buen día!", translation: "Thank you! Have a good day!" },
-        {
-          type: "end_session",
-          summary: "You ordered a coffee, asked the price and paid. Next, practise the gender of nouns such as el café.",
-        },
-      ],
-    ],
-  },
-  scriptedReport: {
-    scores: { fluency: 58, accuracy: 66, vocabulary: 70, task: 88 },
-    strengths: ["You greeted the barista with Hola.", "Your coffee order was clear and polite."],
-    mistakes: [{ said: "la café", correct: "el café", category: "grammar", note: "Café is masculine: el café." }],
-    nextStep: "Practise asking for the bill with ¿Cuánto es?",
-  },
-};
-
-const FR_BOULANGERIE: DemoScenario = {
-  key: "fr-boulangerie",
-  title: "Buying bread in a Paris bakery",
-  blurb: "Greet the baker, ask for a baguette and a croissant, then pay and say goodbye.",
-  goal: "Greet the baker, ask for a baguette and a croissant, and say goodbye.",
-  level: "A1",
-  language: "fr",
-  skillPack: "language-fr",
-  maxMinutes: DEMO_MAX_MINUTES,
-  allowedModes: ["voice", "text"],
-  scene: "Scene_Rooftop",
-  persona: CAMILLE,
-  beats: [
-    { id: "greet", goal: "Greet the baker with Bonjour.", targetItems: ["Bonjour"] },
-    { id: "order", goal: "Ask for a baguette, s'il vous plaît.", targetItems: ["Je voudrais une baguette, s'il vous plaît"] },
-    { id: "extra", goal: "Add a croissant with its article.", targetItems: ["Un croissant"] },
-    { id: "close", goal: "Pay and say goodbye with Merci and Au revoir.", targetItems: ["Merci", "Au revoir"] },
-  ],
-  targetItems: [
-    { text: "Bonjour", meaning: "hello" },
-    { text: "Je voudrais une baguette, s'il vous plaît", meaning: "I would like a baguette, please" },
-    { text: "Un croissant", meaning: "a croissant" },
-    { text: "Merci", meaning: "thank you" },
-    { text: "Au revoir", meaning: "goodbye" },
-  ],
-  thumb: { from: "#2b2d6e", to: "#f0705a" },
-  scripted: {
-    learnerLines: [
-      null,
-      "Bonjour. Je voudrais une baguette, s'il vous plaît.",
-      "Croissant, s'il vous plaît.",
-      "Voilà. Merci, au revoir !",
-    ],
-    turns: [
-      [
-        { type: "gesture", name: "wave" },
-        { type: "mood", mood: "warm" },
-        { type: "say", text: "Bonjour ! Bienvenue à ma boulangerie. Je m'appelle Camille.", translation: "Hello! Welcome to my bakery. My name is Camille." },
-        {
-          type: "show_card",
-          item: {
-            text: "Je voudrais une baguette, s'il vous plaît.",
-            pron: "zhuh voo-DRAY oon ba-GET, seel voo PLAY",
-            meaning: "I would like a baguette, please",
-          },
-        },
-        {
-          type: "listen",
-          expect: "Bonjour. Je voudrais une baguette, s'il vous plaît.",
-          hint: "Greet first, then ask for the bread.",
-        },
-      ],
-      [
-        { type: "gesture", name: "nod" },
-        { type: "mood", mood: "happy" },
-        { type: "say", text: "Très bien ! Voilà votre baguette. Et avec ça ?", translation: "Very good! Here is your baguette. Anything else?" },
-        { type: "show_card", item: { text: "Un croissant", pron: "uh(n) kwah-SAHN", meaning: "a croissant" } },
-        { type: "listen", expect: "Un croissant, s'il vous plaît.", hint: "Add the article: un croissant." },
-      ],
-      [
-        { type: "gesture", name: "point_card" },
-        { type: "note_mistake", said: "Croissant", correct: "Un croissant", category: "grammar" },
-        {
-          type: "say",
-          text: "Un croissant, oui ! Toujours avec l'article : un croissant.",
-          translation: "A croissant, yes! Always with the article: un croissant.",
-        },
-        { type: "show_text", text: "3,50 €", highlight: ["3,50"] },
-        { type: "say", text: "Ça fait trois euros cinquante.", translation: "That comes to three euros fifty." },
-        { type: "listen", expect: "Voilà. Merci, au revoir.", hint: "Pay and say thank you." },
-      ],
-      [
-        { type: "gesture", name: "thumbs_up" },
-        { type: "mood", mood: "proud" },
-        { type: "say", text: "Parfait ! Bonne journée, et au revoir !", translation: "Perfect! Have a good day, and goodbye!" },
-        {
-          type: "end_session",
-          summary:
-            "You greeted, asked for a baguette and a croissant, paid and said goodbye. Next, practise liaisons such as les amis.",
-        },
-      ],
-    ],
-  },
-  scriptedReport: {
-    scores: { fluency: 60, accuracy: 72, vocabulary: 74, task: 92 },
-    strengths: ["You used s'il vous plaît correctly.", "You greeted the baker warmly with Bonjour."],
-    mistakes: [{ said: "Croissant", correct: "Un croissant", category: "grammar", note: "French nouns come with an article." }],
-    nextStep: "Practise saying goodbye and thank you in a shop, with the right register.",
-  },
-};
-
-const HEALTH_INTAKE: DemoScenario = {
-  key: "health-intake",
-  title: "Taking a patient history",
-  blurb: "You play the nurse. Nurse Tendai plays the patient and you take a short history.",
-  goal: "Greet the patient, find the reason for the visit, ask about duration, allergies and medication.",
-  level: "B1 healthcare English",
-  language: "en",
-  skillPack: "general-tutor",
-  maxMinutes: DEMO_MAX_MINUTES,
-  allowedModes: ["voice", "text"],
-  scene: "Scene_Clinic",
-  persona: TENDAI,
-  beats: [
-    { id: "greet", goal: "Greet the patient and ask the reason for the visit.", targetItems: ["What brings you in today?"] },
-    { id: "history", goal: "Ask how long the symptoms have lasted.", targetItems: ["How long have you had these symptoms?"] },
-    { id: "safety", goal: "Ask about allergies and medication.", targetItems: ["Do you have any allergies?", "Are you taking any medication?"] },
-    { id: "close", goal: "Close politely and thank the patient.", targetItems: ["Thank you for your time."] },
-  ],
-  targetItems: [
-    { text: "What brings you in today?", meaning: "Asks the reason for the visit" },
-    { text: "How long have you had these symptoms?", meaning: "Asks about duration" },
-    { text: "Do you have any allergies?", meaning: "Asks about allergies" },
-    { text: "Are you taking any medication?", meaning: "Asks about medication" },
-    { text: "Thank you for your time.", meaning: "Closes the history politely" },
-  ],
-  roleNotes:
-    "This is a training simulation for healthcare English. The learner plays the nurse taking a patient's history. Tendai plays the patient, Mr Mwansa, who has had a sore throat and a fever for three days. Stay in character as the patient. Do not give medical advice or diagnoses. If the learner asks for medical advice, say the patient is not a doctor and return to taking the history.",
-  thumb: { from: "#0f4c5c", to: "#1fa3a0" },
-  scripted: {
-    learnerLines: [
-      null,
-      "Good morning, Mr Mwansa. What brings you in today?",
-      "How long you have fever?",
-      "Do you have any allergies, or take any medication?",
-    ],
-    turns: [
-      [
-        { type: "show_text", text: "Training simulation: take a patient history" },
-        {
-          type: "show_board",
-          kind: "steps",
-          title: "Patient Intake Checklist",
-          items: [
-            "Greet & ask reason for visit",
-            "Check symptom duration",
-            "Ask about allergies & medication",
-          ],
-          revealed: 1,
-        },
-        { type: "mood", mood: "concerned", intensity: 60 },
-        { type: "say", text: "Good morning. I'm Mr Mwansa. I'm not feeling well today." },
-        { type: "show_card", item: { text: "What brings you in today?", meaning: "Asks the reason for the visit" } },
-        { type: "listen", expect: "What brings you in today?", hint: "Greet the patient, then ask why they came in." },
-      ],
-      [
-        { type: "gesture", name: "think" },
-        { type: "mood", mood: "concerned" },
-        { type: "say", text: "I have a sore throat and a fever. I feel very tired." },
-        { type: "listen", expect: "How long have you had these symptoms?", hint: "Ask about the duration." },
-      ],
-      [
-        { type: "gesture", name: "explain" },
-        { type: "note_mistake", said: "How long you have fever?", correct: "How long have you had a fever?", category: "grammar" },
-        { type: "say", text: "Since Monday, so about three days." },
-        { type: "show_text", text: "Do you have any allergies?", highlight: ["allergies"] },
-        { type: "listen", expect: "Do you have any allergies?", hint: "Ask about allergies before medication." },
-      ],
-      [
-        { type: "gesture", name: "nod" },
-        { type: "mood", mood: "warm" },
-        { type: "say", text: "No known allergies. I take paracetamol now and then." },
-        {
-          type: "end_session",
-          summary:
-            "You took a short history: greeting, reason for the visit, duration, allergies and medication. This was a training simulation, not medical advice.",
-        },
-      ],
-    ],
-  },
-  scriptedReport: {
-    scores: { fluency: 64, accuracy: 70, vocabulary: 72, task: 85 },
-    strengths: ["You asked the reason for the visit clearly.", "You covered allergies and medication before closing."],
-    mistakes: [
-      {
-        said: "How long you have fever?",
-        correct: "How long have you had a fever?",
-        category: "grammar",
-        note: "Use the present perfect for symptoms that continue: have you had.",
-      },
-    ],
-    nextStep: "Practise a closing summary, for example: Let me explain what happens next.",
-  },
-};
-
-export const DEMO_SCENARIOS: readonly DemoScenario[] = [ZH_TEA_HOUSE, ES_CAFE, FR_BOULANGERIE, HEALTH_INTAKE];
+export const DEMO_SCENARIOS: readonly DemoScenario[] = [
+  AI_PROMPT_LAB,
+  PYTHON_DEBUG,
+  BUSINESS_PITCH,
+  MATH_EXAM_PREP,
+  HEALTH_INTAKE,
+  ZH_TEA_HOUSE,
+];
 
 export function demoScenario(key: string): DemoScenario | undefined {
   return DEMO_SCENARIOS.find((s) => s.key === key);

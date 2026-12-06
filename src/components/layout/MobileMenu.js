@@ -32,6 +32,7 @@ const MobileMenu = ({ handleMobileMenu }) => {
               <li><Link href="/courses" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Courses</Link></li>
               <li><Link href="/#academies" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Academies</Link></li>
               <li><Link href="/ai-tutor" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">AI Tutor</Link></li>
+              <li><Link href="/live-class" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Live Class</Link></li>
               <li><Link href="/about" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">About</Link></li>
               <li><Link href="/contact" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Contact</Link></li>
             </ul>

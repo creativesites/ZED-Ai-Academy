@@ -3,9 +3,9 @@ import { auth } from "@clerk/nextjs/server";
 import Layout from "@/components/layout/Layout";
 import { AiTutorShowcase } from "@/components/tutor/showcase/AiTutorShowcase";
 
-const TITLE = "AI Tutor";
+const TITLE = "AI Tutor — Multi-Subject Interactive Teaching Studio";
 const DESCRIPTION =
-  "Practise Mandarin, Spanish, French and English for healthcare out loud with ZAI Tutor, an AI teacher who listens, corrects gently and gives you a report after every session.";
+  "Try CreativeSites Learn's general AI Tutor across AI prompting, software debugging, business pitches, mathematics, healthcare training, and Mandarin coaching — with an interactive Teaching Board, voice & text modes, and instant feedback reports.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -23,13 +23,13 @@ export const metadata: Metadata = {
   },
 };
 
-// Public page. Watching the demo needs no account. Talking to the teacher is gated in the client,
-// using the signed-in state the server reads here.
+// Public showcase page. Watching scripted demos needs no account; interactive live sessions use
+// the signed-in state checked here.
 export default async function AiTutorPage() {
   const { userId } = await auth();
 
   return (
-    <Layout headerStyle={2} footerStyle={1} breadcrumbTitle="AI Tutor">
+    <Layout headerStyle={2} footerStyle={1} breadcrumbTitle="">
       <AiTutorShowcase signedIn={Boolean(userId)} />
     </Layout>
   );

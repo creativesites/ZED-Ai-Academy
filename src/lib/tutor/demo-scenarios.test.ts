@@ -5,13 +5,20 @@ import { parseTutorTurn, tutorEventSchema } from "./events.ts";
 import { tutorReportSchema } from "./report-model.ts";
 
 describe("demo scenarios", () => {
-  it("has the four showcase scenarios, one per key, in the declared order", () => {
+  it("has the six multi-discipline showcase scenarios, one per key, with only one language scene", () => {
     assert.deepEqual(
       DEMO_SCENARIOS.map((s) => s.key),
       [...DEMO_SCENARIO_KEYS],
     );
+    assert.equal(DEMO_SCENARIO_KEYS.length, 6);
     assert.equal(new Set(DEMO_SCENARIO_KEYS).size, DEMO_SCENARIO_KEYS.length);
+    assert.equal(
+      DEMO_SCENARIOS.filter((s) => s.skillPack !== "general-tutor").length,
+      1,
+      "only one dedicated language showcase scene",
+    );
     assert.equal(demoScenario("zh-tea-house")?.scene, "Scene_TeaHouse");
+    assert.equal(demoScenario("ai-prompt-lab")?.scene, "Scene_Studio");
     assert.equal(demoScenario("unknown"), undefined);
   });
 

@@ -75,6 +75,8 @@ export type TutorSessionProps = {
   look?: Partial<PersonaLook>;
   /** Backend for start, turn and complete. Defaults to the HTTP session API. The showcase injects its own. */
   client?: TutorApiClient;
+  /** When true, begins the session immediately on mount without waiting on the intro panel. */
+  autoStart?: boolean;
   /** Start-screen details that the server page already knows. All optional. */
   preview?: {
     teacherName?: string;
@@ -112,6 +114,7 @@ export function TutorSession({
   scene,
   look,
   client,
+  autoStart = false,
 }: TutorSessionProps) {
   const reducedMotion = useReducedMotion();
   const api = client ?? httpTutorClient;
@@ -224,6 +227,7 @@ export function TutorSession({
   const learnerTimeRef = useRef<SpeakingTimeAccumulator>(new SpeakingTimeAccumulator());
   const teacherBaseRef = useRef(0);
   const lastLevelAtRef = useRef(0);
+  const didAutoStartRef = useRef(false);
 
   const setPhaseBoth = useCallback((next: Phase) => {
     phaseRef.current = next;
@@ -939,6 +943,12 @@ export function TutorSession({
     await speakEvents(data.openingEvents ?? []);
     if (pendingEndRef.current) void finalize("completed");
   }, [api, client, lite, origin, scenarioId, lessonId, assignmentId, sprint, sprintCourseId, focusObjective, sprintObjectiveIds, companyId, setPhaseBoth, speakEvents, finalize]);
+
+  useEffect(() => {
+    if (!autoStart || didAutoStartRef.current) return;
+    didAutoStartRef.current = true;
+    void handleStart();
+  }, [autoStart, handleStart]);
 
   const changeMode = (next: InputMode) => {
     if (next === modeRef.current) return;

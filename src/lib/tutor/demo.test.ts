@@ -118,14 +118,17 @@ describe("parseDemoHistory", () => {
 
 describe("parseDemoReport", () => {
   it("refuses a report with no learner speech (422)", () => {
-    const parsed = parseDemoReport({ scenarioKey: "es-cafe", history: [T("Hola")] });
+    const parsed = parseDemoReport({ scenarioKey: "ai-prompt-lab", history: [T("Welcome to Prompt Studio")] });
     assert.deepEqual([parsed.ok, !parsed.ok && parsed.status], [false, 422]);
   });
 
   it("accepts a report once the learner has spoken", () => {
-    const parsed = parseDemoReport({ scenarioKey: "es-cafe", history: [T("Hola"), L("Hola")] });
+    const parsed = parseDemoReport({
+      scenarioKey: "ai-prompt-lab",
+      history: [T("Welcome to Prompt Studio"), L("Add a clear audience and output format.")],
+    });
     assert.ok(parsed.ok);
-    assert.equal(parsed.value.scenarioKey, "es-cafe");
+    assert.equal(parsed.value.scenarioKey, "ai-prompt-lab");
   });
 });
 
