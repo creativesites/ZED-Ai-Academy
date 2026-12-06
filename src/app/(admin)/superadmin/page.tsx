@@ -169,7 +169,7 @@ export default async function SuperAdminOverviewPage() {
                       </span>
                     )}
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
                         t.status === "active"
                           ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
                           : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
@@ -226,7 +226,7 @@ export default async function SuperAdminOverviewPage() {
                       {u.full_name || "Unnamed User"}
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                         u.role === "super_admin"
                           ? "bg-red-500/20 text-red-400 border border-red-500/30"
                           : u.role === "company_admin"

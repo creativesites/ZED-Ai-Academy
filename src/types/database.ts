@@ -180,6 +180,7 @@ export interface Database {
           price_type: PriceType;
           price_amount: number | null;
           is_featured: boolean;
+          is_public_marketplace?: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -196,6 +197,7 @@ export interface Database {
           price_type?: PriceType;
           price_amount?: number | null;
           is_featured?: boolean;
+          is_public_marketplace?: boolean;
         };
         Update: {
           slug?: string;
@@ -209,6 +211,7 @@ export interface Database {
           price_type?: PriceType;
           price_amount?: number | null;
           is_featured?: boolean;
+          is_public_marketplace?: boolean;
         };
         Relationships: R;
       };
@@ -2529,6 +2532,41 @@ export interface Database {
         };
         Update: {
           status?: "new" | "read" | "replied" | "archived";
+        };
+        Relationships: R;
+      };
+      platform_reviews: {
+        Row: {
+          id: string;
+          user_id: string;
+          company_id: string | null;
+          author_name: string;
+          author_role: string | null;
+          rating: number;
+          comment: string;
+          status: "published" | "hidden";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          company_id?: string | null;
+          author_name: string;
+          author_role?: string | null;
+          rating: number;
+          comment: string;
+          status?: "published" | "hidden";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          author_name?: string;
+          author_role?: string | null;
+          rating?: number;
+          comment?: string;
+          status?: "published" | "hidden";
+          updated_at?: string;
         };
         Relationships: R;
       };

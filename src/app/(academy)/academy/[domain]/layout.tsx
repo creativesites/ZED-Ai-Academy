@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
@@ -31,7 +31,8 @@ export default async function TenantLayout({
   if (tenant.status === "suspended") {
     let isSuperAdmin = false;
     if (userId) {
-      const { data: profile } = await supabase
+      const service = createServiceClient();
+      const { data: profile } = await service
         .from("profiles")
         .select("role")
         .eq("id", userId)

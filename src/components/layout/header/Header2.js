@@ -6,81 +6,22 @@ import { SignInButton, SignUpButton, UserButton, OrganizationSwitcher } from "@c
 import Menu from "../Menu"
 import MobileMenu from "../MobileMenu"
 import { LaunchAcademyCTA } from "@/components/layout/LaunchAcademyCTA"
-import { Search, Menu as MenuIcon, Sparkles } from "lucide-react";
-import { useProfileNav } from "@/hooks/use-profile-nav";
+import { ChooseAcademyDropdown } from "@/components/layout/ChooseAcademyDropdown"
+import { Menu as MenuIcon } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo"
 
 function AuthButtons({ notificationBell }) {
-    const { isSignedIn, isLoaded, userId, getToken, orgId, orgRole, orgSlug } = useAuth()
-    const { role: supabaseRole, tenantSlug: supabaseTenantSlug } = useProfileNav();
-    const [tenantSlug, setTenantSlug] = useState(null)
-    const [role, setRole] = useState(null)
-
-    // console.log("supabase role", supabaseRole)
-    // console.log("supabase tenantSlug", supabaseTenantSlug)
-    // console.log("orgRole", orgRole)
-    // console.log("orgSlug", orgSlug)
-
-    useEffect(() => {
-        if (orgId && orgRole) {
-            setTenantSlug(orgSlug)
-            setRole(orgRole.replace('org:', ''))
-        }else if(supabaseRole && supabaseTenantSlug){
-            setTenantSlug(supabaseTenantSlug)
-            setRole(supabaseRole)
-        }
-    }, [orgId, orgRole, orgSlug, supabaseRole, supabaseTenantSlug]);
+    const { isSignedIn, isLoaded } = useAuth()
 
     if (!isLoaded) return null
 
     if (isSignedIn) {
-        const canVisitSite = role === "super_admin" || role === "company_admin" || role === "admin";
-
         return (
-            <div className="flex items-center gap-4 mx-6">
+            <div className="flex items-center gap-3 mx-3 md:mx-5">
                 <LaunchAcademyCTA className="hidden md:flex" />
-                {canVisitSite && tenantSlug && (
-                    <Link 
-                        href={`/academy/${tenantSlug}`}
-                        target="_blank"
-                        className="inline-block group"
-                    >
-                        <button
-                            className="relative flex h-9 w-34 rounded-lg items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 ease-in-out hover:scale-105 active:scale-95 hover:bg-gray-700"
-                            style={{ borderRadius: '12px' }}
-                        >
-                            
-                            <span className="relative z-10" style={{ fontSize: '12px' }}>Visit Academy</span>
-                            <svg
-                                className="relative z-10 w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                                data-slot="icon"
-                                aria-hidden="true"
-                                fill="currentColor"
-                                viewBox="0 0 20 20"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <path
-                                    clipRule="evenodd"
-                                    d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z"
-                                    fillRule="evenodd"
-                                />
-                            </svg>
-                        </button>
-                    </Link>
-                )}
-                
-                {/* Notification Bell element inside Header inline layout */}
+                <ChooseAcademyDropdown />
                 {notificationBell}
-                
-                {/* <OrganizationSwitcher 
-                    hidePersonal={false}
-                    appearance={{
-                        elements: {
-                            organizationSwitcherTrigger: "focus:outline-none focus:ring-0 shadow-none border-none",
-                        }
-                    }}
-                /> */}
-                <div className="h-10 w-10 rounded-full ring-2 ring-slate-100 overflow-hidden flex items-center justify-center">
+                <div className="h-10 w-10 rounded-full ring-2 ring-slate-100 overflow-hidden flex items-center justify-center shrink-0">
                    <UserButton afterSignOutUrl="/" />
                 </div>
             </div>

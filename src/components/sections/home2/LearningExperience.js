@@ -1,36 +1,36 @@
-import { MessageSquare, Terminal, Award, BookOpen } from "lucide-react";
+import { MessageSquare, LayoutTemplate, Award, Video } from "lucide-react";
 import Link from "next/link";
 
 export default function LearningExperience() {
     const features = [
         {
-            title: "Lesson-Aware AI Coach",
-            desc: "Get 24/7 help from our AI Coach that knows exactly what you're learning. Ask questions, get explanations, and master complex concepts instantly.",
-            icon: <MessageSquare size={32} />,
+            title: "Visual Multi-Page Academy Sites",
+            desc: "Every academy gets its own customizable website with drag-and-drop templates, Home, Courses, About, Contact, and unlimited custom pages.",
+            icon: <LayoutTemplate size={28} />,
             color: "var(--color-brand-text)"
         },
         {
-            title: "Interactive Practice Studio",
-            desc: "Don't just watch — do. Our built-in Practice Studio lets you engineer prompts and test AI workflows directly inside the academy.",
-            icon: <Terminal size={32} />,
+            title: "Built-In AI Tutor & Practice Studio",
+            desc: "Give learners 24/7 lesson-aware guidance, interactive speaking and prompt drills, and personalized feedback inside every course.",
+            icon: <MessageSquare size={28} />,
             color: "var(--color-ink)"
         },
         {
-            title: "Verified AI Certificates",
-            desc: "Prove your skills to employers. Earn digital certificates verified on the blockchain for every course you complete.",
-            icon: <Award size={32} />,
+            title: "Live Classrooms & Cohorts",
+            desc: "Schedule recurring classes, host live video sessions, manage assignments, study materials, attendance, and gradebooks in one workspace.",
+            icon: <Video size={28} />,
             color: "var(--color-brand-text)"
         },
         {
-            title: "Practical Curriculum",
-            desc: "Every lesson is built for the Zambian market. Learn how to apply AI to local business challenges and opportunities.",
-            icon: <BookOpen size={32} />,
+            title: "Verifiable Digital Certificates",
+            desc: "Issue shareable completion certificates with unique public verification links so learners can prove their skills to employers.",
+            icon: <Award size={28} />,
             color: "var(--color-ink)"
         }
     ];
 
     return (
-        <section className="learning-experience" style={{ padding: "100px 0", background: "#fff" }}>
+        <section className="learning-experience" style={{ padding: "96px 0", background: "#fff" }}>
             <div className="container">
                 <div className="row align-items-center">
                     <div className="col-xl-5">
@@ -38,19 +38,18 @@ export default function LearningExperience() {
                             <div className="sec-title__tagline">
                                 <div className="line"></div>
                                 <div className="text tg-element-title">
-                                    <h4>The Experience</h4>
+                                    <h4>The Platform</h4>
                                 </div>
                             </div>
-                            <h2 className="sec-title__title tg-element-title">A World-Class <br/> <span>Learning Ecosystem</span></h2>
+                            <h2 className="sec-title__title tg-element-title">Everything You Need <br/> <span>To Teach &amp; Learn</span></h2>
                         </div>
-                        <p className="mt-3" style={{ fontSize: "16px", color: "#666", lineHeight: "1.7" }}>
-                            CS Learn isn't just a collection of videos. We've built a complete 
-                            intelligence dock designed to help you master AI through active learning 
-                            and hands-on practice.
+                        <p className="mt-3" style={{ fontSize: "16px", color: "#556070", lineHeight: "1.7" }}>
+                            CS Learn combines a visual academy website builder, structured course studio,
+                            live classrooms, and AI-guided practice into one cohesive platform.
                         </p>
                         <div className="mt-4">
                             <Link href="/launch-your-academy" className="thm-btn">
-                                Launch Your Academy
+                                Launch Your Academy Free
                                 <i className="icon-right-arrow21"></i>
                                 <span className="hover-btn hover-bx"></span>
                                 <span className="hover-btn hover-bx2"></span>
@@ -64,28 +63,28 @@ export default function LearningExperience() {
                             {features.map((f, idx) => (
                                 <div key={idx} className="col-md-6 wow fadeInRight" data-wow-delay={`${idx * 100}ms`}>
                                     <div className="experience-card" style={{
-                                        padding: "40px 30px",
-                                        borderRadius: "30px",
-                                        background: idx % 2 === 0 ? "#f8f9fa" : "#fff",
-                                        border: "1px solid #f0f2f5",
+                                        padding: "32px 28px",
+                                        borderRadius: "16px",
+                                        background: idx % 2 === 0 ? "#f8fafc" : "#fff",
+                                        border: "1px solid #e2e8f0",
                                         height: "100%",
-                                        transition: "all 0.3s ease"
+                                        transition: "all 0.25s ease"
                                     }}>
-                                        <div className="experience-card__icon" style={{ 
-                                            color: f.color, 
-                                            marginBottom: "20px",
+                                        <div className="experience-card__icon" style={{
+                                            color: f.color,
+                                            marginBottom: "18px",
                                             display: "flex",
                                             alignItems: "center",
                                             justifyContent: "center",
-                                            width: "60px",
-                                            height: "60px",
-                                            borderRadius: "18px",
-                                            background: idx % 2 === 0 ? "#fff" : "#f8f9fa"
+                                            width: "52px",
+                                            height: "52px",
+                                            borderRadius: "12px",
+                                            background: idx % 2 === 0 ? "#fff" : "#f1f5f9"
                                         }}>
                                             {f.icon}
                                         </div>
-                                        <h3 style={{ fontSize: "18px", fontWeight: "800", color: "var(--color-ink)", marginBottom: "15px" }}>{f.title}</h3>
-                                        <p style={{ fontSize: "14px", color: "#666", lineHeight: "1.6", margin: 0 }}>{f.desc}</p>
+                                        <h3 style={{ fontSize: "18px", fontWeight: "800", color: "var(--color-ink)", marginBottom: "10px" }}>{f.title}</h3>
+                                        <p style={{ fontSize: "14px", color: "#556070", lineHeight: "1.6", margin: 0 }}>{f.desc}</p>
                                     </div>
                                 </div>
                             ))}
@@ -93,13 +92,6 @@ export default function LearningExperience() {
                     </div>
                 </div>
             </div>
-            <style dangerouslySetInnerHTML={{ __html: `
-                .experience-card:hover {
-                    transform: translateY(-5px);
-                    box-shadow: 0 15px 35px rgba(0,0,0,0.05);
-                    border-color: rgba(7, 91, 235, 0.25) !important;
-                }
-            `}} />
         </section>
     );
 }

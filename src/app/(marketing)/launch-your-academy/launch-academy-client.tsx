@@ -20,11 +20,11 @@ export function LaunchAcademyClient() {
           Launch Pad
         </p>
         <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
-          Open your academy
+          Open your academy — Free
         </h1>
         <p className="text-sm leading-relaxed text-slate-600">
-          One quick step creates your organization in Clerk. We&apos;ll sync your public academy site
-          and studio tools right after — usually under a minute.
+          Launching an academy on CS Learn is free right now with no credit card required. Create your
+          organization below and we&apos;ll sync your multi-page site builder and studio tools immediately.
         </p>
       </div>
 

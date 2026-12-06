@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { companyAdminNeedsAcademySetup } from "@/lib/company-admin-setup";
 import Header2Wrapper from "@/components/layout/Header2Wrapper";
 import Footer1 from "@/components/layout/footer/Footer1";
@@ -17,7 +17,7 @@ export default async function CompanyLayout({ children }: { children: React.Reac
   const { userId, orgId } = await auth();
   if (!userId) redirect("/sign-in");
 
-  const supabase = createClient();
+  const supabase = createServiceClient();
   const { data: profile } = await supabase
     .from("profiles")
     .select("role")

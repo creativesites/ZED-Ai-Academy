@@ -40,7 +40,7 @@ export function SuperAdminNav({ adminName }: { adminName: string }) {
                 <span className="font-extrabold text-base tracking-tight text-white group-hover:text-brand-gold transition-colors">
                   CS Learn Control
                 </span>
-                <span className="text-[10px] uppercase tracking-widest font-black px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
+                <span className="text-[10px] uppercase tracking-widest font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30">
                   Super Admin
                 </span>
               </div>
@@ -75,13 +75,19 @@ export function SuperAdminNav({ adminName }: { adminName: string }) {
         </div>
 
         {/* Right side controls */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-800"
+          >
+            <span>Main Site</span>
+            <ExternalLink className="h-3 w-3 opacity-60" />
+          </Link>
           <Link
             href="/academy/zedai"
             target="_blank"
-            className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors px-2.5 py-1 rounded-lg hover:bg-slate-800"
+            className="hidden md:flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-800"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             <span>Platform Academy</span>
             <ExternalLink className="h-3 w-3 opacity-60" />
           </Link>

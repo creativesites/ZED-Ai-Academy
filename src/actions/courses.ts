@@ -225,24 +225,38 @@ async function updateCourseImpl(courseId: string, formData: FormData, tenantSlug
 
   const priceType = formData.get("price_type") as PriceType;
   const priceAmount = normalizePrice(priceType, formData.get("price_amount"));
+  const isPublicMarketplace = formData.get("is_public_marketplace") === "true";
 
-  const { error } = await supabase
+  const updatePayload = {
+    title: ((formData.get("title") as string) ?? "").trim(),
+    description: (formData.get("description") as string) || null,
+    thumbnail_url: (formData.get("thumbnail_url") as string) || null,
+    category: (formData.get("category") as string) || null,
+    level: (formData.get("level") as CourseLevel) || null,
+    price_type: priceType,
+    price_amount: priceAmount,
+    is_public_marketplace: isPublicMarketplace,
+  };
+
+  let { error } = await supabase
     .from("courses")
-    .update({
-      title: ((formData.get("title") as string) ?? "").trim(),
-      description: (formData.get("description") as string) || null,
-      thumbnail_url: (formData.get("thumbnail_url") as string) || null,
-      category: (formData.get("category") as string) || null,
-      level: (formData.get("level") as CourseLevel) || null,
-      price_type: priceType,
-      price_amount: priceAmount,
-    })
+    .update(updatePayload)
     .eq("id", courseId);
+
+  // Fallback gracefully if migration column hasn't been applied yet
+  if (error && /is_public_marketplace/i.test(error.message || "")) {
+    const { is_public_marketplace: _omit, ...legacyPayload } = updatePayload;
+    const retry = await supabase.from("courses").update(legacyPayload).eq("id", courseId);
+    error = retry.error;
+  }
 
   if (error) throw new Error(error.message);
 
+  revalidatePath("/");
+  revalidatePath("/courses");
   revalidatePath(`/creator/courses/${courseId}`);
   if (tenantSlug) {
+    revalidatePath(`/academy/${tenantSlug}/courses`);
     revalidatePath(getCourseEditorPath(courseId, tenantSlug));
   }
 }

@@ -385,7 +385,7 @@ export function BrandingSettingsStudio({
               </h1>
               <span
                 className={cn(
-                  "px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
+                  "px-2.5 py-0.5 rounded text-[11px] font-bold border",
                   siteEngine === "builder"
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                     : "bg-slate-100 text-slate-600 border-slate-200"
@@ -746,8 +746,8 @@ export function BrandingSettingsStudio({
                     {/* Mini Hero Snippet */}
                     <div className="space-y-2.5">
                       <span
-                        className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white"
-                        style={{ backgroundColor: theme.primaryColor }}
+                        className="inline-block text-[10px] font-bold uppercase tracking-[0.2em]"
+                        style={{ color: theme.primaryColor }}
                       >
                         Academy Preview
                       </span>
@@ -931,7 +931,7 @@ export function BrandingSettingsStudio({
                               <span className="font-bold text-sm text-ink truncate">{page.title}</span>
                               <span
                                 className={cn(
-                                  "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                                  "px-2 py-0.5 rounded text-[10px] font-bold uppercase",
                                   page.status === "published"
                                     ? "bg-emerald-50 text-emerald-700"
                                     : "bg-amber-50 text-amber-700"
@@ -1019,7 +1019,7 @@ export function BrandingSettingsStudio({
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                               {tpl.category}
                             </span>
                             <div className="flex items-center gap-1">
@@ -1372,7 +1372,7 @@ export function BrandingSettingsStudio({
                             <span className="font-bold text-sm text-ink">{inq.name}</span>
                             <span
                               className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                                "px-2 py-0.5 rounded text-[10px] font-bold uppercase",
                                 inq.status === "new"
                                   ? "bg-blue-100 text-blue-700"
                                   : inq.status === "replied"

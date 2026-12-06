@@ -45,14 +45,14 @@ export default async function DashboardPage() {
   const { userId } = await auth();
   if (!userId) redirect("/sign-in");
 
-  const supabase = createClient();
+  const supabase = createServiceClient();
 
   // 1. Fetch user profile
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, role, onboarding_completed")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
 
   if (!profile?.onboarding_completed) {
     redirect("/onboarding");

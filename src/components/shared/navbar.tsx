@@ -17,8 +17,8 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/courses", label: "Courses" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/pricing#teams", label: "Teams" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
 
 function BrandLockup() {
@@ -42,7 +42,7 @@ export async function Navbar() {
       .select("role, onboarding_completed")
       .eq("id", userId)
       .single();
-    isAdmin = data?.role === "super_admin" || data?.role === "instructor";
+    isAdmin = data?.role === "super_admin";
     isLearner = data?.role === "learner";
     if (data?.role === "company_admin" && data.onboarding_completed) {
       const { companyAdminNeedsAcademySetup } = await import("@/lib/company-admin-setup");
@@ -70,8 +70,8 @@ export async function Navbar() {
               <Phone className="h-4 w-4 text-brand-text" />
               Talk to admissions
             </a>
-            <Link href="/pricing#teams" className="inline-flex items-center gap-2 font-medium text-white">
-              Team cohorts
+            <Link href="/launch-your-academy" className="inline-flex items-center gap-2 font-medium text-white">
+              Launch your academy free
               <ArrowRight className="h-4 w-4 text-brand-text" />
             </Link>
           </div>

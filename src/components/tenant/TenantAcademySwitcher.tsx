@@ -156,7 +156,7 @@ export function TenantAcademySwitcher({
 
         {/* Multi-academy count pill */}
         {academies.length > 0 && (
-          <span className="inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-brand/10 text-brand-text border border-brand/20">
+          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-brand/10 text-brand-text border border-brand/20">
             {academies.length}
           </span>
         )}

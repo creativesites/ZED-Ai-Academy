@@ -153,20 +153,7 @@ export function SettingsForm({
         answer: "Absolutely! The entire academy portal is fully responsive and optimized for mobile, tablet, and desktop.",
       },
     ],
-    testimonials: [
-      {
-        name: "Maureen Chanda",
-        role: "Class of 2026",
-        content: `Learning with ${academyName || "CS Learn"} gave me the confidence and practical skills I needed to excel.`,
-        rating: 5,
-      },
-      {
-        name: "Blessing Tembo",
-        role: "Scholar & Graduate",
-        content: "The live interactive sessions and personalized feedback made all the difference in my learning journey.",
-        rating: 5,
-      },
-    ],
+    testimonials: [],
   };
 
   const [homeContent, setHomeContent] = useState(() => {

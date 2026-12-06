@@ -166,6 +166,29 @@ export interface SiteLiveContext {
   };
   contactInfo: SiteContactInfo;
   theme: SiteThemeConfig;
+  reviews?: {
+    items: Array<{
+      id: string;
+      user_id: string;
+      author_name: string;
+      author_role: string | null;
+      rating: number;
+      comment: string;
+      created_at: string;
+    }>;
+    totalCount: number;
+    averageRating: number | null;
+    currentUserId: string | null;
+    currentUserReview: {
+      id: string;
+      user_id: string;
+      author_name: string;
+      author_role: string | null;
+      rating: number;
+      comment: string;
+      created_at: string;
+    } | null;
+  };
   isEditorPreview?: boolean;
 }
 

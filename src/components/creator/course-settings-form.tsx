@@ -44,6 +44,9 @@ export function CourseSettingsForm({
   const [status, setStatus] = useState<Course["status"]>(course.status);
   const [thumbnailUrl, setThumbnailUrl] = useState(course.thumbnail_url ?? "");
   const [priceType, setPriceType] = useState<Course["price_type"]>(course.price_type);
+  const [isPublicMarketplace, setIsPublicMarketplace] = useState<boolean>(
+    Boolean(course.is_public_marketplace)
+  );
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>(() =>
     companyClasses.filter((g) => g.course_id === course.id).map((g) => g.id)
   );
@@ -353,6 +356,30 @@ export function CourseSettingsForm({
                   </div>
                 </div>
               )}
+
+              <div className="pt-4 border-t border-slate-100">
+                <input
+                  type="hidden"
+                  name="is_public_marketplace"
+                  value={isPublicMarketplace ? "true" : "false"}
+                />
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPublicMarketplace}
+                    onChange={(e) => setIsPublicMarketplace(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+                  />
+                  <div>
+                    <span className="block text-sm font-bold text-ink">
+                      List on Public Courses Directory &amp; Main Home
+                    </span>
+                    <span className="block text-xs text-slate-500 mt-0.5 leading-relaxed">
+                      When published and checked, this course appears on the main CS Learn Courses catalog and homepage so learners across all academies can discover it.
+                    </span>
+                  </div>
+                </label>
+              </div>
             </CardContent>
           </Card>
 

@@ -383,30 +383,41 @@ export type UserAcademy = {
   targetUrl: string;
 };
 
+export type UserNavigationContext = {
+  isSuperAdmin: boolean;
+  academies: UserAcademy[];
+};
+
 /**
- * Returns all academies the current user belongs to (as admin, teacher, or learner).
- * If the user is a platform super_admin, returns all active academies.
+ * Returns all academies the current user belongs to (as admin, teacher, or learner),
+ * plus platform super_admin status. Super admins see all active academies.
  */
-export async function getUserAcademies(): Promise<UserAcademy[]> {
+export async function getUserNavigationContext(): Promise<UserNavigationContext> {
   const { userId } = await auth();
-  if (!userId) return [];
+  if (!userId) return { isSuperAdmin: false, academies: [] };
 
   const supabase = createServiceClient();
 
-  // Active memberships in company_members where the user is an enrolled member
-  const { data: memberRows } = await supabase
-    .from("company_members")
-    .select("company_id, role, companies(id, name, slug, logo_url, primary_color, status)")
-    .eq("profile_id", userId)
-    .eq("status", "active")
-    .order("joined_at", { ascending: false });
+  const [{ data: profile }, { data: memberRows }, { data: ownedCompanies }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("company_members")
+      .select("company_id, role, companies(id, name, slug, logo_url, primary_color, status)")
+      .eq("profile_id", userId)
+      .eq("status", "active")
+      .order("joined_at", { ascending: false }),
+    supabase
+      .from("companies")
+      .select("id, name, slug, logo_url, primary_color, status")
+      .eq("admin_id", userId)
+      .eq("status", "active"),
+  ]);
 
-  // Academies created/owned by this user (where they are admin_id)
-  const { data: ownedCompanies } = await supabase
-    .from("companies")
-    .select("id, name, slug, logo_url, primary_color, status")
-    .eq("admin_id", userId)
-    .eq("status", "active");
+  const isSuperAdmin = profile?.role === "super_admin";
 
   type CompanyRecord = {
     id: string;
@@ -426,10 +437,13 @@ export async function getUserAcademies(): Promise<UserAcademy[]> {
     if (!company?.slug || company.status === "suspended" || seenIds.has(company.id)) continue;
     seenIds.add(company.id);
 
-    const effectiveRole: CompanyMemberRole = ownedIds.has(company.id)
+    const effectiveRole: CompanyMemberRole | "super_admin" = ownedIds.has(company.id)
       ? "company_admin"
+      : isSuperAdmin
+      ? "super_admin"
       : (row.role as CompanyMemberRole);
     const isStaff =
+      effectiveRole === "super_admin" ||
       effectiveRole === "company_admin" ||
       effectiveRole === "teacher" ||
       effectiveRole === "instructor";
@@ -460,5 +474,37 @@ export async function getUserAcademies(): Promise<UserAcademy[]> {
     });
   }
 
-  return results;
+  // Platform super_admins can access any active academy
+  if (isSuperAdmin) {
+    const { data: allCompanies } = await supabase
+      .from("companies")
+      .select("id, name, slug, logo_url, primary_color, status")
+      .eq("status", "active")
+      .order("name", { ascending: true });
+
+    for (const company of allCompanies ?? []) {
+      if (!company?.slug || seenIds.has(company.id)) continue;
+      seenIds.add(company.id);
+      results.push({
+        id: company.id,
+        name: company.name,
+        slug: company.slug,
+        role: "super_admin",
+        logo_url: company.logo_url,
+        primary_color: company.primary_color,
+        targetUrl: `/academy/${company.slug}/admin`,
+      });
+    }
+  }
+
+  return { isSuperAdmin, academies: results };
+}
+
+/**
+ * Returns all academies the current user belongs to (as admin, teacher, or learner).
+ * If the user is a platform super_admin, returns all active academies.
+ */
+export async function getUserAcademies(): Promise<UserAcademy[]> {
+  const { academies } = await getUserNavigationContext();
+  return academies;
 }

@@ -289,24 +289,8 @@ export const SITE_TEMPLATES: SiteTemplateDefinition[] = [
               imageSide: "right",
             }),
             makeBlock("Testimonials", "atelier-quotes", {
-              heading: "Voices From Our Alumni",
-              items: [
-                {
-                  quote: "Every lesson felt intentional. I rebuilt my entire portfolio within a month.",
-                  name: "Chipo Mwanza",
-                  role: "Creative Strategist",
-                },
-                {
-                  quote: "Finally an online school that values substance and real mentorship over hype.",
-                  name: "Lombe Katongo",
-                  role: "Design Lead",
-                },
-                {
-                  quote: "The critique sessions alone were worth ten times the tuition.",
-                  name: "Mutale Banda",
-                  role: "Independent Consultant",
-                },
-              ],
+              heading: "Verified Alumni Reviews",
+              subheading: `Real reviews submitted by members of ${academyName}.`,
             }),
             makeBlock("CTABanner", "atelier-cta", {
               heading: "Begin Your Next Chapter",
@@ -643,24 +627,8 @@ export const SITE_TEMPLATES: SiteTemplateDefinition[] = [
               viewAllLabel: "Browse All",
             }),
             makeBlock("Testimonials", "creator-reviews", {
-              heading: "Student Transformations",
-              items: [
-                {
-                  quote: "I landed my first paying client two weeks after completing the masterclass.",
-                  name: "Thandiwe N.",
-                  role: "Freelance Designer",
-                },
-                {
-                  quote: "Clear, honest teaching. Zero fluff and tons of practical examples I actually used.",
-                  name: "Bwalya K.",
-                  role: "Founder",
-                },
-                {
-                  quote: "The live Q&A sessions gave me clarity I could never get from random videos.",
-                  name: "Joshua M.",
-                  role: "Content Creator",
-                },
-              ],
+              heading: "Verified Student Reviews",
+              subheading: `Real feedback submitted by students at ${academyName}.`,
             }),
             makeBlock("CTABanner", "creator-cta", {
               heading: "Ready to Build Alongside Me?",
@@ -848,24 +816,8 @@ export const SITE_TEMPLATES: SiteTemplateDefinition[] = [
               ],
             }),
             makeBlock("Testimonials", "kinetic-reviews", {
-              heading: "Loved by Learners",
-              items: [
-                {
-                  quote: "So easy to stay consistent — the platform and instructors keep you moving forward.",
-                  name: "Chilufya M.",
-                  role: "Cohort Graduate",
-                },
-                {
-                  quote: "I took one free course and immediately enrolled in two more.",
-                  name: "Mwape S.",
-                  role: "University Student",
-                },
-                {
-                  quote: "Practical, modern, and genuinely fun to learn on.",
-                  name: "Nelly T.",
-                  role: "Marketing Lead",
-                },
-              ],
+              heading: "Verified Student Reviews",
+              subheading: `Real feedback submitted by students at ${academyName}.`,
             }),
             makeBlock("CTABanner", "kinetic-cta", {
               heading: "Jump Into Your First Lesson Today",

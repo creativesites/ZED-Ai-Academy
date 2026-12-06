@@ -9,44 +9,43 @@ export default async function Banner() {
     );
 
     return (
-        <>
         <section className="banner-two">
             <div className="banner-two__img1 float-bob-y" style={{ height: '100%', top: '40px' }}>
                 <div className="inner" style={{ height: '90%' }}>
-                    <img src={bannerImg} alt={altText || "Professional using AI tools"} style={{ height: '100%', width: '100%', objectFit: 'cover' }} />
+                    <img src={bannerImg} alt={altText || "Educators and learners on CS Learn"} style={{ height: '100%', width: '100%', objectFit: 'cover' }} />
                 </div>
             </div>
-            <div className="banner-two__img2 float-bob-x"><img src="assets/images/banner/banner-v2-img2.png" alt=""/></div>
-            <div className="shape1 float-bob-y"><img src="assets/images/shapes/banner-v2-shape1.png" alt=""/></div>
-            <div className="shape2"><img src="assets/images/shapes/banner-v2-shape2.png" alt=""/></div>
+            <div className="banner-two__img2 float-bob-x"><img src="/assets/images/banner/banner-v2-img2.png" alt=""/></div>
+            <div className="shape1 float-bob-y"><img src="/assets/images/shapes/banner-v2-shape1.png" alt=""/></div>
+            <div className="shape2"><img src="/assets/images/shapes/banner-v2-shape2.png" alt=""/></div>
             <div className="container clearfix">
                 <div className="banner-two__content">
                     <div className="banner-two__content-top wow fadeInLeft" data-wow-delay="0ms" data-wow-duration="1500ms">
                         <div className="title-box">
-                            <h2>BUILD & LAUNCH YOUR OWN <br/> <span>AI ACADEMY</span></h2>
+                            <h2>BUILD &amp; LAUNCH YOUR OWN <br/> <span>ONLINE ACADEMY</span></h2>
                         </div>
                     </div>
 
                     <div className="banner-two__content-bottom wow fadeInRight" data-wow-delay="0ms"
                         data-wow-duration="1500ms">
                         <div className="text-box">
-                            <p>The all-in-one platform for educators, tutors, and organizations. Host live classrooms, 
-                                AI-assisted video courses, interactive quizzes, automated certificates, and student communities — 
-                                all under your own custom branding.</p>
+                            <p>The complete platform for educators, tutors, and training teams. Design a custom multi-page
+                                academy site, run live classrooms, build interactive courses with AI tutoring, and issue
+                                verified certificates — free to start.</p>
                         </div>
 
                         <div className="banner-two__tab-box">
                             <div className="btn-box" style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '30px' }}>
                                 <Link className="thm-btn" href="/launch-your-academy">
-                                    Launch Your Academy
+                                    Launch Your Academy Free
                                     <i className="icon-right-arrow21"></i>
                                     <span className="hover-btn hover-bx"></span>
                                     <span className="hover-btn hover-bx2"></span>
                                     <span className="hover-btn hover-bx3"></span>
                                     <span className="hover-btn hover-bx4"></span>
                                 </Link>
-                                <Link className="thm-btn" href="/academy/zedai" style={{ background: 'transparent', border: '2px solid currentColor' }}>
-                                    Explore Academies
+                                <Link className="thm-btn" href="/courses" style={{ background: 'transparent', border: '2px solid currentColor' }}>
+                                    Explore Public Courses
                                     <i className="icon-right-arrow21"></i>
                                     <span className="hover-btn hover-bx"></span>
                                     <span className="hover-btn hover-bx2"></span>
@@ -59,6 +58,5 @@ export default async function Banner() {
                 </div>
             </div>
         </section>
-        </>
     )
 }

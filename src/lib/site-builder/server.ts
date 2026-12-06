@@ -9,6 +9,7 @@ import {
   type PuckPageData,
 } from "./types";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
+import { getPublicReviews } from "@/lib/reviews/server";
 
 export interface LoadedTenantCompany {
   id: string;
@@ -139,7 +140,7 @@ export async function loadSiteLiveContext(
 ): Promise<SiteLiveContext> {
   const supabase = createClient();
 
-  const [coursesRes, studentCountRes, completionCountRes] = await Promise.all([
+  const [coursesRes, studentCountRes, completionCountRes, reviewsSummary] = await Promise.all([
     supabase
       .from("courses")
       .select("id, title, description, slug, thumbnail_url, price_type, price_amount, category, level")
@@ -156,12 +157,16 @@ export async function loadSiteLiveContext(
       .select("*", { count: "exact", head: true })
       .eq("company_id", company.id)
       .not("completed_at", "is", null),
+    getPublicReviews({ companyId: company.id, limit: 12 }),
   ]);
 
   const courses = coursesRes.data ?? [];
   const students = studentCountRes.count ?? 0;
   const completions = completionCountRes.count ?? 0;
-  const successRate = students > 0 ? `${Math.max(85, Math.min(99, Math.round((completions / students) * 100)))}%` : "96%";
+  const successRate =
+    students > 0 && completions > 0
+      ? `${Math.min(100, Math.round((completions / students) * 100))}%`
+      : "—";
 
   return {
     tenant: {
@@ -180,6 +185,13 @@ export async function loadSiteLiveContext(
     },
     contactInfo: site.contact_info,
     theme: site.theme,
+    reviews: {
+      items: reviewsSummary.reviews,
+      totalCount: reviewsSummary.totalCount,
+      averageRating: reviewsSummary.averageRating,
+      currentUserId: reviewsSummary.currentUserId,
+      currentUserReview: reviewsSummary.currentUserReview,
+    },
     isEditorPreview,
   };
 }

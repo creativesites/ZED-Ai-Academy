@@ -20,6 +20,7 @@ import { PuckPageRenderer } from "@/components/site-builder/PuckPageRenderer";
 
 type PageProps = {
   params: Promise<{ domain: string }>;
+  searchParams: Promise<{ preview?: string }>;
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -32,8 +33,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function TenantAllCoursesPage({ params }: PageProps) {
+export default async function TenantAllCoursesPage({ params, searchParams }: PageProps) {
   const { domain } = await params;
+  const { preview } = await searchParams;
   const company = await getTenantCompanyBySlug(domain);
   if (!company) notFound();
 
@@ -45,15 +47,24 @@ export default async function TenantAllCoursesPage({ params }: PageProps) {
     : company.admin_id === userId
     ? "company_admin"
     : access?.tenantRole || null;
+  const isTenantAdmin = Boolean(
+    access?.isSuperAdmin || company.admin_id === userId || access?.tenantRole === "company_admin"
+  );
+  const isAdminPreview = preview === "1" && isTenantAdmin;
 
   const { site } = await getTenantSite(company);
 
-  // If the new Site Builder is enabled and has a published Courses page, render it inside the Site Shell
-  if (site.site_engine === "builder") {
-    const coursesPage = await getTenantPageBySlug(company.id, "courses");
+  // If the new Site Builder is enabled (or admin previewing), render inside the Site Shell
+  if (site.site_engine === "builder" || isAdminPreview) {
+    const coursesPage = await getTenantPageBySlug(company.id, "courses", {
+      includeDraft: isAdminPreview,
+    });
+    const renderData = isAdminPreview
+      ? coursesPage?.draft_data || coursesPage?.published_data
+      : coursesPage?.published_data;
     const liveContext = await loadSiteLiveContext(company, site);
 
-    if (coursesPage?.published_data) {
+    if (renderData) {
       return (
         <TenantSiteShell
           tenant={company}
@@ -63,7 +74,12 @@ export default async function TenantAllCoursesPage({ params }: PageProps) {
           isMember={isMember}
         >
           <TenantTracker domain={domain} />
-          <PuckPageRenderer data={coursesPage.published_data} liveContext={liveContext} />
+          {isAdminPreview && (
+            <div className="bg-amber-500 text-slate-950 text-xs font-bold text-center py-1.5 px-4">
+              Draft Preview Mode — Only visible to academy admins
+            </div>
+          )}
+          <PuckPageRenderer data={renderData} liveContext={liveContext} />
         </TenantSiteShell>
       );
     }

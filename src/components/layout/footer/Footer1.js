@@ -47,10 +47,9 @@ export default function Footer1() {
                                     </div>
                                     <ul className="footer-one__quick-links-list">
                                         <li><Link href="/"><span className="icon-right-arrow1"></span> Home</Link></li>
+                                        <li><Link href="/courses"><span className="icon-right-arrow1"></span> Public Courses</Link></li>
                                         <li><Link href="/#academies"><span className="icon-right-arrow1"></span> Featured Academies</Link></li>
-                                        <li><Link href="/academy/zedai"><span className="icon-right-arrow1"></span> Flagship Academy</Link></li>
-                                        <li><Link href="/launch-your-academy"><span className="icon-right-arrow1"></span> Launch Your Academy</Link></li>
-                                        <li><Link href="/pricing"><span className="icon-right-arrow1"></span> Pricing</Link></li>
+                                        <li><Link href="/launch-your-academy"><span className="icon-right-arrow1"></span> Launch Your Academy (Free)</Link></li>
                                         <li><Link href="/about"><span className="icon-right-arrow1"></span> About Us</Link></li>
                                         <li><Link href="/contact"><span className="icon-right-arrow1"></span> Contact</Link></li>
                                     </ul>

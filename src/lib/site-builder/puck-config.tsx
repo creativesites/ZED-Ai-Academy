@@ -28,6 +28,7 @@ import {
 } from "./types";
 import { TenantCoursesCatalog } from "@/components/tenant/TenantCoursesCatalog";
 import { TenantContactForm } from "@/components/site-builder/TenantContactForm";
+import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
 import { FileUpload } from "@/components/creator/blocks/file-upload";
 
@@ -325,15 +326,12 @@ export const tenantPuckConfig: Config = {
                 )}
               >
                 {eyebrow && (
-                  <span
-                    className={cn(
-                      "site-eyebrow inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider",
-                      isDark ? "bg-white/10 text-white" : "bg-slate-100 text-slate-700"
-                    )}
+                  <p
+                    className="site-eyebrow text-xs font-bold uppercase tracking-[0.2em]"
+                    style={{ color: isDark ? "#93c5fd" : brand }}
                   >
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: brand }} />
                     {eyebrow}
-                  </span>
+                  </p>
                 )}
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08]">
                   {headline}
@@ -635,10 +633,12 @@ export const tenantPuckConfig: Config = {
             />
             <div className="relative z-10 max-w-6xl mx-auto text-center space-y-7">
               {badge && (
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-mono font-bold tracking-wider">
-                  <span className="h-2 w-2 rounded-full animate-pulse" style={{ backgroundColor: brand }} />
+                <p
+                  className="site-eyebrow text-xs font-mono font-bold uppercase tracking-[0.25em]"
+                  style={{ color: "#93c5fd" }}
+                >
                   {badge}
-                </div>
+                </p>
               )}
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight max-w-4xl mx-auto leading-[1.06]">
                 {headline}
@@ -1325,77 +1325,37 @@ export const tenantPuckConfig: Config = {
     },
 
     // ------------------------------------------------------------------------
-    // 12. TESTIMONIALS
+    // 12. LIVE VERIFIED STUDENT REVIEWS (ZERO FAKE REVIEWS)
     // ------------------------------------------------------------------------
     Testimonials: {
-      label: "Student Testimonials",
+      label: "Live Student Reviews",
       fields: {
         heading: { type: "text", label: "Heading" },
-        items: {
-          type: "array",
-          label: "Testimonials",
-          arrayFields: {
-            quote: { type: "textarea", label: "Quote" },
-            name: { type: "text", label: "Student Name" },
-            role: { type: "text", label: "Role / Cohort" },
-          },
-        },
+        subheading: { type: "text", label: "Subheading" },
       },
       defaultProps: {
-        heading: "What Our Students Say",
-        items: [
-          {
-            quote: "The practical assignments and live feedback helped me apply what I learned at work within the very first week.",
-            name: "Maureen Chanda",
-            role: "Graduate • Class of 2026",
-          },
-          {
-            quote: "Best learning experience I have had online. Clear curriculum, responsive instructors, and real community.",
-            name: "Blessing Tembo",
-            role: "Product Analyst",
-          },
-          {
-            quote: "Earning my verified certificate opened doors to new consulting projects immediately after completing the track.",
-            name: "Kelvin Mwansa",
-            role: "Independent Consultant",
-          },
-        ],
+        heading: "Verified Student Reviews",
+        subheading: "Authentic feedback submitted by members of our academy.",
       },
-      render: ({ heading, items }) => {
-        const { tenant, theme } = useSiteLive();
-        const isDark = theme.surfaceMode === "dark";
+      render: ({ heading, subheading }) => {
+        const { tenant, theme, reviews, isEditorPreview } = useSiteLive();
         const brand = theme.primaryColor || tenant.primary_color || DEFAULT_PRIMARY_COLOR;
 
         return (
-          <section className={cn("py-16 sm:py-24 px-4 sm:px-6", isDark ? "bg-white/[0.02]" : "bg-slate-50/70")}>
-            <div className="max-w-7xl mx-auto space-y-10">
-              {heading && (
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-center">{heading}</h2>
-              )}
-              <div className="grid md:grid-cols-3 gap-6">
-                {(items || []).map((t: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className={cn(
-                      "p-7 rounded-3xl border flex flex-col justify-between space-y-6",
-                      isDark ? "bg-[#0d1527] border-white/10" : "bg-white border-slate-200/80 shadow-xs"
-                    )}
-                  >
-                    <div className="space-y-4">
-                      <Quote className="h-7 w-7 opacity-30" style={{ color: brand }} />
-                      <p className={cn("text-sm sm:text-base leading-relaxed", isDark ? "text-slate-200" : "text-slate-700")}>
-                        &ldquo;{t.quote}&rdquo;
-                      </p>
-                    </div>
-                    <div className="pt-4 border-t border-slate-200/60 dark:border-white/10">
-                      <div className="font-bold text-sm">{t.name}</div>
-                      <div className={cn("text-xs", isDark ? "text-slate-400" : "text-slate-500")}>{t.role}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+          <ReviewsSection
+            heading={heading || "Verified Student Reviews"}
+            subheading={subheading}
+            tenantSlug={tenant.slug}
+            targetName={tenant.name}
+            reviews={reviews?.items || []}
+            averageRating={reviews?.averageRating ?? null}
+            totalCount={reviews?.totalCount ?? 0}
+            currentUserId={reviews?.currentUserId ?? null}
+            currentUserReview={reviews?.currentUserReview ?? null}
+            brandColor={brand}
+            surfaceMode={theme.surfaceMode}
+            isEditorPreview={isEditorPreview}
+          />
         );
       },
     },

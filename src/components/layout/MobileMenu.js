@@ -3,57 +3,37 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import { X as XClose, Mail, Phone, MapPin, Camera, X as XSocial, Briefcase, ChevronRight, LayoutDashboard, Sparkles, MessageCircle } from "lucide-react";
+import { X as XClose, Mail, Phone, LayoutDashboard, Sparkles, MessageCircle } from "lucide-react";
 import { LaunchAcademyCTA } from "@/components/layout/LaunchAcademyCTA";
+import { ChooseAcademyDropdown } from "@/components/layout/ChooseAcademyDropdown";
 import { BrandLogo } from "@/components/shared/brand-logo"
 
 const MobileMenu = ({ handleMobileMenu }) => {
-  const [isActive, setIsActive] = useState({ status: false, key: "" });
   const { isSignedIn, isLoaded } = useAuth();
-
-  const handleToggle = (key) => {
-    setIsActive(prev =>
-      prev.key === key ? { status: false, key: "" } : { status: true, key }
-    );
-  };
 
   return (
     <>
       <div className="mobile-nav__wrapper">
         <div className="mobile-nav__overlay mobile-nav__toggler" onClick={handleMobileMenu}></div>
         <div className="mobile-nav__content bg-gradient-to-br from-ink to-ink-hover p-8">
-          <button className="mobile-nav__close absolute top-8 right-8 h-12 w-12 rounded-2xl bg-gradient-to-br from-ink to-ink-hover flex items-center justify-center text-ink" onClick={handleMobileMenu}>
+          <button className="mobile-nav__close absolute top-8 right-8 h-12 w-12 rounded-xl bg-white/10 flex items-center justify-center text-white" onClick={handleMobileMenu}>
             <XClose className="h-6 w-6" />
           </button>
 
-          <div className="logo-box mb-12">
+          <div className="logo-box mb-10">
             <Link href="/" onClick={handleMobileMenu}>
               <BrandLogo variant="onDark" className="h-auto w-[200px]" />
             </Link>
           </div>
 
-          <div className="mobile-nav__container mb-12">
+          <div className="mobile-nav__container mb-10">
             <ul className="space-y-4">
-              <li><Link href="/" onClick={handleMobileMenu} className="text-2xl font-black text-ink hover:text-brand-text transition-colors">Home</Link></li>
-              <li><Link href="/#academies" onClick={handleMobileMenu} className="text-2xl font-black text-ink hover:text-brand-text transition-colors">Academies</Link></li>
-              <li>
-                <div className="flex items-center justify-between">
-                   <Link href="/pricing" onClick={handleMobileMenu} className="text-2xl font-black text-ink hover:text-brand-text transition-colors">Pricing</Link>
-                   <button onClick={() => handleToggle(1)} className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center">
-                      <ChevronRight className={`h-5 w-5 transition-transform ${isActive.key === 1 ? 'rotate-90' : ''}`} />
-                   </button>
-                </div>
-                {isActive.key === 1 && (
-                  <ul className="mt-4 ml-6 space-y-3 border-l-2 border-slate-50 pl-6 animate-in slide-in-from-top-2">
-                    <li><Link href="/pricing" onClick={handleMobileMenu} className="text-lg font-bold text-slate-500 hover:text-brand-text">Individual Plans</Link></li>
-                    <li><Link href="/pricing#teams" onClick={handleMobileMenu} className="text-lg font-bold text-slate-500 hover:text-brand-text">Team Plans</Link></li>
-                  </ul>
-                )}
-              </li>
-              <li><Link href="/ai-tutor" onClick={handleMobileMenu} className="text-2xl font-black text-ink hover:text-brand-text transition-colors">AI Tutor</Link></li>
-              <li><Link href="/about" onClick={handleMobileMenu} className="text-2xl font-black text-ink hover:text-brand-text transition-colors">About</Link></li>
-              {/* <li><Link href="/blog" onClick={handleMobileMenu} className="text-2xl font-black text-ink hover:text-brand-text transition-colors">Blog</Link></li> */}
-              <li><Link href="/contact" onClick={handleMobileMenu} className="text-2xl font-black text-ink hover:text-brand-text transition-colors">Contact</Link></li>
+              <li><Link href="/" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Home</Link></li>
+              <li><Link href="/courses" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Courses</Link></li>
+              <li><Link href="/#academies" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Academies</Link></li>
+              <li><Link href="/ai-tutor" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">AI Tutor</Link></li>
+              <li><Link href="/about" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">About</Link></li>
+              <li><Link href="/contact" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Contact</Link></li>
             </ul>
           </div>
 
@@ -83,12 +63,9 @@ const MobileMenu = ({ handleMobileMenu }) => {
               {isSignedIn ? (
                 <div className="flex flex-col gap-4">
                   <LaunchAcademyCTA variant="mobileMenu" />
-                  <Link href="/dashboard" onClick={handleMobileMenu} className="flex items-center justify-center gap-3 w-full py-4 rounded-2xl bg-ink text-white font-bold">
-                    <LayoutDashboard className="h-5 w-5" />
-                    Academies Hub
-                  </Link>
-                  <div className="flex items-center justify-center gap-4 py-4 rounded-2xl bg-slate-50">
-                    <span className="text-sm font-bold text-slate-500">Manage Account</span>
+                  <ChooseAcademyDropdown align="left" onNavigate={handleMobileMenu} />
+                  <div className="flex items-center justify-center gap-4 py-3 rounded-xl bg-white/10">
+                    <span className="text-sm font-bold text-slate-200">Manage Account</span>
                     <UserButton />
                   </div>
                 </div>

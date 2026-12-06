@@ -1,185 +1,286 @@
-"use client";
-import Layout from "@/components/layout/Layout"
-import CounterUp from "@/components/elements/CounterUp"
-import Link from "next/link"
-import { useState, useEffect } from "react"
-import { getResolvedPageMediaSlot } from "@/lib/page-media"
-import { Sparkles, Target, Zap, GraduationCap, Users, ShieldCheck, TrendingUp, Phone, ArrowRight } from "lucide-react"
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Building2,
+  Check,
+  LayoutTemplate,
+  MessageSquare,
+  Users,
+  Video,
+} from "lucide-react";
+import Layout from "@/components/layout/Layout";
+import { createServiceClient } from "@/lib/supabase/server";
+import { getResolvedPageMediaSlot } from "@/lib/page-media";
+import PlatformReviewsSection from "@/components/sections/home2/PlatformReviewsSection";
 
-const testimonials = [
-    {
-        name: "Maureen Chanda",
-        role: "Marketing Manager, Lusaka",
-        img: "https://images.unsplash.com/photo-1666867936058-de34bfd5b320?w=150&q=80",
-        quote: "I finished the Prompt Engineering course in two weeks and immediately started using it at work. I now produce content in a fraction of the time.",
-    },
-    {
-        name: "Justice Tembo",
-        role: "Entrepreneur, Ndola",
-        img: "images/photo-1522529599102-193c0d76b5b6.avif",
-        quote: "The AI for Business course changed how I run my company. I use AI to draft proposals, respond to emails and analyse my sales data.",
-    },
-]
+export const metadata: Metadata = {
+  title: "About CS Learn",
+  description:
+    "Learn about CS Learn — the multi-tenant online academy and AI learning platform built for educators, organizations, and ambitious learners.",
+};
 
-export default function AboutPage() {
-    const heroFallback = "https://images.unsplash.com/photo-1758612214917-81d7956c09de?w=1200&q=80"
-    const [heroImg, setHeroImg] = useState(heroFallback)
+export const dynamic = "force-dynamic";
 
-    useEffect(() => {
-        getResolvedPageMediaSlot("about", "hero_primary", heroFallback).then(({ url }) => setHeroImg(url));
-    }, []);
+export default async function AboutPage() {
+  const supabase = createServiceClient();
 
-    return (
-        <Layout headerStyle={2} footerStyle={1} breadcrumbTitle="About Us">
-            {/* Mission Section */}
-            <section className="about-one py-12 sm:py-16 lg:py-24 relative overflow-hidden">
-                <div className="container px-4 sm:px-6 lg:px-8 mx-auto max-w-7xl">
-                    <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
-                        {/* Content Column */}
-                        <div className="w-full lg:w-7/12 xl:w-7/12">
-                            <div className="about-one__content lg:pr-8 xl:pr-12">
-                                <div className="sec-title mb-6 sm:mb-10">
-                                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-tint text-brand-text text-xs font-black uppercase tracking-widest mb-4 sm:mb-6">
-                                        <Sparkles className="h-3.5 w-3.5" />
-                                        Our Story
-                                    </div>
-                                    <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-ink tracking-tight leading-[1.05] mb-6 sm:mb-8">
-                                        Zambia&apos;s Leading Platform for{" "}
-                                        <span className="text-brand-text">Practical AI Skills.</span>
-                                    </h2>
-                                    <p className="text-base sm:text-lg lg:text-xl text-slate-500 leading-relaxed max-w-2xl">
-                                        CS Learn was built because Zambian professionals deserve world-class AI
-                                        training that is relevant to their context. Every course is designed around
-                                        real tools and real workflows.
-                                    </p>
-                                </div>
+  const [
+    { url: heroImg },
+    { count: activeAcademies },
+    { count: publishedCourses },
+    { count: totalUsers },
+  ] = await Promise.all([
+    getResolvedPageMediaSlot(
+      "about",
+      "hero_primary",
+      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80&auto=format&fit=crop"
+    ),
+    supabase.from("companies").select("*", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("courses").select("*", { count: "exact", head: true }).eq("status", "published"),
+    supabase.from("profiles").select("*", { count: "exact", head: true }),
+  ]);
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 mb-8 sm:mb-12">
-                                    <div className="p-6 sm:p-8 rounded-[2rem] bg-white shadow-xl shadow-slate-200/40 border border-slate-50 group hover:border-brand/20 transition-all">
-                                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
-                                            <Target className="h-5 w-5 sm:h-6 sm:w-6" />
-                                        </div>
-                                        <h3 className="font-bold text-ink mb-2 text-sm sm:text-base">Practical Courses</h3>
-                                        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">Learn AI tools you can use in your job from day one.</p>
-                                    </div>
-                                    <div className="p-6 sm:p-8 rounded-[2rem] bg-white shadow-xl shadow-slate-200/40 border border-slate-50 group hover:border-brand/20 transition-all">
-                                        <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600 mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
-                                            <Zap className="h-5 w-5 sm:h-6 sm:w-6" />
-                                        </div>
-                                        <h3 className="font-bold text-ink mb-2 text-sm sm:text-base">Learn Anywhere</h3>
-                                        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">Self-paced lessons accessible any time on any device.</p>
-                                    </div>
-                                </div>
+  return (
+    <Layout headerStyle={2} footerStyle={1} breadcrumbTitle="">
+      {/* Editorial Header */}
+      <section className="bg-navy text-white py-20 sm:py-28 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand-electric">
+              About CS Learn
+            </p>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.06] text-white">
+              One Platform for Independent Academies and Practical Learning
+            </h1>
+            <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+              CreativeSites Learn (CS Learn) was created in Lusaka, Zambia to make world-class digital education accessible — giving educators, schools, and training teams the tools to launch full branded academies for free while helping learners build real-world skills.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Link
+                href="/launch-your-academy"
+                className="h-12 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                Launch Your Academy Free
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/courses"
+                className="h-12 px-6 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                Browse Public Courses
+              </Link>
+            </div>
+          </div>
 
-                                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
-                                    <Link 
-                                        className="thm-btn px-8 sm:px-10 py-4 sm:py-7 rounded-full shadow-2xl shadow-brand/20 w-full sm:w-auto text-center" 
-                                        href="/launch-your-academy"
-                                    >
-                                        Launch Your Academy
-                                        <i className="icon-right-arrow21"></i>
-                                    </Link>
-                                    <Link 
-                                        className="text-xs sm:text-sm font-bold text-ink hover:text-brand-text transition-colors py-2" 
-                                        href="/academy/zedai"
-                                    >
-                                        Visit Flagship Academy →
-                                    </Link>
-                                </div>
-                            </div>
-                        </div>
+          <div className="lg:col-span-5">
+            <div className="aspect-[4/3] rounded-xl overflow-hidden border border-white/15 bg-slate-900 shadow-2xl">
+              <img
+                src={heroImg}
+                alt="Learners collaborating on CS Learn"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
 
-                        {/* Image Column */}
-                        <div className="w-full lg:w-5/12 xl:w-5/12">
-                            <div className="relative max-w-md lg:max-w-none mx-auto lg:mx-0">
-                                <div className="rounded-[2rem] sm:rounded-[3rem] lg:rounded-[4rem] overflow-hidden shadow-2xl rotate-2 hover:rotate-0 transition-transform duration-700">
-                                    <img 
-                                        src={heroImg} 
-                                        alt="CS Learn team" 
-                                        className="w-full h-[300px] sm:h-[400px] lg:h-[500px] xl:h-[600px] object-cover" 
-                                    />
-                                </div>
-                                <div className="absolute -bottom-6 -left-4 sm:-bottom-10 sm:-left-10 p-4 sm:p-6 lg:p-8 rounded-[2rem] sm:rounded-[3rem] bg-white shadow-2xl border-4 border-slate-50 max-w-[150px] sm:max-w-[220px] lg:max-w-[240px] -rotate-3 hover:rotate-0 transition-transform duration-500 z-10">
-                                    <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-brand-text mb-1">40+</p>
-                                    <p className="text-[10px] sm:text-xs font-bold text-ink uppercase tracking-widest leading-tight">Learners Trained</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+      {/* Live Real Platform Numbers */}
+      <section className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <div className="pt-4 sm:pt-0 sm:px-6 first:pt-0 first:sm:pl-0">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <Building2 className="h-4 w-4 text-brand-text" />
+              Active Academies
+            </div>
+            <p className="text-4xl font-extrabold text-ink tracking-tight">
+              {activeAcademies ?? 0}
+            </p>
+          </div>
+          <div className="pt-4 sm:pt-0 sm:px-6">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <BookOpen className="h-4 w-4 text-brand-text" />
+              Published Courses
+            </div>
+            <p className="text-4xl font-extrabold text-ink tracking-tight">
+              {publishedCourses ?? 0}
+            </p>
+          </div>
+          <div className="pt-4 sm:pt-0 sm:px-6">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <Users className="h-4 w-4 text-brand-text" />
+              Registered Members
+            </div>
+            <p className="text-4xl font-extrabold text-ink tracking-tight">
+              {totalUsers ?? 0}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Two-Sided Architecture: Educators & Learners */}
+      <section className="py-20 sm:py-24 bg-surface">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-14">
+          <div className="max-w-2xl space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-text">
+              How CS Learn Works
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-ink tracking-tight">
+              Built for Both Educators and Learners
+            </h2>
+            <p className="text-base text-slate-600 leading-relaxed">
+              Every academy on CS Learn operates as an independent site with its own identity, curriculum, and classroom — backed by shared modern infrastructure.
+            </p>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-8">
+            {/* For Academies */}
+            <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-6">
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-text">
+                  For Academies, Schools &amp; Creators
+                </p>
+                <h3 className="text-2xl font-extrabold text-ink">
+                  Launch a Full Multi-Page Academy Site — Free
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  No developer or upfront subscription required. Start with 8 distinct multi-page site templates and customize every page visually.
+                </p>
+              </div>
+
+              <ul className="space-y-3 text-sm text-slate-700">
+                {[
+                  "Drag-and-drop visual Site Builder for Home, Courses, About, Contact & custom pages",
+                  "Structured Course Studio with rich lessons, quizzes, and public catalog opt-in",
+                  "Live classroom with scheduling, video sessions, study materials, and gradebooks",
+                  "Configurable AI Teachers for interactive learner practice and viva assessments",
+                ].map((point) => (
+                  <li key={point} className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand-text shrink-0 mt-0.5" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-2">
+                <Link
+                  href="/launch-your-academy"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-brand-text hover:underline"
+                >
+                  Create your free academy <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+
+            {/* For Learners */}
+            <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-6">
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-text">
+                  For Students &amp; Professionals
+                </p>
+                <h3 className="text-2xl font-extrabold text-ink">
+                  Learn Practical Skills That Carry Proof
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Join one or multiple academies under a single account, track all your classes in one hub, and practice actively instead of passively watching videos.
+                </p>
+              </div>
+
+              <ul className="space-y-3 text-sm text-slate-700">
+                {[
+                  "Browse public courses across academies in the Public Courses Directory",
+                  "Switch between all your academies and see your exact role from one dropdown",
+                  "Practice concepts interactively with lesson-aware AI Tutors and study packs",
+                  "Earn completion certificates with unique public verification URLs",
+                ].map((point) => (
+                  <li key={point} className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-brand-text shrink-0 mt-0.5" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-2">
+                <Link
+                  href="/courses"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-brand-text hover:underline"
+                >
+                  Explore public courses <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Core Capabilities Row */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-4">
+            {[
+              {
+                icon: LayoutTemplate,
+                title: "Visual Site Builder",
+                desc: "Every tenant builds a real multi-page website, not a rigid one-pager.",
+              },
+              {
+                icon: Video,
+                title: "Live Classrooms",
+                desc: "Integrated timetables, live sessions, assignments, and announcements.",
+              },
+              {
+                icon: MessageSquare,
+                title: "AI Practice Studio",
+                desc: "Voice, text, and interactive board coaching tailored to course objectives.",
+              },
+              {
+                icon: Award,
+                title: "Verified Credentials",
+                desc: "Tamper-resistant certificates anyone can verify online.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+                  <div className="h-10 w-10 rounded-lg bg-brand-soft text-brand-text flex items-center justify-center">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h4 className="text-base font-extrabold text-ink">{item.title}</h4>
+                  <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
                 </div>
-            </section>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-            {/* Stats */}
-            <section className="py-16 sm:py-20 bg-ink relative overflow-hidden">
-                <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
-                <div className="container px-4 sm:px-6 lg:px-8 mx-auto max-w-7xl relative z-10">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-12">
-                        {[
-                            { label: "Active Courses", val: 3, icon: GraduationCap },
-                            { label: "Learners", val: 40, icon: Users },
-                            { label: "Success Rate", val: 98, icon: ShieldCheck, suffix: "%" },
-                            { label: "AI Tutors", val: 2, icon: TrendingUp },
-                        ].map((s, idx) => (
-                            <div key={idx} className="text-center group">
-                                <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white/10 flex items-center justify-center text-brand-text mx-auto mb-4 sm:mb-6 group-hover:scale-110 transition-transform shadow-xl">
-                                    <s.icon className="h-6 w-6 sm:h-7 sm:w-7" />
-                                </div>
-                                <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tighter mb-2">
-                                    <CounterUp end={s.val} />{s.suffix || "+"}
-                                </h3>
-                                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] sm:tracking-[0.3em] text-white/40">{s.label}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
+      {/* Real Platform Reviews */}
+      <PlatformReviewsSection />
 
-            {/* Testimonials */}
-            <section className="py-20 sm:py-32 bg-slate-50">
-                <div className="container px-4 sm:px-6 lg:px-8 mx-auto max-w-7xl">
-                    <div className="text-center mb-12 sm:mb-20">
-                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-ink tracking-tight">What Our Learners Say</h2>
-                        <p className="text-slate-500 mt-4 max-w-xl mx-auto text-sm sm:text-base">Success stories from Zambian professionals and entrepreneurs.</p>
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-6 sm:gap-10">
-                        {testimonials.map((t, idx) => (
-                            <div key={idx} className="p-6 sm:p-8 lg:p-12 rounded-[2rem] sm:rounded-[3rem] bg-white shadow-xl shadow-slate-200/30 border border-slate-50 relative">
-                                <div className="absolute -top-6 left-8 sm:left-12 h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-brand flex items-center justify-center text-white shadow-xl shadow-brand/20">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="sm:w-6 sm:h-6"><path d="M14.017 21L14.017 18C14.017 16.8954 14.9124 16 16.017 16H19.017C19.5693 16 20.017 15.5523 20.017 15V9C20.017 8.44772 19.5693 8 19.017 8H15.017C14.4647 8 14.017 7.55228 14.017 7V5C14.017 4.44772 14.4647 4 15.017 4H20.017C21.1216 4 22.017 4.89543 22.017 6V15C22.017 18.3137 19.3307 21 16.017 21H14.017ZM2.01697 21L2.01697 18C2.01697 16.8954 2.9124 16 4.01697 16H7.01697C7.56925 16 8.01697 15.5523 8.01697 15V9C8.01697 8.44772 7.56925 8 7.01697 8H3.01697C2.46468 8 2.01697 7.55228 2.01697 7V5C2.01697 4.44772 2.46468 4 3.01697 4H8.01697C9.12154 4 10.017 4.89543 10.017 6V15C10.017 18.3137 7.33068 21 4.01697 21H2.01697Z" /></svg>
-                                </div>
-                                <p className="text-base sm:text-lg lg:text-xl leading-relaxed text-slate-600 mb-6 sm:mb-8 italic">&quot;{t.quote}&quot;</p>
-                                <div className="flex items-center gap-3 sm:gap-4 pt-6 sm:pt-8 border-t border-slate-50">
-                                    <img src={t.img} alt={t.name} className="h-10 w-10 sm:h-14 sm:w-14 rounded-2xl object-cover" />
-                                    <div>
-                                        <h4 className="font-bold text-ink text-sm sm:text-base">{t.name}</h4>
-                                        <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest">{t.role}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* Bottom CTA */}
-            <section className="py-16 sm:py-24 px-4">
-                <div className="container max-w-6xl mx-auto rounded-[3rem] sm:rounded-[4rem] bg-brand p-8 sm:p-12 lg:p-20 text-white text-center relative overflow-hidden shadow-2xl shadow-brand/30">
-                    <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
-                    <div className="relative z-10">
-                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black mb-4 sm:mb-6 tracking-tight">Build & Launch Your AI Academy Today</h2>
-                        <p className="text-white/80 text-base sm:text-lg lg:text-xl max-w-2xl mx-auto mt-4 sm:mt-6">Empower your educators and students with custom branding, AI tutors, and live classrooms.</p>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8 sm:mt-12">
-                            <Link href="/launch-your-academy" className="inline-flex items-center gap-3 px-8 sm:px-12 py-3 sm:py-4 rounded-full bg-white text-brand-text font-black text-base sm:text-lg hover:scale-105 transition-all shadow-2xl shadow-white/20">
-                                Launch Your Academy
-                                <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6" />
-                            </Link>
-                            <Link href="/academy/zedai" className="inline-flex items-center gap-2 px-8 py-3 sm:py-4 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-base transition-all">
-                                Explore Courses
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </Layout>
-    )
+      {/* Closing CTA */}
+      <section className="py-20 bg-navy text-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-6">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Ready to Start Teaching or Learning?
+          </h2>
+          <p className="text-base text-slate-300 max-w-2xl mx-auto">
+            Launch your own branded academy for free today, or browse public courses published across the platform.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <Link
+              href="/launch-your-academy"
+              className="h-12 px-7 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+            >
+              Launch Your Academy Free
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/contact"
+              className="h-12 px-7 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+            >
+              Contact Our Team
+            </Link>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  );
 }

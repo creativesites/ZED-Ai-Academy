@@ -7,16 +7,16 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 const FOOTER_LINKS = {
   Explore: [
     { href: "/", label: "Home" },
-    { href: "/courses", label: "Courses" },
-    { href: "/pricing", label: "Pricing" },
+    { href: "/courses", label: "Public Courses" },
+    { href: "/about", label: "About Us" },
   ],
-  Programs: [
-    { href: "/courses?category=prompt-engineering", label: "Prompt Engineering" },
-    { href: "/courses?category=ai-tools", label: "Workflow Automation" },
-    { href: "/courses?category=machine-learning", label: "Machine Learning" },
+  Academies: [
+    { href: "/#academies", label: "Featured Academies" },
+    { href: "/launch-your-academy", label: "Launch Free Academy" },
+    { href: "/ai-tutor", label: "AI Tutor" },
   ],
   Company: [
-    { href: "/pricing#teams", label: "Team Training" },
+    { href: "/contact", label: "Contact" },
     { href: "/sign-in", label: "Sign In" },
     { href: "/sign-up", label: "Create Account" },
   ],
@@ -60,15 +60,15 @@ export function Footer() {
             </div>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button className="rounded-full bg-brand px-6 text-white hover:bg-brand-hover" render={<Link href="/sign-up" />}>
+              <Button className="rounded-lg bg-brand px-6 text-white hover:bg-brand-hover" render={<Link href="/sign-up" />}>
                 Start Learning
               </Button>
               <Button
                 variant="outline"
-                className="rounded-full border-white/18 bg-transparent px-6 text-white hover:bg-white/10 hover:text-white"
-                render={<Link href="/pricing#teams" />}
+                className="rounded-lg border-white/18 bg-transparent px-6 text-white hover:bg-white/10 hover:text-white"
+                render={<Link href="/launch-your-academy" />}
               >
-                Team Plans
+                Launch Academy Free
               </Button>
             </div>
           </div>

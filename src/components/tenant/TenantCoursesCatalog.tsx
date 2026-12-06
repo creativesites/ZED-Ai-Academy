@@ -213,7 +213,7 @@ export function TenantCoursesCatalog({
                 type="button"
                 onClick={() => setCategory("all")}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
+                  "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                   category === "all"
                     ? "text-white shadow-xs"
                     : isDark
@@ -230,7 +230,7 @@ export function TenantCoursesCatalog({
                   type="button"
                   onClick={() => setCategory(cat)}
                   className={cn(
-                    "px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                     category === cat
                       ? "text-white shadow-xs"
                       : isDark

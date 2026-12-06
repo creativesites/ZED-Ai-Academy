@@ -22,7 +22,7 @@ export async function getCurrentTenantAccess(companyId: string) {
   const service = createServiceClient();
 
   const [{ data: profile }, { data: member }, { data: company }] = await Promise.all([
-    supabase.from("profiles").select("role, company_id").eq("id", userId).maybeSingle(),
+    service.from("profiles").select("role, company_id").eq("id", userId).maybeSingle(),
     service
       .from("company_members")
       .select("company_id, profile_id, status, role")
@@ -41,11 +41,13 @@ export async function getCurrentTenantAccess(companyId: string) {
   const typedMember = member as TenantMembership | null;
   const isOwner = Boolean(company?.admin_id && company.admin_id === userId);
   const clerkMatchesOrg = activeOrgId === companyId;
-  const clerkRole = clerkMatchesOrg
-    ? ((activeOrgRole?.replace("org:", "") || "learner") as CompanyMemberRole)
+  const isClerkOrgAdmin = clerkMatchesOrg && activeOrgRole === "org:admin";
+  const clerkRole: CompanyMemberRole | null = clerkMatchesOrg
+    ? isClerkOrgAdmin
+      ? "company_admin"
+      : "learner"
     : null;
 
-  const isClerkOrgAdmin = clerkMatchesOrg && activeOrgRole === "org:admin";
   const isPlatformSuperAdmin = typedProfile?.role === "super_admin";
   // Keep `isSuperAdmin` strictly for platform super-admins (fixes S4: org:admin is tenant owner, not platform super-admin)
   const isSuperAdmin = isPlatformSuperAdmin;

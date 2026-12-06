@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Puck, type Data } from "@puckeditor/core";
@@ -9,12 +9,17 @@ import {
   ArrowLeft,
   Check,
   ExternalLink,
+  Eye,
   FilePlus2,
   Globe,
   LayoutTemplate,
   Loader2,
+  Monitor,
+  Pencil,
   Save,
+  Smartphone,
   Sparkles,
+  Tablet,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +40,8 @@ import {
   saveTenantPageDraft,
   toggleTenantSiteEngine,
 } from "@/actions/site-builder";
+import { TenantSiteShell } from "@/components/site-builder/TenantSiteShell";
+import { PuckPageRenderer } from "@/components/site-builder/PuckPageRenderer";
 
 interface SiteBuilderWorkspaceProps {
   tenantSlug: string;
@@ -57,9 +64,19 @@ export function SiteBuilderWorkspace({
   const [currentData, setCurrentData] = useState<Data>(activePage.draft_data as Data);
   const [hasUnsaved, setHasUnsaved] = useState(false);
   const [engine, setEngine] = useState(site.site_engine);
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [saving, startSaving] = useTransition();
+  const [openingTabPreview, setOpeningTabPreview] = useState(false);
   const [publishing, startPublishing] = useTransition();
   const [switchingEngine, startSwitchingEngine] = useTransition();
+
+  // Keep local editor state synced whenever user switches pages
+  useEffect(() => {
+    setCurrentData(activePage.draft_data as Data);
+    setHasUnsaved(false);
+    setIsPreviewMode(false);
+  }, [activePage.id, activePage.draft_data]);
 
   // Modals
   const [showNewPageModal, setShowNewPageModal] = useState(false);
@@ -69,11 +86,6 @@ export function SiteBuilderWorkspace({
 
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null);
-
-  const livePageHref =
-    activePage.slug === "home"
-      ? `/academy/${tenantSlug}`
-      : `/academy/${tenantSlug}/${activePage.slug}`;
 
   const previewHref =
     activePage.slug === "home"
@@ -94,6 +106,29 @@ export function SiteBuilderWorkspace({
         toast.error(err instanceof Error ? err.message : "Failed to save draft");
       }
     });
+  };
+
+  /**
+   * Saves any unsaved edits to draft_data BEFORE opening ?preview=1 in a new tab
+   * so external preview ALWAYS reflects the latest unsaved canvas state.
+   */
+  const handleOpenPreviewTab = async () => {
+    setOpeningTabPreview(true);
+    try {
+      if (hasUnsaved) {
+        await saveTenantPageDraft({
+          tenantSlug,
+          pageSlug: activePage.slug,
+          data: currentData as unknown as PuckPageData,
+        });
+        setHasUnsaved(false);
+      }
+      window.open(previewHref, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save draft before preview");
+    } finally {
+      setOpeningTabPreview(false);
+    }
   };
 
   const handlePublish = (dataToPublish?: Data) => {
@@ -164,7 +199,6 @@ export function SiteBuilderWorkspace({
       toast.success("Template applied across Home, Courses, About, and Contact!");
       setShowTemplatesModal(false);
       router.refresh();
-      // Hard reload current builder page so Puck picks up fresh initial data
       window.location.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to apply template");
@@ -204,7 +238,7 @@ export function SiteBuilderWorkspace({
                 }
                 router.push(`/academy/${tenantSlug}/admin/site-builder/${nextSlug}`);
               }}
-              className="h-9 px-3 rounded-lg bg-white/10 border border-white/15 text-xs font-bold text-white outline-none cursor-pointer max-w-[170px] sm:max-w-[220px]"
+              className="h-9 px-3 rounded-lg bg-white/10 border border-white/15 text-xs font-bold text-white outline-none cursor-pointer max-w-[160px] sm:max-w-[210px]"
             >
               {pages.map((p) => (
                 <option key={p.id} value={p.slug} className="bg-slate-900 text-white">
@@ -225,16 +259,52 @@ export function SiteBuilderWorkspace({
               <FilePlus2 className="h-4 w-4" />
             </button>
           </div>
+
+          {hasUnsaved && (
+            <span className="hidden xl:inline-block text-[11px] font-semibold text-amber-300">
+              Unsaved changes
+            </span>
+          )}
         </div>
 
         {/* Center / Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
+          {isPreviewMode && (
+            <div className="hidden md:flex items-center gap-1 bg-white/10 p-1 rounded-lg mr-1">
+              {(
+                [
+                  { id: "desktop", icon: Monitor, label: "Desktop" },
+                  { id: "tablet", icon: Tablet, label: "Tablet" },
+                  { id: "mobile", icon: Smartphone, label: "Mobile" },
+                ] as const
+              ).map((d) => {
+                const Icon = d.icon;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setPreviewDevice(d.id)}
+                    title={d.label}
+                    className={cn(
+                      "h-7 w-7 rounded flex items-center justify-center cursor-pointer transition-colors",
+                      previewDevice === d.id
+                        ? "bg-white text-slate-950"
+                        : "text-slate-300 hover:text-white"
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {engine === "legacy" && (
             <button
               type="button"
               onClick={handleActivateBuilder}
               disabled={switchingEngine}
-              className="hidden xl:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 text-[11px] font-bold transition-colors cursor-pointer"
+              className="hidden 2xl:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 text-[11px] font-bold transition-colors cursor-pointer"
               title="Your public academy is still showing the legacy homepage. Click to go live with this Site Builder."
             >
               {switchingEngine ? (
@@ -242,7 +312,7 @@ export function SiteBuilderWorkspace({
               ) : (
                 <Globe className="h-3.5 w-3.5" />
               )}
-              <span>Site Engine: Legacy — Go Live</span>
+              <span>Go Live</span>
             </button>
           )}
 
@@ -255,15 +325,44 @@ export function SiteBuilderWorkspace({
             <span className="hidden lg:inline">Templates</span>
           </button>
 
-          <Link
-            href={engine === "builder" ? livePageHref : previewHref}
-            target="_blank"
-            className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-            title="Preview page in a new tab"
+          {/* Instant In-Editor Live Preview (includes ALL unsaved changes immediately) */}
+          <button
+            type="button"
+            onClick={() => setIsPreviewMode((prev) => !prev)}
+            className={cn(
+              "h-9 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+              isPreviewMode
+                ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                : "bg-white/10 hover:bg-white/15 text-white"
+            )}
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Preview</span>
-          </Link>
+            {isPreviewMode ? (
+              <>
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Back to Edit</span>
+              </>
+            ) : (
+              <>
+                <Eye className="h-3.5 w-3.5" />
+                <span>Preview</span>
+              </>
+            )}
+          </button>
+
+          {/* Save Draft & Open Preview in New Tab */}
+          <button
+            type="button"
+            onClick={handleOpenPreviewTab}
+            disabled={openingTabPreview}
+            className="h-9 w-9 rounded-lg bg-white/10 hover:bg-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+            title="Save draft & open full preview in new tab"
+          >
+            {openingTabPreview ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <ExternalLink className="h-3.5 w-3.5" />
+            )}
+          </button>
 
           <button
             type="button"
@@ -292,24 +391,53 @@ export function SiteBuilderWorkspace({
         </div>
       </div>
 
-      {/* Puck Visual Drag-and-Drop Editor */}
-      <div className="flex-1 puck-studio-host">
-        <SiteLiveProvider value={{ ...liveContext, isEditorPreview: true }}>
-          <Puck
-            config={tenantPuckConfig}
-            data={currentData}
-            iframe={{ enabled: false }}
-            onChange={(nextData) => {
-              setCurrentData(nextData);
-              setHasUnsaved(true);
-            }}
-            onPublish={(publishedData) => handlePublish(publishedData)}
-            overrides={{
-              header: () => <></>,
-            }}
-          />
-        </SiteLiveProvider>
-      </div>
+      {/* Editor Canvas OR Live Unsaved Preview */}
+      {isPreviewMode ? (
+        <div className="flex-1 bg-slate-200/80 py-6 px-3 sm:px-6 overflow-auto">
+          <div
+            className={cn(
+              "mx-auto bg-white shadow-2xl border border-slate-300 overflow-hidden transition-all duration-300",
+              previewDevice === "mobile"
+                ? "max-w-[390px] rounded-2xl"
+                : previewDevice === "tablet"
+                ? "max-w-[820px] rounded-2xl"
+                : "max-w-full rounded-xl"
+            )}
+          >
+            <TenantSiteShell
+              tenant={liveContext.tenant}
+              site={site}
+              userId={null}
+              role={null}
+              isMember={false}
+            >
+              <PuckPageRenderer
+                data={currentData as unknown as PuckPageData}
+                liveContext={{ ...liveContext, isEditorPreview: true }}
+              />
+            </TenantSiteShell>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 puck-studio-host">
+          <SiteLiveProvider value={{ ...liveContext, isEditorPreview: true }}>
+            <Puck
+              key={activePage.id}
+              config={tenantPuckConfig}
+              data={currentData}
+              iframe={{ enabled: false }}
+              onChange={(nextData) => {
+                setCurrentData(nextData);
+                setHasUnsaved(true);
+              }}
+              onPublish={(publishedData) => handlePublish(publishedData)}
+              overrides={{
+                header: () => <></>,
+              }}
+            />
+          </SiteLiveProvider>
+        </div>
+      )}
 
       {/* Create New Page Modal */}
       {showNewPageModal && (
@@ -346,7 +474,7 @@ export function SiteBuilderWorkspace({
                     setNewPageTitle(e.target.value);
                     setNewPageSlug(sanitizePageSlug(e.target.value));
                   }}
-                  placeholder="e.g. Admissions, Pricing, Events"
+                  placeholder="e.g. Admissions, Events, Syllabus"
                   className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-slate-400"
                 />
               </div>
@@ -397,7 +525,7 @@ export function SiteBuilderWorkspace({
           onClick={() => setShowTemplatesModal(false)}
         >
           <div
-            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[85vh] overflow-hidden flex flex-col"
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[85vh] overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 border-b border-slate-100 flex items-center justify-between">
@@ -432,14 +560,14 @@ export function SiteBuilderWorkspace({
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                           {tpl.category}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           {tpl.previewColors.map((hex, idx) => (
                             <span
                               key={idx}
-                              className="h-4 w-4 rounded-full border border-slate-200"
+                              className="h-3.5 w-3.5 rounded-sm border border-slate-300"
                               style={{ backgroundColor: hex }}
                             />
                           ))}
@@ -449,14 +577,14 @@ export function SiteBuilderWorkspace({
                         <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
                           {tpl.name}
                           {isCurrent && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#075BEB]">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#075BEB]">
                               <Check className="h-3 w-3" /> Active
                             </span>
                           )}
                         </h3>
                         <p className="text-xs text-slate-600 mt-1 leading-relaxed">{tpl.description}</p>
                       </div>
-                      <div className="text-[11px] font-mono text-slate-400 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                      <div className="text-[11px] font-mono text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
                         {tpl.layoutSummary}
                       </div>
                     </div>
