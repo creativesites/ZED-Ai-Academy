@@ -105,6 +105,45 @@ export default function TenantHomeNavBar({
 
                     {/* === DESKTOP LINKS === */}
                     <div className="hidden md:flex items-center gap-1">
+                        <Link
+                            href={`/academy/${tenant.slug}/courses`}
+                            className={cn(
+                                "px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors duration-150",
+                                isDark
+                                    ? "text-slate-300 hover:text-white hover:bg-white/[0.06]"
+                                    : "text-slate-600 hover:text-ink hover:bg-slate-100"
+                            )}
+                        >
+                            Courses
+                        </Link>
+                        <Link
+                            href={`/academy/${tenant.slug}/about`}
+                            className={cn(
+                                "px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors duration-150",
+                                isDark
+                                    ? "text-slate-300 hover:text-white hover:bg-white/[0.06]"
+                                    : "text-slate-600 hover:text-ink hover:bg-slate-100"
+                            )}
+                        >
+                            About
+                        </Link>
+                        <Link
+                            href={`/academy/${tenant.slug}/contact`}
+                            className={cn(
+                                "px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors duration-150",
+                                isDark
+                                    ? "text-slate-300 hover:text-white hover:bg-white/[0.06]"
+                                    : "text-slate-600 hover:text-ink hover:bg-slate-100"
+                            )}
+                        >
+                            Contact
+                        </Link>
+                        <div
+                            className={cn(
+                                "w-px h-5 mx-1 flex-shrink-0",
+                                isDark ? "bg-white/10" : "bg-slate-200"
+                            )}
+                        />
                         {userId ? (
                             <>
                                 {isMember ? (
@@ -242,6 +281,38 @@ export default function TenantHomeNavBar({
                 )}
             >
                 <div className="px-4 py-3 flex flex-col gap-1">
+                    <div className="grid grid-cols-3 gap-1.5 pb-2 mb-1 border-b border-slate-100 dark:border-white/10">
+                        <Link
+                            href={`/academy/${tenant.slug}/courses`}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={cn(
+                                "py-2 rounded-lg text-center text-xs font-bold transition-colors",
+                                isDark ? "text-slate-300 hover:bg-white/5" : "text-slate-600 hover:bg-slate-50"
+                            )}
+                        >
+                            Courses
+                        </Link>
+                        <Link
+                            href={`/academy/${tenant.slug}/about`}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={cn(
+                                "py-2 rounded-lg text-center text-xs font-bold transition-colors",
+                                isDark ? "text-slate-300 hover:bg-white/5" : "text-slate-600 hover:bg-slate-50"
+                            )}
+                        >
+                            About
+                        </Link>
+                        <Link
+                            href={`/academy/${tenant.slug}/contact`}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={cn(
+                                "py-2 rounded-lg text-center text-xs font-bold transition-colors",
+                                isDark ? "text-slate-300 hover:bg-white/5" : "text-slate-600 hover:bg-slate-50"
+                            )}
+                        >
+                            Contact
+                        </Link>
+                    </div>
                     {userId ? (
                         <>
                             {isMember ? (

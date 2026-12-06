@@ -1,12 +1,17 @@
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SettingsForm } from "@/components/creator/settings-form";
-import { Building2, Palette } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Building2 } from "lucide-react";
 import { DEFAULT_PRIMARY_COLOR } from "@/lib/brand";
+import {
+  getTenantContactSubmissions,
+  getTenantPages,
+  getTenantSite,
+} from "@/lib/site-builder/server";
+import { BrandingSettingsStudio } from "@/components/creator/branding-studio/BrandingSettingsStudio";
 
-export const metadata = { title: "Site Settings — Creator Studio" };
+export const metadata = { title: "Branding & Site Settings — Creator Studio" };
 
 export default async function SettingsPage() {
   const { userId, orgId } = await auth();
@@ -22,7 +27,7 @@ export default async function SettingsPage() {
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-ink">Organization Required</h1>
             <p className="text-sm sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed">
-              To customize your site settings, you must be actively operating within an Organization. Please select or create your Academy Organization first.
+              To customize your branding and site settings, select or create your Academy Organization first.
             </p>
           </CardContent>
         </Card>
@@ -38,28 +43,35 @@ export default async function SettingsPage() {
     .single();
 
   if (!company) {
-    return <div>Organization not found in database.</div>;
+    return (
+      <div className="container max-w-4xl mx-auto py-12 px-4 text-center text-slate-600">
+        Organization not found in database.
+      </div>
+    );
   }
 
-  return (
-    <div className="container max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-ink">Branding & Design</h1>
-        <p className="text-slate-500 font-medium mt-1 text-sm sm:text-base">
-          Customize your visual identity, landing page templates, and student experience.
-        </p>
-      </div>
+  const [{ site, tableMissing }, pages, inquiries] = await Promise.all([
+    getTenantSite(company),
+    getTenantPages(company.id, false),
+    getTenantContactSubmissions(company.id),
+  ]);
 
-      <SettingsForm 
-        initialData={{
-          logo_url: company.logo_url || "",
-          primary_color: company.primary_color || DEFAULT_PRIMARY_COLOR,
-          home_template: company.home_template,
-          home_content: company.home_content || {},
-        }}
-        tenantSlug={company.slug}
-        academyName={company.name}
-      />
+  return (
+    <div className="min-h-screen bg-surface">
+      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        <BrandingSettingsStudio
+          tenantSlug={company.slug}
+          academyName={company.name}
+          initialLogoUrl={company.logo_url || ""}
+          initialPrimaryColor={company.primary_color || DEFAULT_PRIMARY_COLOR}
+          legacyTemplate={company.home_template || "modern"}
+          legacyContent={(company.home_content || {}) as Record<string, any>}
+          initialSite={site}
+          initialPages={pages}
+          initialInquiries={inquiries}
+          migrationPending={tableMissing}
+        />
+      </div>
     </div>
   );
 }

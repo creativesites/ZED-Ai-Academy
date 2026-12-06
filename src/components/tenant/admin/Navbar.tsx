@@ -52,7 +52,7 @@ export function TenantAdminNavbar({ slug, name }: { slug: string; name: string }
   const isItemActive = (item: NavItem) => {
     if (item.exact) return pathname === item.href;
     if (item.label === "Settings") {
-      return pathname.startsWith(`${base}/settings`);
+      return pathname.startsWith(`${base}/settings`) || pathname.startsWith(`${base}/site-builder`);
     }
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };

@@ -2416,6 +2416,122 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: R;
       };
+      tenant_sites: {
+        Row: {
+          company_id: string;
+          site_engine: "legacy" | "builder";
+          template_id: string;
+          theme: Json;
+          header_config: Json;
+          footer_config: Json;
+          contact_info: Json;
+          seo_defaults: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_id: string;
+          site_engine?: "legacy" | "builder";
+          template_id?: string;
+          theme?: Json;
+          header_config?: Json;
+          footer_config?: Json;
+          contact_info?: Json;
+          seo_defaults?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          site_engine?: "legacy" | "builder";
+          template_id?: string;
+          theme?: Json;
+          header_config?: Json;
+          footer_config?: Json;
+          contact_info?: Json;
+          seo_defaults?: Json;
+          updated_at?: string;
+        };
+        Relationships: R;
+      };
+      tenant_pages: {
+        Row: {
+          id: string;
+          company_id: string;
+          slug: string;
+          title: string;
+          page_type: "home" | "courses" | "about" | "contact" | "custom";
+          status: "draft" | "published";
+          draft_data: Json;
+          published_data: Json | null;
+          seo_title: string | null;
+          seo_description: string | null;
+          show_in_nav: boolean;
+          nav_order: number;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          slug: string;
+          title: string;
+          page_type?: "home" | "courses" | "about" | "contact" | "custom";
+          status?: "draft" | "published";
+          draft_data?: Json;
+          published_data?: Json | null;
+          seo_title?: string | null;
+          seo_description?: string | null;
+          show_in_nav?: boolean;
+          nav_order?: number;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          slug?: string;
+          title?: string;
+          page_type?: "home" | "courses" | "about" | "contact" | "custom";
+          status?: "draft" | "published";
+          draft_data?: Json;
+          published_data?: Json | null;
+          seo_title?: string | null;
+          seo_description?: string | null;
+          show_in_nav?: boolean;
+          nav_order?: number;
+          published_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: R;
+      };
+      tenant_contact_submissions: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          email: string;
+          phone: string | null;
+          subject: string | null;
+          message: string;
+          status: "new" | "read" | "replied" | "archived";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          email: string;
+          phone?: string | null;
+          subject?: string | null;
+          message: string;
+          status?: "new" | "read" | "replied" | "archived";
+          created_at?: string;
+        };
+        Update: {
+          status?: "new" | "read" | "replied" | "archived";
+        };
+        Relationships: R;
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
