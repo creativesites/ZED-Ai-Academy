@@ -17,11 +17,11 @@ function AuthButtons({ notificationBell }) {
 
     if (isSignedIn) {
         return (
-            <div className="flex items-center gap-3 mx-3 md:mx-5">
+            <div className="flex items-center gap-2 sm:gap-3 mx-1.5 sm:mx-3 md:mx-5">
                 <LaunchAcademyCTA className="hidden md:flex" />
                 <ChooseAcademyDropdown />
                 {notificationBell}
-                <div className="h-10 w-10 rounded-full ring-2 ring-slate-100 overflow-hidden flex items-center justify-center shrink-0">
+                <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-full ring-2 ring-slate-100 overflow-hidden flex items-center justify-center shrink-0">
                    <UserButton afterSignOutUrl="/" />
                 </div>
             </div>
@@ -29,16 +29,16 @@ function AuthButtons({ notificationBell }) {
     }
 
     return (
-        <div className="flex items-center gap-1.5 md:gap-3 ml-2 md:ml-6">
+        <div className="flex items-center gap-1.5 md:gap-3 ml-1.5 sm:ml-2 md:ml-6">
             <SignInButton mode="redirect">
-                <button className="sign-in-btn text-[10px] md:text-xs px-3 md:px-6 py-1.5 md:py-1">
+                <button className="sign-in-btn min-h-9 text-xs px-3 md:px-6 py-1.5 md:py-1">
                 Sign In
                 </button>
             </SignInButton>
             <SignUpButton mode="redirect">
-                <button className="sign-up-btn text-[10px] md:text-xs px-3 md:px-6 py-1.5 md:py-1 whitespace-nowrap">
-                <span className="hidden xs:inline">Start Free</span>
-                <span className="xs:hidden">Join</span>
+                <button className="sign-up-btn min-h-9 text-xs px-3 md:px-6 py-1.5 md:py-1 whitespace-nowrap">
+                <span className="hidden sm:inline">Start Free</span>
+                <span className="sm:hidden">Join</span>
                 </button>
             </SignUpButton>
         </div>
@@ -93,8 +93,13 @@ export default function Header2({ scroll, handlePopup, handleSidebar, handleMobi
             <div className="main-header-two__bottom-inner flex items-center justify-between">
                 <div className="main-header-two__bottom-left">
                     <div className="main-header-two__menu">
-                        <div className="main-menu__main-menu-box flex items-center gap-6">
-                            <button className="lg:hidden text-ink hover:text-brand-text transition-colors" onClick={handleMobileMenu}>
+                        <div className="main-menu__main-menu-box flex items-center gap-4 sm:gap-6">
+                            <button
+                                type="button"
+                                aria-label="Open navigation menu"
+                                className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-slate-100 hover:text-brand-text transition-colors"
+                                onClick={handleMobileMenu}
+                            >
                                 <MenuIcon className="h-5 w-5 md:h-6 md:w-6" />
                             </button>
                             <Menu />
@@ -102,18 +107,13 @@ export default function Header2({ scroll, handlePopup, handleSidebar, handleMobi
                     </div>
                 </div>
                 <div className="main-header-two__bottom-right flex items-center">
-                    {/* <button 
-                        onClick={handlePopup} 
-                        className="h-7 w-7 md:h-8 md:w-8 flex items-center justify-center rounded-xl md:rounded-2xl bg-slate-50 text-ink hover:bg-brand hover:text-white transition-all shadow-sm"
-                    >
-                        <Search className="h-4 w-4 md:h-5 md:w-5" />
-                    </button> */}
-                    
-                    <button 
+                    <button
+                        type="button"
+                        aria-label="Open quick sidebar"
                         onClick={handleSidebar}
-                        className="h-7 w-7 md:h-8 md:w-8 flex items-center justify-center rounded-xl md:rounded-2xl bg-ink text-white hover:bg-brand transition-all ml-2 md:ml-3 shadow-xl shadow-ink/10"
+                        className="hidden lg:flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white hover:bg-brand transition-all ml-3 shadow-sm"
                     >
-                        <MenuIcon className="h-4 w-4 md:h-5 md:w-5" />
+                        <MenuIcon className="h-5 w-5" />
                     </button>
                     
                     <AuthButtons notificationBell={notificationBell} />

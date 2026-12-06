@@ -15,56 +15,56 @@ const MobileMenu = ({ handleMobileMenu }) => {
     <>
       <div className="mobile-nav__wrapper">
         <div className="mobile-nav__overlay mobile-nav__toggler" onClick={handleMobileMenu}></div>
-        <div className="mobile-nav__content bg-gradient-to-br from-ink to-ink-hover p-8">
-          <button className="mobile-nav__close absolute top-8 right-8 h-12 w-12 rounded-xl bg-white/10 flex items-center justify-center text-white" onClick={handleMobileMenu}>
-            <XClose className="h-6 w-6" />
+        <div className="mobile-nav__content bg-gradient-to-br from-ink to-ink-hover p-6 sm:p-8 overflow-y-auto">
+          <button type="button" aria-label="Close navigation menu" className="mobile-nav__close absolute top-5 right-5 h-11 w-11 rounded-xl bg-white/10 flex items-center justify-center text-white" onClick={handleMobileMenu}>
+            <XClose className="h-5 w-5" />
           </button>
 
-          <div className="logo-box mb-10">
+          <div className="logo-box mb-8">
             <Link href="/" onClick={handleMobileMenu}>
-              <BrandLogo variant="onDark" className="h-auto w-[200px]" />
+              <BrandLogo variant="onDark" className="h-auto w-[176px]" />
             </Link>
           </div>
 
-          <div className="mobile-nav__container mb-10">
-            <ul className="space-y-4">
-              <li><Link href="/" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Home</Link></li>
-              <li><Link href="/courses" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Courses</Link></li>
-              <li><Link href="/#academies" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Academies</Link></li>
-              <li><Link href="/ai-tutor" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">AI Tutor</Link></li>
-              <li><Link href="/live-class" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Live Class</Link></li>
-              <li><Link href="/about" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">About</Link></li>
-              <li><Link href="/contact" onClick={handleMobileMenu} className="text-2xl font-black text-white hover:text-brand-electric transition-colors">Contact</Link></li>
+          <div className="mobile-nav__container mb-8">
+            <ul className="space-y-1">
+              <li><Link href="/" onClick={handleMobileMenu} className="block py-2 text-xl font-black text-white hover:text-brand-electric transition-colors">Home</Link></li>
+              <li><Link href="/courses" onClick={handleMobileMenu} className="block py-2 text-xl font-black text-white hover:text-brand-electric transition-colors">Courses</Link></li>
+              <li><Link href="/#academies" onClick={handleMobileMenu} className="block py-2 text-xl font-black text-white hover:text-brand-electric transition-colors">Academies</Link></li>
+              <li><Link href="/ai-tutor" onClick={handleMobileMenu} className="block py-2 text-xl font-black text-white hover:text-brand-electric transition-colors">AI Tutor</Link></li>
+              <li><Link href="/live-class" onClick={handleMobileMenu} className="block py-2 text-xl font-black text-white hover:text-brand-electric transition-colors">Live Class</Link></li>
+              <li><Link href="/about" onClick={handleMobileMenu} className="block py-2 text-xl font-black text-white hover:text-brand-electric transition-colors">About</Link></li>
+              <li><Link href="/contact" onClick={handleMobileMenu} className="block py-2 text-xl font-black text-white hover:text-brand-electric transition-colors">Contact</Link></li>
             </ul>
           </div>
 
-          <div className="space-y-8 mb-12">
-            <div className="flex items-start gap-4">
-               <div className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center text-brand-text shrink-0">
+          <div className="space-y-4 mb-8">
+            <div className="flex items-center gap-3.5">
+               <div className="h-10 w-10 rounded-lg bg-white/10 flex items-center justify-center text-brand-electric shrink-0">
                   <Mail className="h-5 w-5" />
                </div>
-               <div>
+               <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Email Us</p>
-                  <Link href="mailto:creativesites263@gmail.com" className="text-sm font-bold text-ink">creativesites263@gmail.com</Link>
+                  <Link href="mailto:creativesites263@gmail.com" className="text-sm font-bold text-white hover:text-brand-electric break-all">creativesites263@gmail.com</Link>
                </div>
             </div>
-            <div className="flex items-start gap-4">
-               <div className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center text-brand-text shrink-0">
+            <div className="flex items-center gap-3.5">
+               <div className="h-10 w-10 rounded-lg bg-white/10 flex items-center justify-center text-brand-electric shrink-0">
                   <Phone className="h-5 w-5" />
                </div>
                <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Call Us</p>
-                  <Link href="tel:+260979046745" className="text-sm font-bold text-ink">0979 046 745</Link>
+                  <Link href="tel:+260979046745" className="text-sm font-bold text-white hover:text-brand-electric">0979 046 745</Link>
                </div>
             </div>
           </div>
 
           {isLoaded && (
-            <div className="pt-8 border-t border-slate-100">
+            <div className="pt-6 border-t border-white/10">
               {isSignedIn ? (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                   <LaunchAcademyCTA variant="mobileMenu" />
-                  <ChooseAcademyDropdown align="left" onNavigate={handleMobileMenu} />
+                  <ChooseAcademyDropdown align="left" onNavigate={handleMobileMenu} className="w-full" />
                   <div className="flex items-center justify-center gap-4 py-3 rounded-xl bg-white/10">
                     <span className="text-sm font-bold text-slate-200">Manage Account</span>
                     <UserButton />
@@ -73,13 +73,13 @@ const MobileMenu = ({ handleMobileMenu }) => {
               ) : (
                 <div className="flex flex-col gap-3">
                   <SignUpButton mode="redirect">
-                    <button className="flex items-center justify-center gap-3 w-full py-5 rounded-2xl bg-brand text-white font-black uppercase tracking-widest text-xs shadow-xl shadow-brand/20">
+                    <button className="flex items-center justify-center gap-2.5 w-full min-h-12 py-3.5 rounded-xl bg-brand text-white font-black uppercase tracking-widest text-xs shadow-xl shadow-brand/20">
                       <Sparkles className="h-4 w-4" />
                       Start Learning Free
                     </button>
                   </SignUpButton>
                   <SignInButton mode="redirect">
-                    <button className="w-full py-5 rounded-2xl border-2 border-slate-100 text-ink font-black uppercase tracking-widest text-xs">
+                    <button className="w-full min-h-12 py-3.5 rounded-xl border border-white/25 bg-white/5 text-white font-black uppercase tracking-widest text-xs hover:bg-white/10">
                       Sign In
                     </button>
                   </SignInButton>

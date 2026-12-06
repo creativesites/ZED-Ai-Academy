@@ -71,16 +71,16 @@ export function MarketplaceCoursesClient({
 
   return (
     <div className="space-y-8">
-      {/* Filter Bar — crisp rectangular inputs, zero pills */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div className="md:col-span-5 relative">
+      {/* Filter Bar — mobile-first touch-friendly inputs, zero pills */}
+      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-2.5 sm:gap-3 items-center">
+        <div className="sm:col-span-2 md:col-span-5 relative">
           <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search courses, topics, or academies..."
-            className="w-full h-11 pl-10 pr-4 rounded-lg border border-slate-200 bg-slate-50/70 text-sm text-ink placeholder:text-slate-400 focus:bg-white focus:border-brand outline-none transition-colors"
+            className="w-full h-11 pl-10 pr-4 rounded-lg border border-slate-200 bg-slate-50/70 text-base sm:text-sm text-ink placeholder:text-slate-400 focus:bg-white focus:border-brand outline-none transition-colors"
           />
         </div>
 
@@ -89,7 +89,7 @@ export function MarketplaceCoursesClient({
             aria-label="Filter by academy"
             value={academySlug}
             onChange={(e) => setAcademySlug(e.target.value)}
-            className="w-full h-11 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none focus:border-brand cursor-pointer"
+            className="w-full h-11 px-3 rounded-lg border border-slate-200 bg-white text-sm sm:text-xs font-semibold text-slate-700 outline-none focus:border-brand cursor-pointer"
           >
             <option value="all">All Academies ({academies.length})</option>
             {academies.map(([slug, name]) => (

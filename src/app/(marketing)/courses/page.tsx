@@ -76,23 +76,23 @@ export default async function PublicCoursesPage() {
 
   return (
     <Layout headerStyle={2} footerStyle={1} breadcrumbTitle="">
-      <section className="bg-navy text-white py-16 sm:py-20 border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-electric">
+      <section className="bg-navy text-white py-10 sm:py-16 lg:py-20 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6">
+          <div className="max-w-2xl space-y-2.5 sm:space-y-3">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] sm:tracking-[0.2em] text-brand-electric">
               Public Courses Directory
             </p>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
               Learn From Independent Academies Across CS Learn
             </h1>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               Every course listed here has been published to the public directory by its academy. Enroll directly on the academy&apos;s own portal.
             </p>
           </div>
-          <div className="shrink-0">
+          <div className="w-full sm:w-auto shrink-0">
             <Link
               href="/launch-your-academy"
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider transition-colors"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-11 px-5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold uppercase tracking-wider transition-colors"
             >
               Launch Your Academy Free
               <ArrowRight className="h-4 w-4" />
@@ -101,7 +101,7 @@ export default async function PublicCoursesPage() {
         </div>
       </section>
 
-      <section className="py-14 sm:py-20 bg-surface min-h-[60vh]">
+      <section className="py-8 sm:py-14 lg:py-20 bg-surface min-h-[60vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <MarketplaceCoursesClient courses={courses} />
         </div>

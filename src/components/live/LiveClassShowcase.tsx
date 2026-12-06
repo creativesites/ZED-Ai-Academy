@@ -209,38 +209,38 @@ export function LiveClassShowcase({
   const isWarningTime = remainingSec <= 120;
 
   return (
-    <div className="bg-surface text-ink">
-      {/* Compact Navy Studio Header */}
+    <div className="bg-surface text-ink overflow-x-clip">
+      {/* Mobile-First Compact Navy Studio Header */}
       <section className="bg-navy text-white border-b border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
             <div className="max-w-3xl">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-electric">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-electric sm:text-xs sm:tracking-[0.2em]">
                 Live Classroom Studio · CreativeSites Learn
               </p>
-              <h1 className="mt-2.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+              <h1 className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
                 Built-In Live Classrooms. Try a 10-Minute Session Now.
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+              <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:mt-3 sm:text-base">
                 Test-drive our integrated HD classroom directly in your browser—no downloads, no external meeting
-                subscriptions, and no sign-up required. Share the temporary guest link with a second tab or
-                colleague to experience real-time teaching, screen sharing, and classroom chat.
+                subscriptions, and no sign-up required. Share the temporary guest link with a second device or
+                colleague to test live video, screen sharing, and chat.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 shrink-0">
               <Link
                 href="/ai-tutor"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10 sm:px-4 sm:text-xs"
               >
-                <Sparkles className="h-4 w-4 text-brand-electric" aria-hidden="true" />
-                Try AI Tutor
+                <Sparkles className="h-4 w-4 shrink-0 text-brand-electric" aria-hidden="true" />
+                <span>AI Tutor</span>
               </Link>
               <Link
                 href="/launch-your-academy"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-hover"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-hover sm:px-5 sm:text-xs"
               >
-                Launch Your Academy Free
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <span>Launch Free</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -248,51 +248,52 @@ export function LiveClassShowcase({
       </section>
 
       {/* Above-the-Fold Interactive 10-Minute Live Studio */}
-      <section aria-label="10-minute live classroom test studio" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <section aria-label="10-minute live classroom test studio" className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
         {session ? (
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-ink shadow-[0_24px_60px_rgba(9,21,43,0.22)]">
+          <div className="overflow-hidden rounded-xl border border-slate-800 bg-ink shadow-[0_20px_50px_rgba(9,21,43,0.22)] sm:rounded-2xl">
             {/* Live Studio Top Control Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-navy px-4 py-3 sm:px-6">
-              <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-col gap-2.5 border-b border-white/10 bg-navy px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+              <div className="flex items-center justify-between gap-3 sm:justify-start">
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400 animate-pulse" aria-hidden="true" />
-                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-white">
+                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-white">
                     Live Test Room
                   </span>
                 </div>
                 <span className="hidden h-4 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
-                <span className="text-xs text-slate-300">
-                  Joined as <strong className="font-semibold text-white">{session.displayName}</strong>
+                <span className="truncate text-xs text-slate-300">
+                  <strong className="font-semibold text-white">{session.displayName}</strong>
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
                 <div
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs font-bold ${
+                  className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-bold sm:px-3 ${
                     isWarningTime
                       ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
                       : "border-white/15 bg-white/5 text-white"
                   }`}
                   aria-live="polite"
                 >
-                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{formatCountdown(remainingSec)} left</span>
+                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{formatCountdown(remainingSec)}</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleCopyInvite}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/10 sm:px-3"
                 >
                   {copiedInvite ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                      Link Copied
+                      <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+                      <span className="truncate">Copied</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      Copy Guest Link
+                      <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate sm:hidden">Invite</span>
+                      <span className="hidden sm:inline">Copy Guest Link</span>
                     </>
                   )}
                 </button>
@@ -300,16 +301,16 @@ export function LiveClassShowcase({
                 <button
                   type="button"
                   onClick={() => endSession("manual")}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-600 px-3 text-xs font-bold text-white transition-colors hover:bg-red-700"
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-2.5 text-xs font-bold text-white transition-colors hover:bg-red-700 sm:px-3"
                 >
-                  <PhoneOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  End Test
+                  <PhoneOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>End</span>
                 </button>
               </div>
             </div>
 
             {/* Embedded JaaS Meeting Frame */}
-            <div className="relative h-[68vh] min-h-[560px] w-full bg-black">
+            <div className="relative h-[66dvh] min-h-[420px] w-full bg-black sm:h-[68vh] sm:min-h-[560px]">
               <JaaSMeeting
                 appId={session.appId}
                 roomName={session.roomName}
@@ -412,17 +413,17 @@ export function LiveClassShowcase({
           </div>
         ) : (
           /* Pre-Join Launch Studio Console */
-          <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
             {/* Left: Instant Launch Form */}
             <form
               onSubmit={handleStartTestSession}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:rounded-2xl sm:p-8"
             >
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-text">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text sm:text-xs sm:tracking-[0.18em]">
                   Interactive Sandbox · Free 10-Minute Session
                 </p>
-                <h2 className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+                <h2 className="mt-2 font-heading text-xl font-extrabold tracking-tight text-ink sm:text-3xl">
                   {initialRoom ? "Join Live Test Classroom" : "Start a Live Test Classroom"}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -431,7 +432,7 @@ export function LiveClassShowcase({
                     : "Launch a private live room immediately. You get full host controls for 10 minutes—plus a guest link so you can test with another device or colleague."}
                 </p>
 
-                <div className="mt-6 space-y-4">
+                <div className="mt-5 space-y-4 sm:mt-6">
                   <div>
                     <label htmlFor="live-demo-name" className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                       Your Display Name
@@ -443,28 +444,28 @@ export function LiveClassShowcase({
                       onChange={(e) => setDisplayName(e.target.value)}
                       maxLength={60}
                       placeholder="e.g. Chanda M. or Guest Educator"
-                      className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                      className="mt-1.5 h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:h-11 sm:text-sm"
                     />
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setStartMuted((v) => !v)}
                       aria-pressed={startMuted}
-                      className={`flex items-center justify-between rounded-lg border px-3.5 py-3 text-left text-xs font-semibold transition-colors ${
+                      className={`flex min-h-12 items-center justify-between rounded-lg border px-3 py-3 text-left text-xs font-semibold transition-colors sm:px-3.5 ${
                         startMuted
                           ? "border-slate-300 bg-slate-50 text-ink"
                           : "border-brand bg-brand-tint/45 text-brand-text"
                       }`}
                     >
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-1.5 sm:gap-2">
                         {startMuted ? (
-                          <MicOff className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                          <MicOff className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
                         ) : (
-                          <Mic className="h-4 w-4 text-brand-text" aria-hidden="true" />
+                          <Mic className="h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
                         )}
-                        Microphone
+                        <span className="truncate">Mic</span>
                       </span>
                       <span className="uppercase tracking-wider">
                         {startMuted ? "Muted" : "Live"}
@@ -475,19 +476,19 @@ export function LiveClassShowcase({
                       type="button"
                       onClick={() => setStartVideoOff((v) => !v)}
                       aria-pressed={startVideoOff}
-                      className={`flex items-center justify-between rounded-lg border px-3.5 py-3 text-left text-xs font-semibold transition-colors ${
+                      className={`flex min-h-12 items-center justify-between rounded-lg border px-3 py-3 text-left text-xs font-semibold transition-colors sm:px-3.5 ${
                         startVideoOff
                           ? "border-slate-300 bg-slate-50 text-ink"
                           : "border-brand bg-brand-tint/45 text-brand-text"
                       }`}
                     >
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-1.5 sm:gap-2">
                         {startVideoOff ? (
-                          <VideoOff className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                          <VideoOff className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
                         ) : (
-                          <Video className="h-4 w-4 text-brand-text" aria-hidden="true" />
+                          <Video className="h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
                         )}
-                        Camera
+                        <span className="truncate">Camera</span>
                       </span>
                       <span className="uppercase tracking-wider">
                         {startVideoOff ? "Off" : "On"}
@@ -586,34 +587,34 @@ export function LiveClassShowcase({
       </section>
 
       {/* Platform Live Classroom Features */}
-      <section aria-labelledby="live-features-heading" className="border-t border-slate-200 bg-white py-16 sm:py-20">
+      <section aria-labelledby="live-features-heading" className="border-t border-slate-200 bg-white py-12 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-text">
               More Than A Video Call
             </p>
-            <h2 id="live-features-heading" className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+            <h2 id="live-features-heading" className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-ink sm:text-3xl lg:text-4xl">
               Everything connected to your classroom workspace
             </h2>
-            <p className="mt-3 text-base text-slate-600">
+            <p className="mt-2.5 text-sm text-slate-600 sm:mt-3 sm:text-base">
               In CreativeSites Learn, live teaching is integrated directly with your courses,
               cohort rosters, timetables, study materials, and AI Tutor practice rooms.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {STUDIO_FEATURES.map(({ icon: Icon, label, title, body }) => (
               <article
                 key={title}
-                className="flex flex-col rounded-xl border border-slate-200 bg-surface p-6"
+                className="flex flex-col rounded-xl border border-slate-200 bg-surface p-5 sm:p-6"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-tint text-brand-text">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-tint text-brand-text sm:h-11 sm:w-11">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text">
+                <p className="mt-3.5 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text sm:mt-4">
                   {label}
                 </p>
-                <h3 className="mt-1 font-heading text-lg font-bold text-ink">{title}</h3>
+                <h3 className="mt-1 font-heading text-base font-bold text-ink sm:text-lg">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
               </article>
             ))}
@@ -622,33 +623,33 @@ export function LiveClassShowcase({
       </section>
 
       {/* Tailored for Academies, Tutors & Companies */}
-      <section aria-labelledby="live-audience-heading" className="border-t border-slate-200 bg-surface py-16 sm:py-20">
+      <section aria-labelledby="live-audience-heading" className="border-t border-slate-200 bg-surface py-12 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-text">
               Built For Every Teaching Model
             </p>
-            <h2 id="live-audience-heading" className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+            <h2 id="live-audience-heading" className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-ink sm:text-3xl lg:text-4xl">
               Designed for academies, tutors, and corporate training teams
             </h2>
           </div>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:mt-10 sm:gap-6 lg:grid-cols-3">
             {AUDIENCE_USE_CASES.map(({ icon: Icon, eyebrow, title, points }) => (
               <article
                 key={title}
-                className="flex flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy text-white">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-text">
                     {eyebrow}
                   </p>
                 </div>
-                <h3 className="mt-4 font-heading text-xl font-bold text-ink">{title}</h3>
-                <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
+                <h3 className="mt-4 font-heading text-lg font-bold text-ink sm:text-xl">{title}</h3>
+                <ul className="mt-3.5 space-y-2.5 text-sm text-slate-600 sm:mt-4">
                   {points.map((point) => (
                     <li key={point} className="flex items-start gap-2">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
@@ -660,31 +661,31 @@ export function LiveClassShowcase({
             ))}
           </div>
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl bg-navy p-8 text-white sm:flex-row sm:items-center sm:p-10">
+          <div className="mt-8 flex flex-col items-start justify-between gap-5 rounded-2xl bg-navy p-6 text-white sm:mt-10 sm:flex-row sm:items-center sm:gap-6 sm:p-10">
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-electric">
                 Free To Launch
               </p>
-              <h3 className="mt-2 font-heading text-2xl font-extrabold text-white">
+              <h3 className="mt-2 font-heading text-xl font-extrabold text-white sm:text-2xl">
                 Set up your branded academy and start teaching live today
               </h3>
               <p className="mt-2 text-sm text-slate-300">
                 Includes your customizable multi-page academy website, unlimited live classrooms, course studio, and AI Tutor.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
+            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-3 shrink-0">
               <Link
                 href="/launch-your-academy"
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-bold text-white transition-colors hover:bg-brand-hover"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-6 text-sm font-bold text-white transition-colors hover:bg-brand-hover sm:w-auto"
               >
                 Launch Your Academy Free
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
               <Link
                 href="/courses"
-                className="inline-flex h-12 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:w-auto"
               >
-                <BookOpen className="h-4 w-4 text-brand-electric" aria-hidden="true" />
+                <BookOpen className="h-4 w-4 shrink-0 text-brand-electric" aria-hidden="true" />
                 Browse Courses
               </Link>
             </div>

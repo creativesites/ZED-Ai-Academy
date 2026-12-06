@@ -285,7 +285,7 @@ export function TenantContactForm({
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your full name"
                   className={cn(
-                    "w-full h-11 px-3.5 rounded-xl border text-sm outline-none transition-colors",
+                    "w-full h-11 px-3.5 rounded-xl border text-base sm:text-sm outline-none transition-colors",
                     isDark
                       ? "bg-white/[0.06] border-white/15 text-white placeholder:text-slate-500 focus:border-white/35"
                       : "bg-slate-50/70 border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400"
@@ -303,7 +303,7 @@ export function TenantContactForm({
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   className={cn(
-                    "w-full h-11 px-3.5 rounded-xl border text-sm outline-none transition-colors",
+                    "w-full h-11 px-3.5 rounded-xl border text-base sm:text-sm outline-none transition-colors",
                     isDark
                       ? "bg-white/[0.06] border-white/15 text-white placeholder:text-slate-500 focus:border-white/35"
                       : "bg-slate-50/70 border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400"
@@ -323,7 +323,7 @@ export function TenantContactForm({
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+260 ..."
                   className={cn(
-                    "w-full h-11 px-3.5 rounded-xl border text-sm outline-none transition-colors",
+                    "w-full h-11 px-3.5 rounded-xl border text-base sm:text-sm outline-none transition-colors",
                     isDark
                       ? "bg-white/[0.06] border-white/15 text-white placeholder:text-slate-500 focus:border-white/35"
                       : "bg-slate-50/70 border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400"
@@ -340,7 +340,7 @@ export function TenantContactForm({
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Course inquiry, admissions, etc."
                   className={cn(
-                    "w-full h-11 px-3.5 rounded-xl border text-sm outline-none transition-colors",
+                    "w-full h-11 px-3.5 rounded-xl border text-base sm:text-sm outline-none transition-colors",
                     isDark
                       ? "bg-white/[0.06] border-white/15 text-white placeholder:text-slate-500 focus:border-white/35"
                       : "bg-slate-50/70 border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400"
@@ -360,7 +360,7 @@ export function TenantContactForm({
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Tell us how we can help..."
                 className={cn(
-                  "w-full p-3.5 rounded-xl border text-sm outline-none resize-none transition-colors",
+                  "w-full p-3.5 rounded-xl border text-base sm:text-sm outline-none resize-none transition-colors",
                   isDark
                     ? "bg-white/[0.06] border-white/15 text-white placeholder:text-slate-500 focus:border-white/35"
                     : "bg-slate-50/70 border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400"

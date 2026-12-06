@@ -1323,13 +1323,15 @@ export function TutorSession({
 
   if (phase === "intro" || phase === "starting") {
     return (
-      <div className={`${styles.room} flex min-h-[100dvh] flex-col justify-center px-3 py-5 sm:px-4 sm:py-8`}>
+      <div
+        className={`${styles.room} ${client ? `${styles.roomEmbedded} min-h-[460px] sm:min-h-[580px]` : "min-h-[100dvh]"} flex flex-col justify-center px-3 py-4 sm:px-4 sm:py-8`}
+      >
         {!lite && <SceneBackdrop scene={activeScene} className="absolute inset-0 h-full w-full" />}
         <div className="relative z-10 mx-auto w-full max-w-[500px] space-y-2.5 sm:space-y-3">
           {doneHref && (
             <a
               href={doneHref}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white/85 px-3 py-1 text-xs font-semibold text-[var(--ink)] backdrop-blur hover:bg-white"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white/90 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] backdrop-blur hover:bg-white"
             >
               ← Back
             </a>
@@ -1340,6 +1342,7 @@ export function TutorSession({
             starting={phase === "starting"}
             error={error}
             onStart={() => void handleStart()}
+            compact={Boolean(client)}
             lite={lite}
             onLiteChange={setLite}
           />
@@ -1355,7 +1358,9 @@ export function TutorSession({
         ? () => window.location.assign(doneHref)
         : undefined;
     return (
-      <div className={`${styles.room} flex min-h-[100dvh] flex-col justify-center px-4 py-8`}>
+      <div
+        className={`${styles.room} ${client ? `${styles.roomEmbedded} min-h-[460px] sm:min-h-[580px]` : "min-h-[100dvh]"} flex flex-col justify-center px-3 py-5 sm:px-4 sm:py-8`}
+      >
         {!lite && <SceneBackdrop scene={activeScene} className="absolute inset-0 h-full w-full" />}
         <div className="relative z-10">
           <ReportCard
@@ -1415,7 +1420,9 @@ export function TutorSession({
   const progressPct = Math.min(100, Math.max(8, Math.round(((stepsCompleted * 1.5 + turnCount) / 8) * 100)));
 
   return (
-    <div className={`${styles.room} flex ${client ? "h-[min(86dvh,760px)]" : "h-[100dvh]"} flex-col overflow-hidden`}>
+    <div
+      className={`${styles.room} ${client ? `${styles.roomEmbedded} h-[min(82dvh,640px)] sm:h-[min(86dvh,760px)]` : "h-[100dvh]"} flex flex-col overflow-hidden`}
+    >
       {!lite && <SceneBackdrop scene={activeScene} className="absolute inset-0 h-full w-full" />}
 
       {/* Sticky Slim Top Session HUD — Progress, Notes, Audio, Volume, Speed, 3D, Lite, End always 1 tap away */}
@@ -1468,7 +1475,7 @@ export function TutorSession({
               onClick={cyclePlaybackRate}
               title="Teacher speaking speed"
               aria-label={`Speaking speed ${playbackRate}x. Tap to change.`}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--line-strong)] bg-white px-2 text-[11px] font-bold text-[var(--ink)] transition hover:bg-[var(--soft-hover)] sm:px-2.5"
+              className="hidden h-8 items-center gap-1 rounded-full border border-[var(--line-strong)] bg-white px-2 text-[11px] font-bold text-[var(--ink)] transition hover:bg-[var(--soft-hover)] sm:inline-flex sm:px-2.5"
             >
               <Gauge className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />
               <span>{playbackRate === 1 ? "1×" : `${playbackRate}×`}</span>

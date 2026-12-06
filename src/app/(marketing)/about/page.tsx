@@ -46,29 +46,29 @@ export default async function AboutPage() {
   return (
     <Layout headerStyle={2} footerStyle={1} breadcrumbTitle="">
       {/* Editorial Header */}
-      <section className="bg-navy text-white py-20 sm:py-28 border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand-electric">
+      <section className="bg-navy text-white py-10 sm:py-20 lg:py-28 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] sm:tracking-[0.22em] text-brand-electric">
               About CS Learn
             </p>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.06] text-white">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-white">
               One Platform for Independent Academies and Practical Learning
             </h1>
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
               CreativeSites Learn (CS Learn) was created in Lusaka, Zambia to make world-class digital education accessible — giving educators, schools, and training teams the tools to launch full branded academies for free while helping learners build real-world skills.
             </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
               <Link
                 href="/launch-your-academy"
-                className="h-12 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+                className="min-h-12 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 Launch Your Academy Free
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/courses"
-                className="h-12 px-6 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+                className="min-h-12 px-6 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 Browse Public Courses
               </Link>

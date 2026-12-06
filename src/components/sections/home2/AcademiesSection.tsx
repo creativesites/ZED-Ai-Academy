@@ -34,14 +34,14 @@ export default async function AcademiesSection() {
   if (!companies || companies.length === 0) return null;
 
   return (
-    <section id="academies" className="py-20 sm:py-24 bg-slate-50/80 border-t border-b border-slate-200/70">
+    <section id="academies" className="py-12 sm:py-20 lg:py-24 bg-slate-50/80 border-t border-b border-slate-200/70">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6">
         {/* Clean Editorial Header (Zero Pills) */}
-        <div className="max-w-3xl mb-14 space-y-3">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-text">
+        <div className="max-w-3xl mb-8 sm:mb-14 space-y-2.5 sm:space-y-3">
+          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] sm:tracking-[0.2em] text-brand-text">
             Academy Network
           </p>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-ink tracking-tight leading-tight">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-ink tracking-tight leading-tight">
             Featured Academies
           </h2>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
@@ -50,7 +50,7 @@ export default async function AcademiesSection() {
         </div>
 
         {/* Academies Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {companies.map((tenant) => {
             const courseCount = courseCountsMap.get(tenant.id) ?? 0;
             const brandColor = tenant.primary_color || DEFAULT_PRIMARY_COLOR;

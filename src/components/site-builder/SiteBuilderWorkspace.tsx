@@ -209,8 +209,8 @@ export function SiteBuilderWorkspace({
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100">
-      {/* Studio Top Bar */}
-      <div className="h-14 bg-[#09152B] text-white border-b border-white/10 px-3 sm:px-5 flex items-center justify-between gap-3 sticky top-16 z-40">
+      {/* Studio Top Bar — wraps cleanly on narrow mobile/tablet screens */}
+      <div className="min-h-14 py-2 bg-[#09152B] text-white border-b border-white/10 px-3 sm:px-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sticky top-16 z-40">
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href={`/academy/${tenantSlug}/admin/settings/site`}

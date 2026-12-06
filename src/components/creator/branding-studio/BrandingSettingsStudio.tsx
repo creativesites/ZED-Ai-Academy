@@ -415,10 +415,10 @@ export function BrandingSettingsStudio({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
           <Link
             href={`/academy/${tenantSlug}/admin/site-builder/home`}
-            className="h-10 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-ink text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            className="min-h-11 sm:h-10 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-ink text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
           >
             <Wand2 className="h-3.5 w-3.5 text-brand-text" />
             Open Visual Site Builder
@@ -429,7 +429,7 @@ export function BrandingSettingsStudio({
               type="button"
               onClick={handleSaveSettings}
               disabled={saving}
-              className="h-10 px-5 rounded-xl text-white text-xs font-bold shadow-xs"
+              className="min-h-11 sm:h-10 px-5 rounded-xl text-white text-xs font-bold shadow-xs"
               style={{ backgroundColor: theme.primaryColor }}
             >
               {saving ? (
@@ -448,9 +448,9 @@ export function BrandingSettingsStudio({
 
       {/* Main Responsive Workspace: Left Sidebar + Right Content */}
       <div className="grid lg:grid-cols-12 gap-6 items-start">
-        {/* Sidebar Navigation */}
-        <aside className="lg:col-span-3">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-2 flex lg:flex-col gap-1 overflow-x-auto">
+        {/* Sidebar Navigation — horizontal snap-scroll tabs on mobile, vertical rail on lg+ */}
+        <aside className="lg:col-span-3 min-w-0">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-2 flex lg:flex-col gap-1 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {navSections.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
@@ -460,7 +460,7 @@ export function BrandingSettingsStudio({
                   type="button"
                   onClick={() => setSection(item.id)}
                   className={cn(
-                    "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition-all whitespace-nowrap lg:whitespace-normal cursor-pointer shrink-0 lg:w-full",
+                    "flex items-center gap-3 px-3.5 py-2.5 min-h-11 rounded-xl text-left transition-all whitespace-nowrap lg:whitespace-normal cursor-pointer shrink-0 snap-start lg:w-full",
                     active
                       ? "bg-brand-soft text-brand-text"
                       : "text-slate-600 hover:bg-slate-50 hover:text-ink"

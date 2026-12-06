@@ -128,7 +128,7 @@ export function TenantCoursesCatalog({
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={`Search courses at ${tenantName}...`}
                   className={cn(
-                    "w-full h-11 pl-10 pr-4 rounded-xl text-sm border outline-none transition-colors",
+                    "w-full h-11 pl-10 pr-4 rounded-xl text-base sm:text-sm border outline-none transition-colors",
                     isDark
                       ? "bg-white/[0.06] border-white/10 text-white placeholder:text-slate-400 focus:border-white/30"
                       : "bg-slate-50/70 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-slate-400"
@@ -138,10 +138,10 @@ export function TenantCoursesCatalog({
             )}
 
             {showFilters && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
                 <div
                   className={cn(
-                    "inline-flex items-center p-1 rounded-xl border text-xs font-semibold",
+                    "grid grid-cols-3 sm:inline-flex items-center p-1 rounded-xl border text-xs font-semibold",
                     isDark ? "bg-white/[0.04] border-white/10" : "bg-slate-100/80 border-slate-200/70"
                   )}
                 >
@@ -151,7 +151,7 @@ export function TenantCoursesCatalog({
                       type="button"
                       onClick={() => setPricing(p)}
                       className={cn(
-                        "px-3 py-1.5 rounded-lg capitalize transition-all cursor-pointer",
+                        "min-h-9 px-3 py-1.5 rounded-lg capitalize transition-all cursor-pointer text-center",
                         pricing === p
                           ? isDark
                             ? "bg-white text-slate-950 shadow-xs"

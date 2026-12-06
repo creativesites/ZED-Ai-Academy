@@ -234,7 +234,7 @@ export function ReviewsSection({
                 placeholder="e.g. Student, Academy Founder, Software Engineer"
                 maxLength={80}
                 className={cn(
-                  "w-full h-10 px-3.5 rounded-lg border text-sm outline-none",
+                  "w-full h-11 px-3.5 rounded-lg border text-base sm:text-sm outline-none",
                   isDark
                     ? "bg-white/5 border-white/15 text-white"
                     : "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400"
@@ -253,7 +253,7 @@ export function ReviewsSection({
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={`Share honest feedback about learning or teaching on ${targetName}...`}
                 className={cn(
-                  "w-full p-3.5 rounded-lg border text-sm outline-none resize-none",
+                  "w-full p-3.5 rounded-lg border text-base sm:text-sm outline-none resize-none",
                   isDark
                     ? "bg-white/5 border-white/15 text-white"
                     : "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-slate-400"
@@ -261,11 +261,11 @@ export function ReviewsSection({
               />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
               <button
                 type="submit"
                 disabled={pending}
-                className="h-10 px-5 rounded-lg text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="min-h-11 px-5 rounded-lg text-xs font-bold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 w-full sm:w-auto"
                 style={{ backgroundColor: brandColor }}
               >
                 {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -274,7 +274,7 @@ export function ReviewsSection({
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="h-10 px-4 rounded-lg text-xs font-semibold opacity-75 hover:opacity-100 cursor-pointer"
+                className="min-h-11 px-4 rounded-lg text-xs font-semibold opacity-75 hover:opacity-100 cursor-pointer w-full sm:w-auto"
               >
                 Cancel
               </button>

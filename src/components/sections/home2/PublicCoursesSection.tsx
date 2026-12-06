@@ -11,14 +11,14 @@ export default async function PublicCoursesSection() {
   if (courses.length === 0) return null;
 
   return (
-    <section className="py-20 sm:py-24 bg-white border-b border-slate-200/80">
+    <section className="py-12 sm:py-20 lg:py-24 bg-white border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-text">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] sm:tracking-[0.2em] text-brand-text">
               Public Course Directory
             </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-ink tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-ink tracking-tight">
               Featured Public Courses
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -28,14 +28,14 @@ export default async function PublicCoursesSection() {
 
           <Link
             href="/courses"
-            className="inline-flex items-center gap-2 text-sm font-bold text-brand-text hover:underline shrink-0"
+            className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-brand-text hover:underline shrink-0"
           >
             Browse All Public Courses
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {courses.map((course) => {
             const brand = course.company.primary_color || DEFAULT_PRIMARY_COLOR;
             return (

@@ -86,10 +86,11 @@ export function ChooseAcademyDropdown({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="inline-flex items-center gap-2 h-10 px-3.5 rounded-lg bg-ink hover:bg-brand text-white text-xs font-bold tracking-tight transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 sm:gap-2 min-h-10 px-2.5 sm:px-3.5 rounded-lg bg-ink hover:bg-brand text-white text-xs font-bold tracking-tight transition-colors shadow-xs cursor-pointer whitespace-nowrap"
       >
         <Building2 className="h-3.5 w-3.5 shrink-0" />
-        <span>Choose Your Academy</span>
+        <span className="sm:hidden">Academies</span>
+        <span className="hidden sm:inline">Choose Your Academy</span>
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 opacity-80 transition-transform",
@@ -101,7 +102,7 @@ export function ChooseAcademyDropdown({
       {open && (
         <div
           className={cn(
-            "absolute mt-2 w-80 rounded-xl bg-white border border-slate-200 shadow-2xl z-[9999] overflow-hidden",
+            "absolute mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl bg-white border border-slate-200 shadow-2xl z-[9999] overflow-hidden",
             align === "right" ? "right-0" : "left-0"
           )}
         >

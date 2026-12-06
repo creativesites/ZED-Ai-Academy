@@ -111,11 +111,6 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
     if (startNow) {
       setAutoStartNonce((n) => n + 1);
     }
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      requestAnimationFrame(() => {
-        stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    }
   };
 
   const handleModeChange = (nextMode: DemoMode) => {
@@ -124,49 +119,113 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
   };
 
   return (
-    <div className="bg-surface text-ink">
-      {/* Compact Navy Studio Header so the live workbench is immediately above the fold */}
+    <div className="bg-surface text-ink overflow-x-clip">
+      {/* Mobile-First Compact Navy Studio Header */}
       <section className="bg-navy text-white border-b border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
             <div className="max-w-3xl">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-electric">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-electric sm:text-xs sm:tracking-[0.2em]">
                 General AI Tutor Studio · CreativeSites Learn
               </p>
-              <h1 className="mt-2.5 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+              <h1 className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
                 One AI Teacher. Every Discipline.
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-                Pick any field below and launch immediately on the live studio stage—no scrolling required.
-                Explore AI prompting, software debugging, business pitches, math exam prep, clinical intake,
-                and our Mandarin language pack.
+              <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:mt-3 sm:text-base">
+                Pick any field below to start immediately—AI prompting, Python debugging, business
+                pitches, math exam prep, clinical intake, or Mandarin coaching.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 shrink-0">
               <Link
                 href="/live-class"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10 sm:px-4 sm:text-xs"
               >
-                <Video className="h-4 w-4 text-brand-electric" aria-hidden="true" />
-                Try 10-Min Live Class
+                <Video className="h-4 w-4 shrink-0 text-brand-electric" aria-hidden="true" />
+                <span>Live Class</span>
               </Link>
               <Link
                 href="/launch-your-academy"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-hover"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-hover sm:px-5 sm:text-xs"
               >
-                Launch Your Academy Free
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <span>Launch Free</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Split-Screen Interactive Workbench: Scene Selector + Live Stage Side-by-Side */}
-      <section aria-label="Interactive AI Tutor Workbench" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-        <div className="grid gap-6 lg:grid-cols-[370px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] lg:items-start">
-          {/* Left Rail: 6 Multi-Discipline Scenes with 1-Click Start */}
-          <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      {/* Interactive Workbench: Mobile Swipe Strip + Instant Stage / Desktop Split Studio */}
+      <section
+        aria-label="Interactive AI Tutor Workbench"
+        className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8 lg:py-10"
+      >
+        {/* Mobile-First Horizontal Swipeable Scene Picker (always 1-tap above the stage, zero vertical scroll) */}
+        <div className="mb-3 lg:hidden">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text">
+              Tap a scene to start (6 fields)
+            </p>
+            <span className="text-[11px] font-medium text-slate-400">Swipe →</span>
+          </div>
+          <div
+            role="list"
+            aria-label="AI Tutor disciplines"
+            className="-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {DEMO_SCENARIOS.map((item) => {
+              const Icon = SCENARIO_ICONS[item.key];
+              const isSelected = item.key === scenario.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="listitem"
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectScene(item.key, !talkGated)}
+                  className={`flex w-[224px] shrink-0 snap-start items-start gap-2.5 rounded-xl border p-3 text-left transition-all active:scale-[0.99] ${
+                    isSelected
+                      ? "border-brand bg-brand-tint/50 shadow-sm"
+                      : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <span
+                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+                    style={{
+                      background: `linear-gradient(135deg, ${item.thumb.from} 0%, ${item.thumb.to} 100%)`,
+                    }}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[10px] font-bold uppercase tracking-[0.12em] text-brand-text">
+                      {item.field}
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 text-xs font-bold leading-snug text-ink">
+                      {item.title}
+                    </span>
+                    <span className="mt-1 flex items-center justify-between gap-1 text-[11px] text-slate-500">
+                      <span className="truncate">{item.persona.displayName}</span>
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-0.5 font-bold ${
+                          isSelected ? "text-brand-text" : "text-slate-400"
+                        }`}
+                      >
+                        <Play className="h-2.5 w-2.5" aria-hidden="true" />
+                        {isSelected ? "Active" : "Start"}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-[370px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-6">
+          {/* Desktop Left Rail: 6 Multi-Discipline Scenes with 1-Click Start */}
+          <aside className="hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:block">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text">
@@ -181,7 +240,7 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
               </span>
             </div>
 
-            <div className="mt-3 space-y-2" role="list" aria-label="AI Tutor disciplines">
+            <div className="mt-3 space-y-2" role="list" aria-label="AI Tutor disciplines desktop">
               {DEMO_SCENARIOS.map((item) => {
                 const Icon = SCENARIO_ICONS[item.key];
                 const isSelected = item.key === scenario.key;
@@ -234,7 +293,7 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
                       <button
                         type="button"
                         onClick={() => handleSelectScene(item.key, !talkGated)}
-                        className={`mt-1 inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        className={`mt-1 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
                           isSelected
                             ? "bg-brand text-white hover:bg-brand-hover"
                             : "border border-slate-200 bg-white text-ink hover:border-brand hover:text-brand-text"
@@ -258,18 +317,18 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
             </div>
           </aside>
 
-          {/* Right Stage: Always-Visible TutorSession */}
-          <div ref={stageRef} id="studio-stage" className="scroll-mt-24 lg:sticky lg:top-24">
+          {/* Primary Stage: Immediately Visible Above the Fold on Mobile & Desktop */}
+          <div ref={stageRef} id="studio-stage" className="scroll-mt-20 lg:sticky lg:top-24 min-w-0">
             {/* Compact Stage Toolbar */}
-            <div className="mb-3 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-2.5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:mb-3 sm:rounded-2xl sm:flex-row sm:items-center sm:justify-between sm:px-4">
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-brand-text sm:text-[11px]">
                   {scenario.field} · {scenario.level}
                 </p>
-                <h2 className="truncate font-heading text-lg font-extrabold text-ink sm:text-xl">
+                <h2 className="truncate font-heading text-base font-extrabold text-ink sm:text-xl">
                   {scenario.title}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-600 line-clamp-2 sm:line-clamp-none">
                   {scenario.goal}
                 </p>
               </div>
@@ -277,7 +336,7 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
               <div
                 role="group"
                 aria-label="Session mode"
-                className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-1"
+                className="grid grid-cols-2 shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-1 sm:inline-flex"
               >
                 <ModeButton active={mode === "watch"} onClick={() => handleModeChange("watch")}>
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -295,7 +354,7 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
             </div>
 
             {/* Live Tutor Stage Frame */}
-            <div className="relative min-h-[600px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_rgba(9,21,43,0.10)]">
+            <div className="relative min-h-[460px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_18px_45px_rgba(9,21,43,0.10)] sm:min-h-[580px] sm:rounded-2xl">
               {talkGated ? (
                 <SignInGate teacherName={scenario.persona.displayName} />
               ) : (
@@ -318,17 +377,17 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
               )}
             </div>
 
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+            <div className="mt-2.5 flex flex-col gap-1.5 px-0.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
               <span>
                 {mode === "watch"
-                  ? `Guided scripted preview with ${scenario.persona.displayName}. Turn your sound on or follow the Teaching Board.`
-                  : `Live interactive session with ${scenario.persona.displayName}. Demo turns stay in this tab and are not graded.`}
+                  ? `Guided scripted preview with ${scenario.persona.displayName}. Turn sound on or follow the Teaching Board.`
+                  : `Live interactive session with ${scenario.persona.displayName}. Demo turns stay in this tab.`}
               </span>
               {mode === "watch" && (
                 <button
                   type="button"
                   onClick={() => handleModeChange("talk")}
-                  className="font-semibold text-brand-text hover:underline"
+                  className="w-fit font-semibold text-brand-text hover:underline"
                 >
                   Switch to Interactive Live →
                 </button>
@@ -339,34 +398,34 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
       </section>
 
       {/* Capabilities Breakdown (Zero Pills) */}
-      <section aria-labelledby="capabilities-heading" className="border-t border-slate-200 bg-white py-16 sm:py-20">
+      <section aria-labelledby="capabilities-heading" className="border-t border-slate-200 bg-white py-12 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-text">
               Inside Every AI Tutor Session
             </p>
-            <h2 id="capabilities-heading" className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+            <h2 id="capabilities-heading" className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-ink sm:text-3xl lg:text-4xl">
               Built for real teaching, not generic chatbots
             </h2>
-            <p className="mt-3 text-base text-slate-600">
+            <p className="mt-2.5 text-sm text-slate-600 sm:mt-3 sm:text-base">
               Every discipline runs on the same structured teaching engine—pairing an expressive avatar,
               an interactive Teaching Board, voice &amp; text controls, and evidence-based reports.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
             {CAPABILITIES.map(({ icon: Icon, label, title, body }) => (
               <article
                 key={title}
-                className="flex flex-col rounded-xl border border-slate-200 bg-surface p-6"
+                className="flex flex-col rounded-xl border border-slate-200 bg-surface p-5 sm:p-6"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-tint text-brand-text">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-tint text-brand-text sm:h-11 sm:w-11">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text">
+                <p className="mt-3.5 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text sm:mt-4">
                   {label}
                 </p>
-                <h3 className="mt-1 font-heading text-lg font-bold leading-snug text-ink">
+                <h3 className="mt-1 font-heading text-base font-bold leading-snug text-ink sm:text-lg">
                   {title}
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
@@ -377,30 +436,30 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
       </section>
 
       {/* Built for Academies, Tutors & Companies */}
-      <section aria-labelledby="deploy-heading" className="bg-surface py-16 sm:py-20 border-t border-slate-200">
+      <section aria-labelledby="deploy-heading" className="border-t border-slate-200 bg-surface py-12 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
             {DEPLOYMENT_FIT.map(({ icon: Icon, eyebrow, title, body }) => (
               <article
                 key={title}
-                className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy text-white">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-text">
                     {eyebrow}
                   </p>
                 </div>
-                <h3 className="mt-4 font-heading text-xl font-bold text-ink">{title}</h3>
+                <h3 className="mt-4 font-heading text-lg font-bold text-ink sm:text-xl">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
               </article>
             ))}
           </div>
 
-          <div className="mt-10 rounded-2xl bg-navy p-8 text-white sm:p-10">
-            <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
+          <div className="mt-8 rounded-2xl bg-navy p-6 text-white sm:mt-10 sm:p-10">
+            <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-8">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-electric">
                   Ready To Deploy Inside Your Courses
@@ -408,7 +467,7 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
                 <h2 id="deploy-heading" className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                   Launch your academy free with AI Tutoring &amp; Live Classrooms included
                 </h2>
-                <ul className="mt-5 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
+                <ul className="mt-4 grid gap-3 text-sm text-slate-300 sm:mt-5 sm:grid-cols-2">
                   <li className="flex items-start gap-2.5">
                     <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-brand-electric" aria-hidden="true" />
                     <span>Embed custom AI Tutor scenarios inside any lesson or assignment</span>
@@ -422,14 +481,14 @@ export function AiTutorShowcase({ signedIn }: { signedIn: boolean }) {
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                 <Link
                   href="/launch-your-academy"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand px-6 text-sm font-bold text-white transition-colors hover:bg-brand-hover"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-6 text-sm font-bold text-white transition-colors hover:bg-brand-hover"
                 >
                   Launch Your Academy Free
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/live-class"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10"
                 >
                   <Video className="h-4 w-4 text-brand-electric" aria-hidden="true" />
                   Test a 10-Min Live Class
@@ -457,7 +516,7 @@ function ModeButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-bold transition-colors ${
+      className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold transition-colors sm:min-h-9 sm:px-3.5 ${
         active ? "bg-brand text-white shadow-sm" : "text-slate-600 hover:text-ink"
       }`}
     >
@@ -469,29 +528,29 @@ function ModeButton({
 function SignInGate({ teacherName }: { teacherName: string }) {
   const back = encodeURIComponent("/ai-tutor");
   return (
-    <div className="flex min-h-[600px] flex-col items-center justify-center gap-5 bg-surface px-6 py-12 text-center text-ink">
-      <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-brand-tint text-brand-text">
+    <div className="flex min-h-[460px] flex-col items-center justify-center gap-5 bg-surface px-5 py-10 text-center text-ink sm:min-h-[580px] sm:px-6 sm:py-12">
+      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-tint text-brand-text sm:h-14 sm:w-14">
         <Lock className="h-6 w-6" aria-hidden="true" />
       </span>
       <div className="max-w-md">
-        <h3 className="font-heading text-2xl font-extrabold">
+        <h3 className="font-heading text-xl font-extrabold sm:text-2xl">
           Sign in to practise live with {teacherName}
         </h3>
-        <p className="mt-3 text-sm leading-6 text-slate-600">
+        <p className="mt-2.5 text-sm leading-6 text-slate-600 sm:mt-3">
           Create a free account to speak or type freely with any AI teacher across all six disciplines.
           You can also switch back to Watch Demo anytime with no sign-in required.
         </p>
       </div>
-      <div className="flex w-full max-w-xs flex-col gap-3 sm:flex-row sm:justify-center">
+      <div className="flex w-full max-w-xs flex-col gap-2.5 sm:flex-row sm:justify-center sm:gap-3">
         <Link
           href={`/sign-in?redirect_url=${back}`}
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-brand px-6 text-sm font-bold text-white hover:bg-brand-hover"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-6 text-sm font-bold text-white hover:bg-brand-hover"
         >
           Sign in
         </Link>
         <Link
           href={`/sign-up?redirect_url=${back}`}
-          className="inline-flex h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-6 text-sm font-semibold text-ink hover:border-ink"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-6 text-sm font-semibold text-ink hover:border-ink"
         >
           Create free account
         </Link>

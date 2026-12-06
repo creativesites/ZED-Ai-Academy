@@ -92,7 +92,7 @@ export function SpeakingStage({
   return (
     <section
       aria-label={`Scene: ${sceneTitle}`}
-      className={`${styles.stage} relative mx-auto h-[clamp(220px,38dvh,330px)] w-full max-w-[560px] sm:h-[clamp(280px,46dvh,430px)] lg:h-[clamp(360px,56dvh,520px)]`}
+      className={`${styles.stage} relative mx-auto h-[clamp(200px,33dvh,290px)] w-full max-w-[560px] !rounded-2xl sm:!rounded-[28px] sm:h-[clamp(280px,46dvh,430px)] lg:h-[clamp(360px,56dvh,520px)]`}
     >
       <TeacherStage
         ref={avatarRef}

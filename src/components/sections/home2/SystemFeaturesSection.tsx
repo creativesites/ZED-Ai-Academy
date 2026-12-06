@@ -206,54 +206,61 @@ export default function SystemFeaturesSection() {
     <section
       id="features"
       aria-labelledby="system-features-heading"
-      className="bg-white py-20 sm:py-24 border-b border-slate-200"
+      className="bg-white py-12 sm:py-20 lg:py-24 border-b border-slate-200 overflow-x-clip"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-text">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-text sm:text-xs sm:tracking-[0.2em]">
               CreativeSites Learn Platform Features
             </p>
             <h2
               id="system-features-heading"
-              className="mt-2.5 font-heading text-3xl font-extrabold tracking-tight text-ink sm:text-4xl lg:text-5xl"
+              className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-ink sm:text-4xl lg:text-5xl"
             >
               One Complete System for Academies, Tutors &amp; Corporate Training
             </h2>
-            <p className="mt-3.5 text-base leading-relaxed text-slate-600">
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
               Everything you need to build a custom learning site, deliver live interactive classes,
               coach with an AI Tutor, and verify learner outcomes—free to launch today.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3 shrink-0">
             <Link
               href="/ai-tutor"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-xs font-bold uppercase tracking-wider text-ink transition-colors hover:border-ink"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-[11px] font-bold uppercase tracking-wider text-ink transition-colors hover:border-ink sm:px-4 sm:text-xs"
             >
-              <Sparkles className="h-4 w-4 text-brand-text" aria-hidden="true" />
-              Try AI Tutor
+              <Sparkles className="h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
+              <span>AI Tutor</span>
             </Link>
             <Link
               href="/live-class"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-navy px-4 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-ink-hover"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-navy px-3 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-ink-hover sm:px-4 sm:text-xs"
             >
-              <Video className="h-4 w-4 text-brand-electric" aria-hidden="true" />
-              Try 10-Min Live Class
+              <Video className="h-4 w-4 shrink-0 text-brand-electric" aria-hidden="true" />
+              <span className="sm:hidden">Live Class</span>
+              <span className="hidden sm:inline">Try 10-Min Live Class</span>
             </Link>
           </div>
         </div>
 
-        {/* Part 1: Target Client Switcher (Academies | Tutors | Companies) */}
-        <div className="mt-12">
+        {/* Part 1: Target Client Switcher (Academies | Tutors | Companies) — 1-Row Thumb Tabs on Mobile */}
+        <div className="mt-8 sm:mt-12">
           <div
             role="tablist"
             aria-label="Choose your organization type"
-            className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:grid-cols-3"
+            className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:gap-2"
           >
             {CLIENT_TRACKS.map((track) => {
               const Icon = track.icon;
               const isActive = track.key === activeTrack.key;
+              const shortLabel =
+                track.key === "academies"
+                  ? "Academies"
+                  : track.key === "tutors"
+                    ? "Tutors"
+                    : "Companies";
               return (
                 <button
                   key={track.key}
@@ -261,7 +268,7 @@ export default function SystemFeaturesSection() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveKey(track.key)}
-                  className={`flex items-center justify-center gap-2.5 rounded-lg px-4 py-3.5 text-sm font-bold transition-all ${
+                  className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-center text-xs font-bold transition-all sm:flex-row sm:gap-2.5 sm:px-4 sm:py-3.5 sm:text-sm ${
                     isActive
                       ? "bg-navy text-white shadow-sm"
                       : "text-slate-700 hover:bg-white hover:text-ink"
@@ -271,7 +278,8 @@ export default function SystemFeaturesSection() {
                     className={`h-4 w-4 shrink-0 ${isActive ? "text-brand-electric" : "text-brand-text"}`}
                     aria-hidden="true"
                   />
-                  <span>{track.tabLabel}</span>
+                  <span className="sm:hidden">{shortLabel}</span>
+                  <span className="hidden sm:inline">{track.tabLabel}</span>
                 </button>
               );
             })}
@@ -280,27 +288,27 @@ export default function SystemFeaturesSection() {
           {/* Active Track Spotlight Card */}
           <div
             role="tabpanel"
-            className="mt-4 grid gap-6 overflow-hidden rounded-2xl border border-slate-200 bg-surface p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:p-10"
+            className="mt-4 grid gap-6 overflow-hidden rounded-xl border border-slate-200 bg-surface p-5 sm:rounded-2xl sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:p-10"
           >
             <div className="flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-tint text-brand-text">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand-text">
                     <ActiveIcon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-text">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-text sm:text-xs sm:tracking-[0.18em]">
                     {activeTrack.eyebrow}
                   </p>
                 </div>
 
-                <h3 className="mt-4 font-heading text-2xl font-extrabold leading-tight text-ink sm:text-3xl">
+                <h3 className="mt-3.5 font-heading text-xl font-extrabold leading-tight text-ink sm:mt-4 sm:text-3xl">
                   {activeTrack.headline}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:mt-3 sm:text-base">
                   {activeTrack.summary}
                 </p>
 
-                <ul className="mt-6 space-y-3">
+                <ul className="mt-5 space-y-2.5 sm:mt-6 sm:space-y-3">
                   {activeTrack.highlights.map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
@@ -310,17 +318,17 @@ export default function SystemFeaturesSection() {
                 </ul>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-6 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href={activeTrack.primaryCta.href}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand px-5 text-sm font-bold text-white transition-colors hover:bg-brand-hover"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-bold text-white transition-colors hover:bg-brand-hover sm:min-h-11 sm:w-auto"
                 >
                   {activeTrack.primaryCta.label}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </Link>
                 <Link
                   href={activeTrack.secondaryCta.href}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-ink transition-colors hover:border-ink"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-ink transition-colors hover:border-ink sm:min-h-11 sm:w-auto"
                 >
                   {activeTrack.secondaryCta.label}
                 </Link>
