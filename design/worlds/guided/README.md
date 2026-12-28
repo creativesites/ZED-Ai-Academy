@@ -10,6 +10,8 @@ The Object direction, taken into seven separate worlds that a learner moves betw
 - `components.js`: the nine teaching components. Each one describes its own fields, checks its own data, draws itself and marks the answer. Nothing here calls AI.
 - `lesson.js`: the sample lesson, the three tutors and the runner that plays a lesson, including mistakes, hints, a second way in, questions and the closing report.
 - `setup.js`: the academy's lesson form. It edits the same data the runner plays.
+- `live.js`: the timetable, the live class and the recap. `#meet` stands in for the Jitsi frame.
+- `v-*.jpg`: stills that stand in for people's cameras.
 - `gallery.js`, `s-*.jpg`, `p-*.jpg`, `*.jpg`: captured screens, portraits and place thumbnails.
 - `kit.js`, `people.js`, `worlds.js`, `mark.*` are links to `../refined/`, which holds the materials, the adult characters and their licence notes.
 
@@ -34,3 +36,23 @@ How this lines up with the existing engine in `src/lib/tutor`:
 | mistakes, hint, second way in | new fields on a step |
 
 In this prototype the answers are in the page. In the product they should stay on the server, as the engine already does.
+
+## The live class and Jitsi
+
+The site already embeds Jitsi through JaaS (`@jitsi/react-sdk`, `src/components/live-studio/LiveStudio.tsx`). This design keeps that and changes where it sits.
+
+- **One frame, never moved in the page.** Moving an iframe to another parent reloads it and drops the call. `#meet` stays where it is and only its left, top, width and height change. In Next.js it belongs in a layout above the classroom, library and other routes, so it survives navigation.
+- **Four sizes:** wall, above the tools, corner, full screen. On the wall the camera is square to the screen, so a flat frame lines up with the 3D room.
+- **Our buttons on the wall, Jitsi's in full screen.** The dock would call `executeCommand` (`toggleAudio`, `toggleVideo`, `toggleRaiseHand`, `toggleTileView`, `setVideoQuality`, `hangup`) and listen for the matching events. Start with an empty `toolbarButtons` list; showing Jitsi's toolbar again at full size needs a trial with your version.
+- **In the Godot app** the call can't be drawn as part of the 3D scene. It would be a web view or Jitsi's mobile SDK laid over the game view, positioned from the same rectangle.
+- **Hosting it yourself:** Jitsi Meet is open source (Apache 2.0). The embed API is the same, so this design doesn't change. You would run the servers, issue your own tokens, and add Jibri for recording.
+- Captions and recording depend on the hosting plan or your own servers. They are drawn here, not connected.
+
+| Here | Site today |
+| --- | --- |
+| Timetable | `class_schedules`, `TimetableTab`, `schedule-client` |
+| Time with a lecturer | `live-sessions.ts` bookings |
+| Polls, questions, class board | `live-studio-tools.ts` |
+| Present | `markAutoAttendance` |
+| Recap | `capsule_json` |
+| I'm lost, Catch me up, Save this, hands-on, small groups, how sure you feel, asking quietly | new |
