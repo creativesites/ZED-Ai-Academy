@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CS Learn refined worlds</title>
+<meta name="claude:search" content="An interactive design board for the CS Learn student app with three restrained, premium 3D campuses: Daylight (a stone court), Object (a campus that opens floor by floor) and After Hours (still water at night). Walk with adult characters, orbit the camera, change the time, open the building, try a lesson and compare app screens.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body class="day">
+<header><img src="mark.png" alt="" width="34" height="34"><h1>CS Learn, refined</h1><nav id="tabs" role="tablist" aria-label="Direction"></nav></header>
+<main>
+<section class="stage" id="stage" aria-label="Playable world">
+  <canvas id="world" tabindex="0" aria-label="3D campus. Tap to walk, drag to look around, or use W A S D."></canvas>
+  <div class="wrap"><div class="panel" id="panel"></div><div class="device" id="device"><div class="screen" id="screen"><div class="hud" id="hud"></div><div class="over" id="over"></div></div></div></div>
+  <div class="corner"><button id="sound" aria-pressed="false">Sound</button><button id="full" aria-pressed="false">Full view</button></div>
+  <div class="load" id="load"><span>Preparing the campus</span></div>
+</section>
+<section class="band" id="rules"></section>
+<section class="cast" id="cast"><canvas id="people" role="img" aria-label="Three adult characters"></canvas>
+  <div class="castcopy"><h2>Adults, made with care</h2><p>True adult proportions, about seven and a half heads tall. Sculpted faces, tailored clothes and grey hair where it belongs. No uniforms: an academy appears as a small metal pin.</p>
+  <div><b>Look closer</b><div class="chips" id="who"></div></div><div><b>Dr Tembo’s expression</b><div class="chips" id="moods"></div></div><div><b>Chipo’s action</b><div class="chips" id="poses"></div></div></div></section>
+<section class="band" id="screens"></section>
+<section class="mats" id="mats" aria-label="Materials"></section>
+<section class="band" id="choose"></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="mark.js"></script><script src="kit.js"></script><script src="people.js"></script><script src="people.rig.js"></script><script src="worlds.js"></script><script src="ui.js"></script><script src="app.js"></script>
+</body></html>
