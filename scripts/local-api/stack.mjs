@@ -39,6 +39,42 @@ function token(sub, seconds = 3600) {
   return `${h}.${createSign("RSA-SHA256").update(h).sign(privateKey, "base64url")}`;
 }
 
+// Storage: private files, kept in memory, reached with addresses that hold a ticket.
+const files = new Map(), tickets = new Map();
+const pdf = (words) => {
+  const page = `BT /F1 24 Tf 60 760 Td (${words}) Tj ET`;
+  const parts = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>", `<</Length ${page.length}>>stream\n${page}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
+  return `%PDF-1.4\n${parts.map((p, i) => `${i + 1} 0 obj${p}endobj\n`).join("")}trailer<</Root 1 0 R>>`;
+};
+for (const [path, bytes, type] of [
+  ["assignments/pricing-worksheet.pdf", pdf("Pricing worksheet"), "application/pdf"], ["welcome.pdf", pdf("How our classes work"), "application/pdf"],
+  ["notes.txt", "Break-even is a number of sales.", "text/plain"], ["plan.txt", "Not decided.", "text/plain"],
+  ["submissions/user_paul/costs.png", Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"), "image/png"],
+]) files.set(`classroom-materials/org_kapiri/${path}`, { bytes: Buffer.from(bytes), type });
+const ticket = (path, use) => { const t = b64(`${use}:${path}:${files.size}:${tickets.size}`); tickets.set(t, `${use}:${path}`); return t; };
+async function storage(req, res, url, json) {
+  const [, what, path] = url.pathname.slice(11).match(/^\/((?:object\/(?:upload\/sign|sign|info)|object|bucket))\/(.+)$/) ?? [];
+  const name = path && decodeURIComponent(path), chunks = [];
+  for await (const c of req) chunks.push(c);
+  const bytes = Buffer.concat(chunks), body = () => JSON.parse(bytes.toString() || "{}"), may = (use) => tickets.get(url.searchParams.get("token")) === `${use}:${name}`;
+  if (what === "bucket") return json({ id: name, name, public: false });
+  if (what === "object/upload/sign" && req.method === "POST") return json({ url: `/object/upload/sign/${path}?token=${ticket(name, "put")}` });
+  if (what === "object/upload/sign" && req.method === "PUT") {
+    if (!may("put")) return json({ message: "not allowed" }, 403);
+    files.set(name, { bytes, type: req.headers["content-type"] });
+    return json({ Key: name });
+  }
+  if (what === "object/sign" && req.method === "POST") {
+    return json(body().paths.map((p) => (files.has(`${name}/${p}`) ? { path: p, signedURL: `/object/sign/${name}/${encodeURI(p)}?token=${ticket(`${name}/${p}`, "get")}`, error: null } : { path: p, signedURL: null, error: "Either the object does not exist or you do not have access to it" })));
+  }
+  if (what === "object" && req.method === "DELETE") { for (const p of body().prefixes) files.delete(`${name}/${p}`); return json([]); }
+  const file = files.get(name);
+  if (!file) return json({ message: "Object not found" }, 404);
+  if (what === "object/info") return json({ id: name, name, size: file.bytes.length, content_type: file.type });
+  if (what === "object/sign" && may("get")) { res.writeHead(200, { "Content-Type": file.type, "Content-Length": file.bytes.length }); return res.end(file.bytes); }
+  json({ message: "not allowed" }, 403);
+}
+
 http.createServer((req, res) => {
   const url = new URL(req.url, `http://${HOST}`);
   const json = (body, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -47,6 +83,7 @@ http.createServer((req, res) => {
     up.on("error", () => (res.headersSent || json({ message: "database is starting" }, 503)));
     return void req.pipe(up);
   }
+  if (url.pathname.startsWith("/storage/v1/")) return void storage(req, res, url, json);
   if (url.pathname === "/v1/jwks") return json({ keys: [jwk] });
   if (url.pathname.startsWith("/v1/users/")) {
     const id = url.pathname.slice(10);

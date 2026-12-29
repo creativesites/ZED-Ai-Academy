@@ -156,6 +156,8 @@ export const Notice = z.object({
   courseId: z.string().nullable(), read: z.boolean(), at: when,
   /** Opens this class's recap. */
   classKey: z.string().nullable(),
+  /** Opens this homework. */
+  homeworkId: z.string().nullable(),
 }).meta({ id: "Notice" });
 
 export const PersonRef = z.object({
@@ -172,6 +174,8 @@ export const Today = z.object({
   classes: z.array(ClassTime),
   /** Classes that are over, with a register to check. */
   toFinish: z.array(ClassTime),
+  /** Answers to homework that nobody has marked yet. */
+  toMark: z.int(),
 }).meta({ id: "Today" });
 
 export const AcademyCourse = z.object({
@@ -207,6 +211,105 @@ export const PaymentDecision = z.object({
   note: z.string().trim().max(300).nullable(),
 }).meta({ id: "PaymentDecision" });
 export const GiveCourse = z.object({ personId: id, courseId: uuid }).meta({ id: "GiveCourse" });
+
+// ---- Files and homework ----
+
+/** Something to open. Its address stops working after a few hours, so get the page again rather than keep it. */
+export const FileRef = z.object({
+  /** The same for as long as the file is the same, so a copy on the device can be reused. */
+  key: z.string(),
+  name: z.string(), size: z.int(), url: z.string(),
+}).meta({ id: "FileRef" });
+
+export const UploadRequest = z.object({
+  academyId: id,
+  /** answer: a student's homework. The others are for staff. */
+  use: z.enum(["answer", "homework", "file"]),
+  name: text(200), size: z.int().min(1).max(50 * 1024 * 1024),
+}).meta({ id: "UploadRequest" });
+/** Where to PUT the bytes, with this content type. Then send `path` with whatever the file belongs to. */
+export const Upload = z.object({ path: z.string(), url: z.string(), type: z.string() }).meta({ id: "Upload" });
+export const Uploaded = z.object({ path: z.string().min(1).max(500), name: text(200) }).meta({ id: "Uploaded" });
+const link = z.string().trim().max(1000).regex(/^https?:\/\/[^\s]+$/i);
+
+export const Group = z.object({ id, name: z.string(), count: z.int() }).meta({ id: "Group" });
+export const GroupList = z.object({ groups: z.array(Group) }).meta({ id: "GroupList" });
+
+export const FileKind = z.enum(["document", "slides", "sheet", "picture", "video", "audio", "link", "other"]);
+export const ClassFile = z.object({
+  id, academyId: id, title: z.string(), note: z.string().nullable(),
+  folder: z.string().nullable(),
+  /** Null when it is for everyone. */
+  group: z.string().nullable(), groupId: z.string().nullable(),
+  kind: FileKind, pinned: z.boolean(),
+  /** False while only staff can see it. */
+  shared: z.boolean(),
+  at: when,
+  /** One of these two. */
+  file: FileRef.nullable(), link: z.string().nullable(),
+  /** The academy wants each student to say they have read it. */
+  mustConfirm: z.boolean(), confirmed: z.boolean(),
+}).meta({ id: "ClassFile" });
+export const ClassFileList = z.object({ files: z.array(ClassFile) }).meta({ id: "ClassFileList" });
+export const ClassFileDraft = z.object({
+  title: text(200), note: z.string().trim().max(1000).nullable(), folder: z.string().trim().max(60).nullable(),
+  groupId: uuid.nullable(), pinned: z.boolean(), shared: z.boolean(),
+  /** A new file or link. Both null keeps what is there. */
+  upload: Uploaded.nullable(), link: link.nullable(),
+}).meta({ id: "ClassFileDraft" });
+
+export const HomeworkState = z.enum(["todo", "sent", "again", "marked"]);
+export const Homework = z.object({
+  id, title: z.string(), academyId: id, group: z.string().nullable(),
+  dueAt: when, points: z.int(),
+  /** again: the teacher asked for another try. */
+  state: HomeworkState, grade: z.number().nullable(),
+}).meta({ id: "Homework" });
+export const HomeworkList = z.object({ homework: z.array(Homework) }).meta({ id: "HomeworkList" });
+
+/** What good work looks like. */
+export const Criterion = z.object({ title: z.string().trim().max(120), points: z.int().min(0).max(1000), note: z.string().trim().max(300).nullable() }).meta({ id: "Criterion" });
+/** What students may send. Words are always allowed. */
+export const Accepts = z.enum(["file", "link", "both"]);
+export const Answer = z.object({
+  id, text: z.string().nullable(), link: z.string().nullable(), file: FileRef.nullable(),
+  sentAt: when, late: z.boolean(), state: HomeworkState,
+  grade: z.number().nullable(), feedback: z.string().nullable(), markedAt: when.nullable(),
+}).meta({ id: "Answer" });
+export const HomeworkPage = z.object({
+  homework: Homework, text: z.string().nullable(), files: z.array(FileRef), criteria: z.array(Criterion), accepts: Accepts,
+  answer: Answer.nullable(),
+}).meta({ id: "HomeworkPage" });
+export const AnswerDraft = z.object({
+  text: z.string().trim().max(10_000).nullable(), link: link.nullable(), upload: Uploaded.nullable(),
+  /** Send again with the file that is already there. */
+  keepFile: z.boolean(),
+}).meta({ id: "AnswerDraft" });
+
+export const HomeworkRow = z.object({
+  id, title: z.string(), group: z.string().nullable(), groupId: z.string().nullable(), dueAt: when, points: z.int(),
+  studentCount: z.int(), sentCount: z.int(), toMarkCount: z.int(),
+  /** False while only staff can see it. */
+  shared: z.boolean(),
+}).meta({ id: "HomeworkRow" });
+export const HomeworkRowList = z.object({ homework: z.array(HomeworkRow) }).meta({ id: "HomeworkRowList" });
+export const StudentAnswer = z.object({ person: PersonRef, answer: Answer.nullable() }).meta({ id: "StudentAnswer" });
+export const MarkingPage = z.object({
+  row: HomeworkRow, text: z.string().nullable(), files: z.array(FileRef), criteria: z.array(Criterion), accepts: Accepts,
+  /** Everyone it was set for, by name. */
+  answers: z.array(StudentAnswer),
+}).meta({ id: "MarkingPage" });
+export const HomeworkDraft = z.object({
+  title: text(200), text: z.string().trim().max(10_000).nullable(), groupId: uuid.nullable(), dueAt: when,
+  shared: z.boolean(), points: z.int().min(1).max(1000), accepts: Accepts, criteria: z.array(Criterion).max(12),
+  /** Keys of files to keep, and new ones. */
+  keep: z.array(z.string().max(64)).max(10), uploads: z.array(Uploaded).max(10),
+}).meta({ id: "HomeworkDraft" });
+export const Mark = z.object({
+  /** Null only when asking for another try. */
+  grade: z.number().min(0).max(1000).nullable(),
+  feedback: z.string().trim().max(4000).nullable(), again: z.boolean(),
+}).meta({ id: "Mark" });
 
 // ---- Live class ----
 
@@ -345,7 +448,7 @@ export const ClassRecap = z.object({
 }).meta({ id: "ClassRecap" });
 
 export type EndpointDef = {
-  method: "GET" | "POST" | "PUT";
+  method: "GET" | "POST" | "PUT" | "DELETE";
   path: string;
   summary: string;
   public?: boolean;
@@ -376,6 +479,25 @@ export const endpoints = define({
   finishLesson: { method: "POST", path: "/lessons/{lessonId}/done", summary: "Mark a lesson as done", response: Ok },
   answerQuiz: { method: "POST", path: "/quizzes/{quizId}/attempts", summary: "Send quiz answers", body: QuizAttempt, response: QuizResult },
   getTimetable: { method: "GET", path: "/timetable", summary: "The student's classes in the next 7 days", response: ClassList },
+
+  startUpload: { method: "POST", path: "/uploads", summary: "Get a place to send a file to", body: UploadRequest, response: Upload },
+  getHomework: { method: "GET", path: "/homework", summary: "The student's homework, soonest first", response: HomeworkList },
+  openHomework: { method: "GET", path: "/homework/{homeworkId}", summary: "One piece of homework, and the student's answer", response: HomeworkPage },
+  sendHomework: { method: "POST", path: "/homework/{homeworkId}/answer", summary: "Send an answer, or send it again before it is marked", body: AnswerDraft, response: HomeworkPage },
+  getFiles: { method: "GET", path: "/files", summary: "Files from the student's academies", response: ClassFileList },
+  confirmFile: { method: "POST", path: "/files/{fileId}/confirm", summary: "Say it has been read", response: Ok },
+
+  getGroups: { method: "GET", path: "/academies/{academyId}/groups", summary: "Groups of students", response: GroupList },
+  getHomeworkToMark: { method: "GET", path: "/academies/{academyId}/homework", summary: "All homework of an academy, newest first", response: HomeworkRowList },
+  setHomework: { method: "POST", path: "/academies/{academyId}/homework", summary: "Set homework, and tell the students", body: HomeworkDraft, response: MarkingPage },
+  getMarking: { method: "GET", path: "/homework/{homeworkId}/answers", summary: "One piece of homework and everyone's answers", response: MarkingPage },
+  changeHomework: { method: "PUT", path: "/homework/{homeworkId}", summary: "Change homework", body: HomeworkDraft, response: MarkingPage },
+  removeHomework: { method: "DELETE", path: "/homework/{homeworkId}", summary: "Remove homework, with its answers", response: Ok },
+  markAnswer: { method: "POST", path: "/answers/{answerId}/mark", summary: "Mark an answer, or ask for another try", body: Mark, response: Answer },
+  getAcademyFiles: { method: "GET", path: "/academies/{academyId}/files", summary: "All files of an academy", response: ClassFileList },
+  addFile: { method: "POST", path: "/academies/{academyId}/files", summary: "Add a file or link", body: ClassFileDraft, response: ClassFile },
+  changeFile: { method: "PUT", path: "/files/{fileId}", summary: "Change a file, or replace it", body: ClassFileDraft, response: ClassFile },
+  removeFile: { method: "DELETE", path: "/files/{fileId}", summary: "Remove a file", response: Ok },
 
   getToday: { method: "GET", path: "/academies/{academyId}/today", summary: "What needs a decision, and today's classes", response: Today },
   decidePayment: { method: "POST", path: "/payments/{paymentId}/decision", summary: "Confirm a payment, or say it didn't arrive", body: PaymentDecision, response: Payment },

@@ -7,9 +7,14 @@ import 'package:cs_frame/cs_frame.dart';
 import 'package:go_router/go_router.dart';
 
 import 'courses.dart';
+import 'files.dart';
+import 'homework.dart';
+import 'homework_form.dart';
+import 'marking.dart';
 import 'more.dart';
 import 'people.dart';
 import 'teach.dart';
+import 'teaching.dart';
 import 'today.dart';
 
 GoRouter academyRouter() => GoRouter(
@@ -28,7 +33,7 @@ GoRouter academyRouter() => GoRouter(
               routes: [GoRoute(path: '/today', builder: (_, _) => const TodayPage())],
             ),
             StatefulShellBranch(
-              routes: [GoRoute(path: '/courses', builder: (_, _) => const CoursesPage())],
+              routes: [GoRoute(path: '/teaching', builder: (_, _) => const TeachingPage())],
             ),
             StatefulShellBranch(
               routes: [GoRoute(path: '/people', builder: (_, _) => const PeoplePageView())],
@@ -47,6 +52,30 @@ GoRouter academyRouter() => GoRouter(
             academyId: s.uri.queryParameters['academy'] ?? '',
             path: '${s.uri}',
           ),
+        ),
+        GoRoute(path: '/courses', builder: (_, _) => const CoursesPage()),
+        GoRoute(path: '/files', builder: (_, _) => const FilesPage()),
+        GoRoute(
+          path: '/homework',
+          builder: (_, _) => const HomeworkPageView(),
+          routes: [
+            GoRoute(path: 'new', builder: (_, _) => const HomeworkFormPage()),
+            GoRoute(
+              path: ':id',
+              builder: (_, s) => MarkingListPage(s.pathParameters['id']!),
+              routes: [
+                GoRoute(
+                  path: 'change',
+                  builder: (_, s) => HomeworkFormPage(id: s.pathParameters['id']),
+                ),
+                GoRoute(
+                  path: 'answer/:answer',
+                  builder: (_, s) =>
+                      MarkPage(key: ValueKey(s.pathParameters['answer']), homeworkId: s.pathParameters['id']!, answerId: s.pathParameters['answer']!),
+                ),
+              ],
+            ),
+          ],
         ),
         GoRoute(path: '/person/:id', builder: (_, s) => PersonPage(s.pathParameters['id']!)),
         GoRoute(path: '/payment-accounts', builder: (_, _) => const AccountsPage()),
@@ -169,8 +198,8 @@ class _FrameState extends State<_Frame> {
     builder: (context, s) => Shell(
       name: context.academy.name,
       places: [
-        Place('Today', Icons.wb_sunny_outlined, count: (s.data?.payments.length ?? 0) + (s.data?.toFinish.length ?? 0)),
-        const Place('Courses', Icons.auto_stories_outlined),
+        Place('Today', Icons.wb_sunny_outlined, count: (s.data?.payments.length ?? 0) + (s.data?.toFinish.length ?? 0) + (s.data?.toMark ?? 0)),
+        const Place('Teaching', Icons.school_outlined),
         const Place('People', Icons.people_outline_rounded),
         const Place('Academy', Icons.storefront_outlined),
       ],

@@ -43,3 +43,16 @@ The order the apps get built in, and why. `APPS_ARCHITECTURE.md` says how they a
 The class and the call are separate. Votes, slides and questions go through our API, and the call only tells the apps to look again. Without a call they look every few seconds by themselves.
 
 **Later, on purpose:** recording and captions (they need storage and a speech service, and cost money per hour), sharing a screen from a phone, uploading a slide deck, and the 3D classroom, which takes the place of the faces in part 6.
+
+## Part 3 in detail
+
+| Step | What | State |
+| --- | --- | --- |
+| a | Homework and files: set, answer with words, a link, a file or photos of paper, mark, ask for another try. Files stay on the phone once opened | Done |
+| b | Messages: the rooms the website already has, with replies, files and unread counts | Next |
+| c | Timetable editing, and every past register | |
+| d | Reminders made by the phone itself, and a class that keeps its sound when the phone is locked | |
+
+It uses the tables the website already uses, so homework set in one shows in the other.
+
+**Later, on purpose:** notifications sent to a phone that isn't using the app (they need a Firebase account), and private messages between two people.

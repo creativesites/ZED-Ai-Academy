@@ -23,8 +23,22 @@ void main() {
       ),
       teaching: false,
     );
+    Device.opening = (_) async {};
+    addTearDown(() => Device.opening = null);
     await s.see(find.text('Pricing with confidence'));
     await s.shot('x1-home');
+    await s.tap('Homework');
+    await s.tap('Price three things you sell');
+    await s.type('answer', 'A chitenge costs me K60 and I ask K100.');
+    await s.tap('Send');
+    await s.see(find.text('You can change it until it’s marked.'));
+    await s.shot('x1b-homework');
+    await s.tap(find.byTooltip('Back'));
+    await s.tap('Library');
+    await s.tap('Files');
+    await s.tap('Pricing worksheet');
+    await s.see(find.textContaining('On this device'));
+    await s.shot('x1c-files');
     await s.tap('Timetable');
     await s.tap('Wait for it to start');
     await s.see(find.byType(ClassStage));

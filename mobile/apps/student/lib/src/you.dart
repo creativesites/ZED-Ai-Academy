@@ -58,6 +58,7 @@ class _YouPageState extends State<YouPage> {
         ],
         const _News(),
         const SizedBox(height: 14),
+        const KeptFiles(),
         Btn.quiet('Sign out', wide: true, onTap: () => signOut(context)),
         const SizedBox(height: 8),
         TextButton(
@@ -107,6 +108,8 @@ class _NewsState extends State<_News> {
               InkWell(
                 onTap: n.classKey != null
                     ? () => context.push(recapPath(n.classKey!))
+                    : n.homeworkId != null
+                    ? () => context.push('/homework/${n.homeworkId}')
                     : n.courseId == null
                     ? null
                     : () => context.go('/course/${n.courseId}'),

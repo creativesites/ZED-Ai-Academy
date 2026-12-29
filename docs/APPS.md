@@ -68,7 +68,7 @@ npm run test:api
 cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/lessons packages/live packages/sample; do (cd $p && flutter test) || break; done
 ```
 
-`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart` and `class_test.dart` (a whole live class), which drive the real app against it, and `sample_test.dart`, which needs no server. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
+`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart`, `work_test.dart` (homework and files) and `class_test.dart` (a whole live class), which drive the real app against it, and `sample_test.dart`, which needs no server. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
 
 ## Live classes
 
@@ -82,6 +82,14 @@ The class itself (plan, votes, questions, hands, register, recap) is in `src/ser
 On your computer, run `livekit-server --dev`, then start `dev:local` with `LIVEKIT_URL=ws://127.0.0.1:7880`, `LIVEKIT_API_KEY=devkey` and `LIVEKIT_API_SECRET=secret`. The sample academy has a "Pricing workshop" that starts ten minutes after `dev:local` does: plan and teach it as `teacher@example.com`, and join it as `chipo@example.com`, `natasha@example.com` or `kelvin@example.com`.
 
 In the apps it is all in `mobile/packages/live`: `Classroom` follows one class, `Call` is the only place that knows about LiveKit, and `LiveScope` keeps a class going while its person looks at something else.
+
+## Homework and files
+
+- They use the website's tables: `classroom_assignments`, `classroom_assignment_submissions`, `classroom_materials`. Code is in `src/server/work/`.
+- A file goes straight from the device to storage. The app asks `POST /uploads` for an address, PUTs the bytes there, then sends the `path` with whatever the file belongs to. The server checks that the path is in that person's own folder, for that use, and that the file arrived.
+- `classroom-materials` is a private bucket. Every `url` in an answer stops working after a few hours; `key` stays the same, and the copy on the device is kept by it (`packages/data/lib/src/files.dart`).
+- Several photos of one answer are joined into one PDF on the phone.
+- What a student writes is kept on the device until it is sent. Sending needs a connection.
 
 ## Payments
 

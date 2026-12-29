@@ -79,7 +79,10 @@ class Session extends ChangeNotifier with WidgetsBindingObserver {
     await store.setLastUser(id);
     if (id == null) {
       _library = null;
-      if (before != null) await store.forget(before);
+      if (before != null) {
+        await store.forget(before);
+        await Files(api, before).forget();
+      }
     } else {
       _enter(id);
     }

@@ -1,8 +1,11 @@
 import 'package:cs_api/cs_api.dart';
+import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
+import 'package:cs_frame/cs_frame.dart';
 import 'package:go_router/go_router.dart';
 
 import 'course.dart';
+import 'homework.dart';
 import 'lesson.dart';
 import 'library.dart';
 import 'live_class.dart';
@@ -19,17 +22,7 @@ GoRouter studentRouter() => GoRouter(
   ),
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => Shell(
-        name: 'CS Learn',
-        places: const [
-          Place('Library', Icons.auto_stories_outlined),
-          Place('Timetable', Icons.calendar_today_outlined),
-          Place('You', Icons.person_outline_rounded),
-        ],
-        current: shell.currentIndex,
-        onGo: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        child: shell,
-      ),
+      builder: (context, state, shell) => _Frame(shell),
       branches: [
         StatefulShellBranch(
           routes: [GoRoute(path: '/library', builder: (_, _) => const LibraryPage())],
@@ -38,10 +31,14 @@ GoRouter studentRouter() => GoRouter(
           routes: [GoRoute(path: '/timetable', builder: (_, _) => const TimetablePage())],
         ),
         StatefulShellBranch(
+          routes: [GoRoute(path: '/homework', builder: (_, _) => const HomeworkListPage())],
+        ),
+        StatefulShellBranch(
           routes: [GoRoute(path: '/you', builder: (_, _) => const YouPage())],
         ),
       ],
     ),
+    GoRoute(path: '/homework/:id', builder: (_, s) => HomeworkDetailPage(s.pathParameters['id']!)),
     GoRoute(
       path: '/class/:key',
       builder: (_, s) => LiveClassPage(
@@ -70,6 +67,43 @@ GoRouter studentRouter() => GoRouter(
     ),
   ],
 );
+
+class _Frame extends StatefulWidget {
+  const _Frame(this.shell);
+  final StatefulNavigationShell shell;
+  @override
+  State<_Frame> createState() => _FrameState();
+}
+
+class _FrameState extends State<_Frame> {
+  Stream<HomeworkList?>? _homework;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_homework != null) return;
+    _homework = context.library.watch(Docs.homework);
+    // So the number is right before anyone looks there.
+    context.library.refresh(Docs.homework).ignore();
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: _homework,
+    builder: (context, s) => Shell(
+      name: 'CS Learn',
+      places: [
+        const Place('Library', Icons.auto_stories_outlined),
+        const Place('Timetable', Icons.calendar_today_outlined),
+        Place('Homework', Icons.edit_note_rounded, count: s.data?.homework.where(isToDo).length ?? 0),
+        const Place('You', Icons.person_outline_rounded),
+      ],
+      current: widget.shell.currentIndex,
+      onGo: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
+      child: widget.shell,
+    ),
+  );
+}
 
 /// The same lesson on the website, for the parts this app can't show yet.
 String lessonOnWeb(CourseCard course, String lessonId) => 'https://learn.creativesites.site/courses/${course.slug}/learn?lesson=$lessonId';

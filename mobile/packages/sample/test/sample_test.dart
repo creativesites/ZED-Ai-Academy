@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cs_api/cs_api.dart';
 import 'package:cs_sample/cs_sample.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,5 +96,61 @@ void main() {
       ),
     );
     expect((await api.getToday(academy)).toFinish, isEmpty);
+  });
+
+  test('homework goes out, comes back and is marked', () async {
+    final api = open(teaching: true), folder = await Directory.systemTemp.createTemp('sample');
+    addTearDown(() => folder.delete(recursive: true));
+    final page = File('${folder.path}/page.png')..writeAsBytesSync([1, 2, 3]);
+    final to = await api.startUpload(const UploadRequest(academyId: 'org_sample', use: UploadRequestUse.homework, name: 'page.png', size: 3));
+    await api.upload(to, page);
+    final set = await api.setHomework(
+      'org_sample',
+      HomeworkDraft(
+        title: 'Ask a customer',
+        text: null,
+        groupId: 'evening',
+        dueAt: now.add(const Duration(days: 1)),
+        points: 10,
+        shared: true,
+        accepts: HomeworkPageAccepts.both,
+        criteria: const [],
+        keep: const [],
+        uploads: [Uploaded(path: to.path, name: 'page.png')],
+      ),
+    );
+    expect((set.row.studentCount, set.files.single.name), (3, 'page.png'));
+    final back = File('${folder.path}/kept/back.png');
+    await api.download(set.files.single, back);
+    expect(back.readAsBytesSync(), [1, 2, 3]);
+
+    await api.sendHomework(set.row.id, const AnswerDraft(text: 'She likes the colours', link: null, upload: null, keepFile: false));
+    final answer = (await api.getMarking(set.row.id)).answers.firstWhere((a) => a.answer != null).answer!;
+    expect((await api.getToday('org_sample')).toMark, 3);
+    await api.markAnswer(answer.id, const Mark(grade: 9, feedback: 'Good', again: false));
+    final seen = await api.openHomework(set.row.id);
+    expect((seen.homework.state, seen.homework.grade, seen.answer!.feedback), (HomeworkState.marked, 9, 'Good'));
+  });
+
+  test('files can be read, added and removed', () async {
+    final api = open(teaching: false);
+    final first = (await api.getFiles()).files.first;
+    expect((first.pinned, first.mustConfirm, first.confirmed), (true, true, false));
+    await api.confirmFile(first.id);
+    expect((await api.getFiles()).files.first.confirmed, true);
+    const draft = ClassFileDraft(
+      title: 'Shop hours',
+      note: null,
+      folder: null,
+      groupId: null,
+      pinned: false,
+      shared: true,
+      upload: null,
+      link: 'https://example.com',
+    );
+    final made = await api.addFile('org_sample', draft);
+    expect(made.kind, ClassFileKind.link);
+    await api.removeFile(made.id);
+    expect((await api.getFiles()).files, hasLength(3));
   });
 }

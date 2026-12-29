@@ -93,4 +93,82 @@ class Api extends ApiMethods {
       throw ApiRefused(response.statusCode, '${said['code'] ?? 'unknown'}', '${said['message'] ?? 'Something went wrong. Try again in a moment.'}');
     }
   }
+
+  // ---- Files ----
+
+  /// Sends a file to the place [startUpload] gave. [onProgress] goes from 0 to 1.
+  Future<void> upload(Upload to, File from, {void Function(double)? onProgress}) => _moving((alive, abort) async {
+    final size = await from.length();
+    final request = http.AbortableStreamedRequest('PUT', Uri.parse(to.url), abortTrigger: abort)
+      ..headers['Content-Type'] = to.type
+      ..contentLength = size;
+    var sent = 0;
+    unawaited(
+      request.sink
+          .addStream(
+            from.openRead().map((part) {
+              alive();
+              sent += part.length;
+              onProgress?.call(size == 0 ? 1 : sent / size);
+              return part;
+            }),
+          )
+          .then((_) => request.sink.close(), onError: (Object _) => request.sink.close()),
+    );
+    final response = await _http.send(request);
+    await response.stream.drain<void>();
+    _checkFile(response.statusCode);
+  });
+
+  /// Gets a file. [to] only exists once all of it has arrived.
+  Future<void> download(FileRef file, File to, {void Function(double)? onProgress}) => _moving((alive, abort) async {
+    final response = await _http.send(http.AbortableRequest('GET', Uri.parse(file.url), abortTrigger: abort));
+    _checkFile(response.statusCode);
+    final size = response.contentLength ?? file.size;
+    await to.parent.create(recursive: true);
+    final part = File('${to.path}.part'), out = part.openWrite();
+    var got = 0;
+    try {
+      await out.addStream(
+        response.stream.map((bytes) {
+          alive();
+          got += bytes.length;
+          if (size > 0) onProgress?.call((got / size).clamp(0, 1));
+          return bytes;
+        }),
+      );
+      await out.close();
+    } on Object {
+      await out.close().catchError((_) {});
+      await part.delete().catchError((_) => part);
+      rethrow;
+    }
+    await part.rename(to.path);
+  });
+
+  static void _checkFile(int status) {
+    if (status == 200) return;
+    throw ApiRefused(status, 'file', status == 413 ? 'This file is too big. The most is 50 MB.' : 'The file didn’t go through. Go back, then try again.');
+  }
+
+  /// A slow connection may take as long as it needs, but one that has stopped is given up on.
+  Future<void> _moving(Future<void> Function(void Function() alive, Future<void> abort) work) async {
+    final stopped = Completer<void>();
+    Timer? wait;
+    void alive() {
+      wait?.cancel();
+      if (!stopped.isCompleted) wait = Timer(const Duration(seconds: 40), stopped.complete);
+    }
+
+    alive();
+    try {
+      await work(alive, stopped.future);
+    } on SocketException {
+      throw const ApiOffline();
+    } on http.ClientException {
+      throw const ApiOffline();
+    } finally {
+      wait?.cancel();
+    }
+  }
 }

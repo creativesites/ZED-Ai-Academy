@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:uuid/uuid.dart';
 
 import 'docs.dart';
+import 'files.dart';
 import 'store.dart';
 
 /// Everything one signed-in person sees and does. Screens read saved copies; [refresh] updates them.
@@ -15,6 +16,9 @@ class Library {
   final Api api;
   final Store store;
   final String userId;
+
+  /// Files on this device.
+  late final files = Files(api, userId);
   static const _uuid = Uuid();
   static const _download = 'download:', _result = 'result:';
 

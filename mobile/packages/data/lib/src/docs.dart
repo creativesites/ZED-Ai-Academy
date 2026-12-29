@@ -27,6 +27,17 @@ abstract final class Docs {
   static Doc<Lesson> lesson(String id) => Doc('lesson:$id', Lesson.fromJson, (a) async => (await a.getLesson(id)).toJson());
   static Doc<Checkout> checkout(String id) => Doc('checkout:$id', Checkout.fromJson, (a) async => (await a.getCheckout(id)).toJson());
 
+  static final homework = Doc('homework', HomeworkList.fromJson, (a) async => (await a.getHomework()).toJson());
+  static Doc<HomeworkPage> homeworkPage(String id) => Doc('homework:$id', HomeworkPage.fromJson, (a) async => (await a.openHomework(id)).toJson());
+  static final files = Doc('files', ClassFileList.fromJson, (a) async => (await a.getFiles()).toJson());
+
+  static Doc<GroupList> groups(String academy) => Doc('groups:$academy', GroupList.fromJson, (a) async => (await a.getGroups(academy)).toJson());
+  static Doc<HomeworkRowList> academyHomework(String academy) =>
+      Doc('academy-homework:$academy', HomeworkRowList.fromJson, (a) async => (await a.getHomeworkToMark(academy)).toJson());
+  static Doc<MarkingPage> marking(String id) => Doc('marking:$id', MarkingPage.fromJson, (a) async => (await a.getMarking(id)).toJson());
+  static Doc<ClassFileList> academyFiles(String academy) =>
+      Doc('academy-files:$academy', ClassFileList.fromJson, (a) async => (await a.getAcademyFiles(academy)).toJson());
+
   static Doc<Today> today(String academy) => Doc('today:$academy', Today.fromJson, (a) async => (await a.getToday(academy)).toJson());
   static Doc<AcademyCourseList> academyCourses(String academy) =>
       Doc('academy-courses:$academy', AcademyCourseList.fromJson, (a) async => (await a.getAcademyCourses(academy)).toJson());

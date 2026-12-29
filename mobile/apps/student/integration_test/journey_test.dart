@@ -140,7 +140,7 @@ void main() {
     s.size(1200, 780, dark: true);
     await s.tap('Library');
     await s.shot('s15-wide-dark');
-    await s.tap('Yours');
+    await s.tap('Courses');
     await s.shot('s16-wide-dark');
     await s.tap(find.text(paid).hitTestable());
     await s.see(find.text('Saved on this device').or(find.text('Save for offline')));

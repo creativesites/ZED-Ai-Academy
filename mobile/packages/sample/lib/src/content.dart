@@ -258,3 +258,129 @@ const plan = [
   },
   {'id': 'end', 'kind': 'close', 'title': 'Before you go', 'minutes': 5, 'slides': <Object>[], 'question': '', 'options': <String>[], 'mix': false, 'note': ''},
 ];
+
+typedef SampleWork = ({
+  String id,
+  String title,
+  String text,
+  String? group,
+  int dueInDays,
+  int points,
+  List<Map<String, Object?>> criteria,
+  List<String> files,
+});
+const work = <SampleWork>[
+  (
+    id: 'h1',
+    title: 'Price three things you sell',
+    text: 'Pick three things from your shop. For each one, write what it costs you, what you charge, and what is left.\n\nUse the worksheet if it helps.',
+    group: 'Evening group',
+    dueInDays: 2,
+    points: 20,
+    criteria: [
+      {'title': 'All costs counted', 'points': 10, 'note': 'Transport and packaging too.'},
+      {'title': 'The sums are right', 'points': 10, 'note': null},
+    ],
+    files: ['Pricing worksheet.pdf'],
+  ),
+  (
+    id: 'h2',
+    title: 'Your costs last month',
+    text: 'List every cost from last month and mark each one fixed or changing.',
+    group: null,
+    dueInDays: -1,
+    points: 10,
+    criteria: [],
+    files: [],
+  ),
+];
+
+typedef SampleAnswer = ({String by, String homework, String text, String? link, int hoursAgo, num? grade, String? feedback});
+const answers = <SampleAnswer>[
+  (
+    by: 'chipo',
+    homework: 'h2',
+    text: 'Rent K1,500 and licence K100 are fixed. Cloth and bags change.',
+    link: null,
+    hoursAgo: 48,
+    grade: 8,
+    feedback: 'Clear and complete. Next time add airtime, it is a cost too.',
+  ),
+  (by: 'kelvin', homework: 'h2', text: 'Rent, K900. Flour, sugar and oil change with every batch.', link: null, hoursAgo: 40, grade: null, feedback: null),
+  (by: 'natasha', homework: 'h2', text: 'Sorry this is late. Rent is fixed, stock changes.', link: null, hoursAgo: 3, grade: null, feedback: null),
+];
+
+typedef SampleFile = ({
+  String id,
+  String title,
+  String? note,
+  String? folder,
+  String? group,
+  String? file,
+  String? link,
+  bool pinned,
+  bool confirm,
+  int daysAgo,
+});
+const files = <SampleFile>[
+  (
+    id: 'f1',
+    title: 'How our classes work',
+    note: 'Read this before your first class.',
+    folder: null,
+    group: null,
+    file: 'How our classes work.pdf',
+    link: null,
+    pinned: true,
+    confirm: true,
+    daysAgo: 20,
+  ),
+  (
+    id: 'f2',
+    title: 'Notes from Monday',
+    note: null,
+    folder: null,
+    group: 'Evening group',
+    file: 'Notes from Monday.pdf',
+    link: null,
+    pinned: false,
+    confirm: false,
+    daysAgo: 1,
+  ),
+  (
+    id: 'f3',
+    title: 'Pricing worksheet',
+    note: null,
+    folder: 'Worksheets',
+    group: null,
+    file: 'Pricing worksheet.pdf',
+    link: null,
+    pinned: false,
+    confirm: false,
+    daysAgo: 3,
+  ),
+];
+
+/// One page with a title, so there is something real to open.
+String samplePdf(String words) {
+  final page = 'BT /F1 24 Tf 60 760 Td ($words) Tj 0 -40 Td /F1 14 Tf (From the sample version of CS Learn.) Tj ET';
+  final parts = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+    '<</Length ${page.length}>>stream\n$page\nendstream',
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+  ];
+  final out = StringBuffer('%PDF-1.4\n'), at = <int>[];
+  for (final (i, p) in parts.indexed) {
+    at.add(out.length);
+    out.write('${i + 1} 0 obj$p\nendobj\n');
+  }
+  final start = out.length;
+  out.write('xref\n0 6\n0000000000 65535 f \n');
+  for (final a in at) {
+    out.write('${'$a'.padLeft(10, '0')} 00000 n \n');
+  }
+  out.write('trailer<</Size 6/Root 1 0 R>>\nstartxref\n$start\n%%EOF\n');
+  return '$out';
+}

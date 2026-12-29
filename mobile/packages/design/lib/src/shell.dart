@@ -142,7 +142,11 @@ class _Item extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 3),
-                      label,
+                      // Every name fits on the smallest phone, at any text size.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: label),
+                      ),
                     ],
                   ),
                 ),

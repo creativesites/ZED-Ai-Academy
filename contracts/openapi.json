@@ -644,6 +644,766 @@
     }
    }
   },
+  "/uploads": {
+   "post": {
+    "operationId": "startUpload",
+    "summary": "Get a place to send a file to",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UploadRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Upload"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/homework": {
+   "get": {
+    "operationId": "getHomework",
+    "summary": "The student's homework, soonest first",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HomeworkList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/homework/{homeworkId}": {
+   "get": {
+    "operationId": "openHomework",
+    "summary": "One piece of homework, and the student's answer",
+    "parameters": [
+     {
+      "name": "homeworkId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HomeworkPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "changeHomework",
+    "summary": "Change homework",
+    "parameters": [
+     {
+      "name": "homeworkId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HomeworkDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MarkingPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "removeHomework",
+    "summary": "Remove homework, with its answers",
+    "parameters": [
+     {
+      "name": "homeworkId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/homework/{homeworkId}/answer": {
+   "post": {
+    "operationId": "sendHomework",
+    "summary": "Send an answer, or send it again before it is marked",
+    "parameters": [
+     {
+      "name": "homeworkId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswerDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HomeworkPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/files": {
+   "get": {
+    "operationId": "getFiles",
+    "summary": "Files from the student's academies",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassFileList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/files/{fileId}/confirm": {
+   "post": {
+    "operationId": "confirmFile",
+    "summary": "Say it has been read",
+    "parameters": [
+     {
+      "name": "fileId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/groups": {
+   "get": {
+    "operationId": "getGroups",
+    "summary": "Groups of students",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GroupList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/homework": {
+   "get": {
+    "operationId": "getHomeworkToMark",
+    "summary": "All homework of an academy, newest first",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HomeworkRowList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "setHomework",
+    "summary": "Set homework, and tell the students",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HomeworkDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MarkingPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/homework/{homeworkId}/answers": {
+   "get": {
+    "operationId": "getMarking",
+    "summary": "One piece of homework and everyone's answers",
+    "parameters": [
+     {
+      "name": "homeworkId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MarkingPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/answers/{answerId}/mark": {
+   "post": {
+    "operationId": "markAnswer",
+    "summary": "Mark an answer, or ask for another try",
+    "parameters": [
+     {
+      "name": "answerId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Mark"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Answer"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/files": {
+   "get": {
+    "operationId": "getAcademyFiles",
+    "summary": "All files of an academy",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassFileList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "addFile",
+    "summary": "Add a file or link",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClassFileDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassFile"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/files/{fileId}": {
+   "put": {
+    "operationId": "changeFile",
+    "summary": "Change a file, or replace it",
+    "parameters": [
+     {
+      "name": "fileId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClassFileDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassFile"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "removeFile",
+    "summary": "Remove a file",
+    "parameters": [
+     {
+      "name": "fileId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/academies/{academyId}/today": {
    "get": {
     "operationId": "getToday",
@@ -2421,6 +3181,12 @@
        "string",
        "null"
       ]
+     },
+     "homeworkId": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "required": [
@@ -2431,7 +3197,8 @@
      "courseId",
      "read",
      "at",
-     "classKey"
+     "classKey",
+     "homeworkId"
     ],
     "additionalProperties": false
    },
@@ -2507,12 +3274,18 @@
       "items": {
        "$ref": "#/components/schemas/ClassTime"
       }
+     },
+     "toMark": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
      }
     },
     "required": [
      "payments",
      "classes",
-     "toFinish"
+     "toFinish",
+     "toMark"
     ],
     "additionalProperties": false
    },
@@ -2832,6 +3605,922 @@
     "required": [
      "personId",
      "courseId"
+    ],
+    "additionalProperties": false
+   },
+   "FileRef": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "size": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "size",
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "UploadRequest": {
+    "type": "object",
+    "properties": {
+     "academyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "use": {
+      "type": "string",
+      "enum": [
+       "answer",
+       "homework",
+       "file"
+      ]
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 52428800
+     }
+    },
+    "required": [
+     "academyId",
+     "use",
+     "name",
+     "size"
+    ],
+    "additionalProperties": false
+   },
+   "Upload": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "url",
+     "type"
+    ],
+    "additionalProperties": false
+   },
+   "Uploaded": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "path",
+     "name"
+    ],
+    "additionalProperties": false
+   },
+   "Group": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "name": {
+      "type": "string"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "count"
+    ],
+    "additionalProperties": false
+   },
+   "GroupList": {
+    "type": "object",
+    "properties": {
+     "groups": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Group"
+      }
+     }
+    },
+    "required": [
+     "groups"
+    ],
+    "additionalProperties": false
+   },
+   "ClassFile": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "academyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "folder": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "group": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "groupId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "document",
+       "slides",
+       "sheet",
+       "picture",
+       "video",
+       "audio",
+       "link",
+       "other"
+      ]
+     },
+     "pinned": {
+      "type": "boolean"
+     },
+     "shared": {
+      "type": "boolean"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FileRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "link": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "mustConfirm": {
+      "type": "boolean"
+     },
+     "confirmed": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "academyId",
+     "title",
+     "note",
+     "folder",
+     "group",
+     "groupId",
+     "kind",
+     "pinned",
+     "shared",
+     "at",
+     "file",
+     "link",
+     "mustConfirm",
+     "confirmed"
+    ],
+    "additionalProperties": false
+   },
+   "ClassFileList": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ClassFile"
+      }
+     }
+    },
+    "required": [
+     "files"
+    ],
+    "additionalProperties": false
+   },
+   "ClassFileDraft": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "folder": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "groupId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pinned": {
+      "type": "boolean"
+     },
+     "shared": {
+      "type": "boolean"
+     },
+     "upload": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Uploaded"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000,
+        "pattern": "^https?:\\/\\/[^\\s]+$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "note",
+     "folder",
+     "groupId",
+     "pinned",
+     "shared",
+     "upload",
+     "link"
+    ],
+    "additionalProperties": false
+   },
+   "Homework": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "academyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "group": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "dueAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "points": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "todo",
+       "sent",
+       "again",
+       "marked"
+      ]
+     },
+     "grade": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "academyId",
+     "group",
+     "dueAt",
+     "points",
+     "state",
+     "grade"
+    ],
+    "additionalProperties": false
+   },
+   "HomeworkList": {
+    "type": "object",
+    "properties": {
+     "homework": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Homework"
+      }
+     }
+    },
+    "required": [
+     "homework"
+    ],
+    "additionalProperties": false
+   },
+   "Criterion": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "points": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "points",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "Answer": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "link": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "file": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FileRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sentAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "late": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "todo",
+       "sent",
+       "again",
+       "marked"
+      ]
+     },
+     "grade": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "feedback": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "markedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "text",
+     "link",
+     "file",
+     "sentAt",
+     "late",
+     "state",
+     "grade",
+     "feedback",
+     "markedAt"
+    ],
+    "additionalProperties": false
+   },
+   "HomeworkPage": {
+    "type": "object",
+    "properties": {
+     "homework": {
+      "$ref": "#/components/schemas/Homework"
+     },
+     "text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/FileRef"
+      }
+     },
+     "criteria": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Criterion"
+      }
+     },
+     "accepts": {
+      "type": "string",
+      "enum": [
+       "file",
+       "link",
+       "both"
+      ]
+     },
+     "answer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Answer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "homework",
+     "text",
+     "files",
+     "criteria",
+     "accepts",
+     "answer"
+    ],
+    "additionalProperties": false
+   },
+   "AnswerDraft": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000,
+        "pattern": "^https?:\\/\\/[^\\s]+$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "upload": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Uploaded"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "keepFile": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "text",
+     "link",
+     "upload",
+     "keepFile"
+    ],
+    "additionalProperties": false
+   },
+   "HomeworkRow": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "group": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "groupId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "dueAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "points": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "studentCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "sentCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "toMarkCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "shared": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "group",
+     "groupId",
+     "dueAt",
+     "points",
+     "studentCount",
+     "sentCount",
+     "toMarkCount",
+     "shared"
+    ],
+    "additionalProperties": false
+   },
+   "HomeworkRowList": {
+    "type": "object",
+    "properties": {
+     "homework": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/HomeworkRow"
+      }
+     }
+    },
+    "required": [
+     "homework"
+    ],
+    "additionalProperties": false
+   },
+   "StudentAnswer": {
+    "type": "object",
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonRef"
+     },
+     "answer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Answer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "person",
+     "answer"
+    ],
+    "additionalProperties": false
+   },
+   "MarkingPage": {
+    "type": "object",
+    "properties": {
+     "row": {
+      "$ref": "#/components/schemas/HomeworkRow"
+     },
+     "text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/FileRef"
+      }
+     },
+     "criteria": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Criterion"
+      }
+     },
+     "accepts": {
+      "type": "string",
+      "enum": [
+       "file",
+       "link",
+       "both"
+      ]
+     },
+     "answers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StudentAnswer"
+      }
+     }
+    },
+    "required": [
+     "row",
+     "text",
+     "files",
+     "criteria",
+     "accepts",
+     "answers"
+    ],
+    "additionalProperties": false
+   },
+   "HomeworkDraft": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "groupId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dueAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "shared": {
+      "type": "boolean"
+     },
+     "points": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+     },
+     "accepts": {
+      "type": "string",
+      "enum": [
+       "file",
+       "link",
+       "both"
+      ]
+     },
+     "criteria": {
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Criterion"
+      }
+     },
+     "keep": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 64
+      }
+     },
+     "uploads": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Uploaded"
+      }
+     }
+    },
+    "required": [
+     "title",
+     "text",
+     "groupId",
+     "dueAt",
+     "shared",
+     "points",
+     "accepts",
+     "criteria",
+     "keep",
+     "uploads"
+    ],
+    "additionalProperties": false
+   },
+   "Mark": {
+    "type": "object",
+    "properties": {
+     "grade": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "feedback": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "again": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "grade",
+     "feedback",
+     "again"
     ],
     "additionalProperties": false
    },

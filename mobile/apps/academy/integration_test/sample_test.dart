@@ -25,6 +25,17 @@ void main() {
     );
     await s.see(find.textContaining('Grace Tembo'));
     await s.shot('y1-today');
+    await s.tap('Mark homework');
+    await s.tap('Your costs last month');
+    await s.tap('Kelvin Mwila');
+    await s.type('grade', '7');
+    await s.tap('Give this mark');
+    await s.see(find.text('Natasha Zimba'));
+    await s.shot('y1b-mark');
+    await s.tap(find.byTooltip('Back'));
+    await s.see(find.text('7 / 10'));
+    await s.tap(find.byTooltip('Back'));
+    await s.tap(find.byTooltip('Back'));
     await s.tap('Get ready to teach');
     await s.see(find.text('Add a part'));
     await s.shot('y2-plan');

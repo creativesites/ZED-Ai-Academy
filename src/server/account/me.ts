@@ -53,6 +53,8 @@ export async function getNotices(db: Db, userId: string): Promise<T<typeof Notic
       id: n.id, type: n.type, title: n.title, body: n.body, read: n.read, at: iso(n.created_at),
       courseId: typeof n.data?.courseId === "string" ? n.data.courseId : null,
       classKey: typeof n.data?.classKey === "string" ? n.data.classKey : null,
+      // The website writes this one.
+      homeworkId: typeof n.data?.assignment_id === "string" ? n.data.assignment_id : null,
     })),
   };
 }

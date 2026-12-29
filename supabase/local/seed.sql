@@ -62,4 +62,23 @@ insert into class_schedules(id,company_id,title,topics_covered,starts_at,ends_at
 -- Starts in ten minutes, so it can be taught whenever the sample data is made.
 insert into class_schedules(id,company_id,title,topics_covered,starts_at,ends_at,is_recurring,group_id,instructor_id) values
  ('92000000-0000-4000-8000-000000000010','org_kapiri','Pricing workshop','Find your price',date_trunc('minute',now())+interval '10 minutes',date_trunc('minute',now())+interval '70 minutes',false,null,'user_teacher');
+-- Homework and files. The local stack holds a real file for each path below.
+insert into classroom_assignments(id,company_id,cohort_id,author_id,title,description,due_date,max_points,submission_type,attachments,rubric,is_published) values
+ ('93000000-0000-4000-8000-000000000001','org_kapiri','91000000-0000-4000-8000-000000000001','user_teacher','Price three things you sell','Pick three things from your shop. For each one, write what it costs you, what you charge, and what is left.
+
+Use the worksheet if it helps.',now()+interval '2 days',20,'file_or_link','[{"name":"Pricing worksheet.pdf","url":"org_kapiri/assignments/pricing-worksheet.pdf","size":600,"type":"application/pdf"}]','[{"id":"c1","title":"All costs counted","points":10,"description":"Transport and packaging too."},{"id":"c2","title":"The sums are right","points":10,"description":""}]',true),
+ ('93000000-0000-4000-8000-000000000002','org_kapiri',null,'user_teacher','Your costs last month','List every cost from last month and mark each one fixed or changing.',now()-interval '1 day',10,'file_or_link','[]','[]',true),
+ ('93000000-0000-4000-8000-000000000003','org_kapiri',null,'user_teacher','Not ready yet','',now()+interval '9 days',10,'file','[]','[]',false),
+ ('93000000-0000-4000-8000-000000000004','org_ndola',null,'user_other','Sketch your home page','',now()+interval '3 days',10,'file','[]','[]',true);
+insert into classroom_assignment_submissions(id,assignment_id,student_id,company_id,submission_text,file_url,file_name,file_size_bytes,status,grade,feedback,graded_by,graded_at,submitted_at) values
+ ('94000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002','user_chipo','org_kapiri','Rent K1,500 and licence K100 are fixed. Cloth and bags change.',null,null,0,'graded',8,'Clear and complete. Next time add airtime, it is a cost too.','user_teacher',now()-interval '20 hours',now()-interval '2 days'),
+ ('94000000-0000-4000-8000-000000000002','93000000-0000-4000-8000-000000000002','user_paul','org_kapiri','My list is in the photo.','org_kapiri/submissions/user_paul/costs.png','costs.png',68,'submitted',null,null,null,null,now()-interval '30 hours'),
+ ('94000000-0000-4000-8000-000000000003','93000000-0000-4000-8000-000000000002','user_natasha','org_kapiri','Sorry this is late. Rent is fixed, stock changes.',null,null,0,'late',null,null,null,null,now()-interval '3 hours');
+insert into classroom_folders(id,company_id,name) values ('95000000-0000-4000-8000-000000000001','org_kapiri','Worksheets');
+insert into classroom_materials(id,company_id,cohort_id,folder_id,author_id,title,description,material_type,file_url,file_size_bytes,is_pinned,is_published,requires_acknowledgement,created_at) values
+ ('96000000-0000-4000-8000-000000000001','org_kapiri',null,null,'user_owner','How our classes work','Read this before your first class.','pdf','org_kapiri/welcome.pdf',600,true,true,true,now()-interval '20 days'),
+ ('96000000-0000-4000-8000-000000000002','org_kapiri',null,'95000000-0000-4000-8000-000000000001','user_teacher','Pricing worksheet',null,'worksheet','org_kapiri/assignments/pricing-worksheet.pdf',600,false,true,false,now()-interval '3 days'),
+ ('96000000-0000-4000-8000-000000000003','org_kapiri',null,null,'user_teacher','Break-even calculator','Type in your own numbers.','link','https://example.com/break-even',0,false,true,false,now()-interval '5 days'),
+ ('96000000-0000-4000-8000-000000000004','org_kapiri','91000000-0000-4000-8000-000000000001',null,'user_teacher','Notes from Monday',null,'document','org_kapiri/notes.txt',31,false,true,false,now()-interval '1 day'),
+ ('96000000-0000-4000-8000-000000000005','org_kapiri',null,null,'user_teacher','Next term plan','Only staff can see this.','document','org_kapiri/plan.txt',12,false,false,false,now());
 commit;

@@ -4,6 +4,7 @@ import { must, type Db } from "../db";
 import { dayOf, occurrences, type ScheduleRow } from "./occurrences";
 import { classKey, FORGOTTEN_MS } from "./rules";
 import { iso } from "../shapes";
+import { placesOf } from "../academy/members";
 
 const COLUMNS = "id, company_id, title, topics_covered, starts_at, ends_at, is_recurring, day_of_week, start_time_only, end_time_only, group_id, classroom_groups!group_id(name)";
 
@@ -39,13 +40,7 @@ export async function withLive(db: Db, companyIds: string[], times: T<typeof Cla
 
 /** Classes for everyone in the student's academies, and for groups they are in. Never another group's. */
 export async function getTimetable(db: Db, userId: string, now = new Date()): Promise<T<typeof ClassList>> {
-  const [members, groups] = await Promise.all([
-    must(db.from("company_members").select("company_id, companies!inner(status)").eq("profile_id", userId).eq("status", "active")),
-    must(db.from("classroom_group_members").select("group_id").eq("profile_id", userId)),
-  ]);
-  const mine = new Set((groups ?? []).map((g) => g.group_id as string));
-  const live = (members ?? []).filter((m) => (m.companies as unknown as { status: string }).status !== "suspended");
-  const ids = live.map((m) => m.company_id as string), open = (groupId: string | null) => !groupId || mine.has(groupId);
+  const { ids, open } = await placesOf(db, userId);
   const rows = (await schedules(db, ids)).filter((r) => open(r.groupId));
   const { classes, done } = await withLive(db, ids, occurrences(rows, now, new Date(dayOf(now)[0].getTime() + 7 * DAY)), now, open);
   return { classes, recaps: done };

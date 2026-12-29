@@ -27,6 +27,7 @@ class _DocViewState<T> extends State<DocView<T>> {
   T? _value;
   bool _read = false, _loading = false;
   Object? _problem;
+  Timer? _again;
 
   @override
   void didChangeDependencies() {
@@ -77,10 +78,14 @@ class _DocViewState<T> extends State<DocView<T>> {
       _loading = false;
       _problem = problem;
     });
+    // Nobody should have to notice that the connection is back.
+    _again?.cancel();
+    if (problem is ApiOffline) _again = Timer(const Duration(seconds: 12), () => mounted && TickerMode.valuesOf(context).enabled ? _refresh() : null);
   }
 
   @override
   void dispose() {
+    _again?.cancel();
     _watching?.cancel();
     _session?.woke.removeListener(_refresh);
     super.dispose();
@@ -169,3 +174,19 @@ Future<bool> attempt(BuildContext context, Future<void> Function() work) async {
     return false;
   }
 }
+
+/// Asks before something that can't be undone.
+Future<bool> askFirst(BuildContext context, String title, String body, {required String yes}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: context.tones.panel,
+        title: Text(title, style: context.text.titleLarge),
+        content: Text(body, style: context.text.bodyMedium),
+        actions: [
+          Btn.quiet(yes, onTap: () => Navigator.pop(context, true)),
+          Btn('Keep it', onTap: () => Navigator.pop(context, false)),
+        ],
+      ),
+    ) ??
+    false;

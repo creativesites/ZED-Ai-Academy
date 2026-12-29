@@ -82,6 +82,56 @@ enum PaymentDecisionDecision {
   static PaymentDecisionDecision parse(String value) => values.asNameMap()[value] ?? unknown;
 }
 
+enum UploadRequestUse {
+  answer,
+  homework,
+  file,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static UploadRequestUse parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
+enum ClassFileKind {
+  document,
+  slides,
+  sheet,
+  picture,
+  video,
+  audio,
+  link,
+  other,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static ClassFileKind parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
+enum HomeworkState {
+  todo,
+  sent,
+  again,
+  marked,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static HomeworkState parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
+enum HomeworkPageAccepts {
+  file,
+  link,
+  both,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static HomeworkPageAccepts parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
 enum PlanStepKind {
   talk,
   slides,
@@ -892,6 +942,7 @@ class Notice {
     required this.read,
     required this.at,
     this.classKey,
+    this.homeworkId,
   });
 
   factory Notice.fromJson(Map<String, dynamic> json) => Notice(
@@ -903,6 +954,7 @@ class Notice {
     read: json['read'] as bool,
     at: DateTime.parse(json['at'] as String),
     classKey: json['classKey'] as String?,
+    homeworkId: json['homeworkId'] as String?,
   );
 
   final String id;
@@ -913,6 +965,7 @@ class Notice {
   final bool read;
   final DateTime at;
   final String? classKey;
+  final String? homeworkId;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -923,6 +976,7 @@ class Notice {
     'read': read,
     'at': at.toUtc().toIso8601String(),
     'classKey': classKey,
+    'homeworkId': homeworkId,
   };
 }
 
@@ -983,22 +1037,26 @@ class Today {
     required this.payments,
     required this.classes,
     required this.toFinish,
+    required this.toMark,
   });
 
   factory Today.fromJson(Map<String, dynamic> json) => Today(
     payments: [for (final e in json['payments'] as List) PaymentToDecide.fromJson(e as Map<String, dynamic>)],
     classes: [for (final e in json['classes'] as List) ClassTime.fromJson(e as Map<String, dynamic>)],
     toFinish: [for (final e in json['toFinish'] as List) ClassTime.fromJson(e as Map<String, dynamic>)],
+    toMark: json['toMark'] as int,
   );
 
   final List<PaymentToDecide> payments;
   final List<ClassTime> classes;
   final List<ClassTime> toFinish;
+  final int toMark;
 
   Map<String, dynamic> toJson() => {
     'payments': [for (final e in payments) e.toJson()],
     'classes': [for (final e in classes) e.toJson()],
     'toFinish': [for (final e in toFinish) e.toJson()],
+    'toMark': toMark,
   };
 }
 
@@ -1275,6 +1333,678 @@ class GiveCourse {
   Map<String, dynamic> toJson() => {
     'personId': personId,
     'courseId': courseId,
+  };
+}
+
+class FileRef {
+  const FileRef({
+    required this.key,
+    required this.name,
+    required this.size,
+    required this.url,
+  });
+
+  factory FileRef.fromJson(Map<String, dynamic> json) => FileRef(
+    key: json['key'] as String,
+    name: json['name'] as String,
+    size: json['size'] as int,
+    url: json['url'] as String,
+  );
+
+  final String key;
+  final String name;
+  final int size;
+  final String url;
+
+  Map<String, dynamic> toJson() => {
+    'key': key,
+    'name': name,
+    'size': size,
+    'url': url,
+  };
+}
+
+class UploadRequest {
+  const UploadRequest({
+    required this.academyId,
+    required this.use,
+    required this.name,
+    required this.size,
+  });
+
+  factory UploadRequest.fromJson(Map<String, dynamic> json) => UploadRequest(
+    academyId: json['academyId'] as String,
+    use: UploadRequestUse.parse(json['use'] as String),
+    name: json['name'] as String,
+    size: json['size'] as int,
+  );
+
+  final String academyId;
+  final UploadRequestUse use;
+  final String name;
+  final int size;
+
+  Map<String, dynamic> toJson() => {
+    'academyId': academyId,
+    'use': use.name,
+    'name': name,
+    'size': size,
+  };
+}
+
+class Upload {
+  const Upload({
+    required this.path,
+    required this.url,
+    required this.type,
+  });
+
+  factory Upload.fromJson(Map<String, dynamic> json) => Upload(
+    path: json['path'] as String,
+    url: json['url'] as String,
+    type: json['type'] as String,
+  );
+
+  final String path;
+  final String url;
+  final String type;
+
+  Map<String, dynamic> toJson() => {
+    'path': path,
+    'url': url,
+    'type': type,
+  };
+}
+
+class Uploaded {
+  const Uploaded({
+    required this.path,
+    required this.name,
+  });
+
+  factory Uploaded.fromJson(Map<String, dynamic> json) => Uploaded(
+    path: json['path'] as String,
+    name: json['name'] as String,
+  );
+
+  final String path;
+  final String name;
+
+  Map<String, dynamic> toJson() => {
+    'path': path,
+    'name': name,
+  };
+}
+
+class Group {
+  const Group({
+    required this.id,
+    required this.name,
+    required this.count,
+  });
+
+  factory Group.fromJson(Map<String, dynamic> json) => Group(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    count: json['count'] as int,
+  );
+
+  final String id;
+  final String name;
+  final int count;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'count': count,
+  };
+}
+
+class GroupList {
+  const GroupList({
+    required this.groups,
+  });
+
+  factory GroupList.fromJson(Map<String, dynamic> json) => GroupList(
+    groups: [for (final e in json['groups'] as List) Group.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<Group> groups;
+
+  Map<String, dynamic> toJson() => {
+    'groups': [for (final e in groups) e.toJson()],
+  };
+}
+
+class ClassFile {
+  const ClassFile({
+    required this.id,
+    required this.academyId,
+    required this.title,
+    this.note,
+    this.folder,
+    this.group,
+    this.groupId,
+    required this.kind,
+    required this.pinned,
+    required this.shared,
+    required this.at,
+    this.file,
+    this.link,
+    required this.mustConfirm,
+    required this.confirmed,
+  });
+
+  factory ClassFile.fromJson(Map<String, dynamic> json) => ClassFile(
+    id: json['id'] as String,
+    academyId: json['academyId'] as String,
+    title: json['title'] as String,
+    note: json['note'] as String?,
+    folder: json['folder'] as String?,
+    group: json['group'] as String?,
+    groupId: json['groupId'] as String?,
+    kind: ClassFileKind.parse(json['kind'] as String),
+    pinned: json['pinned'] as bool,
+    shared: json['shared'] as bool,
+    at: DateTime.parse(json['at'] as String),
+    file: json['file'] == null ? null : FileRef.fromJson(json['file'] as Map<String, dynamic>),
+    link: json['link'] as String?,
+    mustConfirm: json['mustConfirm'] as bool,
+    confirmed: json['confirmed'] as bool,
+  );
+
+  final String id;
+  final String academyId;
+  final String title;
+  final String? note;
+  final String? folder;
+  final String? group;
+  final String? groupId;
+  final ClassFileKind kind;
+  final bool pinned;
+  final bool shared;
+  final DateTime at;
+  final FileRef? file;
+  final String? link;
+  final bool mustConfirm;
+  final bool confirmed;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'academyId': academyId,
+    'title': title,
+    'note': note,
+    'folder': folder,
+    'group': group,
+    'groupId': groupId,
+    'kind': kind.name,
+    'pinned': pinned,
+    'shared': shared,
+    'at': at.toUtc().toIso8601String(),
+    'file': file?.toJson(),
+    'link': link,
+    'mustConfirm': mustConfirm,
+    'confirmed': confirmed,
+  };
+}
+
+class ClassFileList {
+  const ClassFileList({
+    required this.files,
+  });
+
+  factory ClassFileList.fromJson(Map<String, dynamic> json) => ClassFileList(
+    files: [for (final e in json['files'] as List) ClassFile.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<ClassFile> files;
+
+  Map<String, dynamic> toJson() => {
+    'files': [for (final e in files) e.toJson()],
+  };
+}
+
+class ClassFileDraft {
+  const ClassFileDraft({
+    required this.title,
+    this.note,
+    this.folder,
+    this.groupId,
+    required this.pinned,
+    required this.shared,
+    this.upload,
+    this.link,
+  });
+
+  factory ClassFileDraft.fromJson(Map<String, dynamic> json) => ClassFileDraft(
+    title: json['title'] as String,
+    note: json['note'] as String?,
+    folder: json['folder'] as String?,
+    groupId: json['groupId'] as String?,
+    pinned: json['pinned'] as bool,
+    shared: json['shared'] as bool,
+    upload: json['upload'] == null ? null : Uploaded.fromJson(json['upload'] as Map<String, dynamic>),
+    link: json['link'] as String?,
+  );
+
+  final String title;
+  final String? note;
+  final String? folder;
+  final String? groupId;
+  final bool pinned;
+  final bool shared;
+  final Uploaded? upload;
+  final String? link;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'note': note,
+    'folder': folder,
+    'groupId': groupId,
+    'pinned': pinned,
+    'shared': shared,
+    'upload': upload?.toJson(),
+    'link': link,
+  };
+}
+
+class Homework {
+  const Homework({
+    required this.id,
+    required this.title,
+    required this.academyId,
+    this.group,
+    required this.dueAt,
+    required this.points,
+    required this.state,
+    this.grade,
+  });
+
+  factory Homework.fromJson(Map<String, dynamic> json) => Homework(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    academyId: json['academyId'] as String,
+    group: json['group'] as String?,
+    dueAt: DateTime.parse(json['dueAt'] as String),
+    points: json['points'] as int,
+    state: HomeworkState.parse(json['state'] as String),
+    grade: json['grade'] as num?,
+  );
+
+  final String id;
+  final String title;
+  final String academyId;
+  final String? group;
+  final DateTime dueAt;
+  final int points;
+  final HomeworkState state;
+  final num? grade;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'academyId': academyId,
+    'group': group,
+    'dueAt': dueAt.toUtc().toIso8601String(),
+    'points': points,
+    'state': state.name,
+    'grade': grade,
+  };
+}
+
+class HomeworkList {
+  const HomeworkList({
+    required this.homework,
+  });
+
+  factory HomeworkList.fromJson(Map<String, dynamic> json) => HomeworkList(
+    homework: [for (final e in json['homework'] as List) Homework.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<Homework> homework;
+
+  Map<String, dynamic> toJson() => {
+    'homework': [for (final e in homework) e.toJson()],
+  };
+}
+
+class Criterion {
+  const Criterion({
+    required this.title,
+    required this.points,
+    this.note,
+  });
+
+  factory Criterion.fromJson(Map<String, dynamic> json) => Criterion(
+    title: json['title'] as String,
+    points: json['points'] as int,
+    note: json['note'] as String?,
+  );
+
+  final String title;
+  final int points;
+  final String? note;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'points': points,
+    'note': note,
+  };
+}
+
+class Answer {
+  const Answer({
+    required this.id,
+    this.text,
+    this.link,
+    this.file,
+    required this.sentAt,
+    required this.late,
+    required this.state,
+    this.grade,
+    this.feedback,
+    this.markedAt,
+  });
+
+  factory Answer.fromJson(Map<String, dynamic> json) => Answer(
+    id: json['id'] as String,
+    text: json['text'] as String?,
+    link: json['link'] as String?,
+    file: json['file'] == null ? null : FileRef.fromJson(json['file'] as Map<String, dynamic>),
+    sentAt: DateTime.parse(json['sentAt'] as String),
+    late: json['late'] as bool,
+    state: HomeworkState.parse(json['state'] as String),
+    grade: json['grade'] as num?,
+    feedback: json['feedback'] as String?,
+    markedAt: json['markedAt'] == null ? null : DateTime.parse(json['markedAt'] as String),
+  );
+
+  final String id;
+  final String? text;
+  final String? link;
+  final FileRef? file;
+  final DateTime sentAt;
+  final bool late;
+  final HomeworkState state;
+  final num? grade;
+  final String? feedback;
+  final DateTime? markedAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text': text,
+    'link': link,
+    'file': file?.toJson(),
+    'sentAt': sentAt.toUtc().toIso8601String(),
+    'late': late,
+    'state': state.name,
+    'grade': grade,
+    'feedback': feedback,
+    'markedAt': markedAt?.toUtc().toIso8601String(),
+  };
+}
+
+class HomeworkPage {
+  const HomeworkPage({
+    required this.homework,
+    this.text,
+    required this.files,
+    required this.criteria,
+    required this.accepts,
+    this.answer,
+  });
+
+  factory HomeworkPage.fromJson(Map<String, dynamic> json) => HomeworkPage(
+    homework: Homework.fromJson(json['homework'] as Map<String, dynamic>),
+    text: json['text'] as String?,
+    files: [for (final e in json['files'] as List) FileRef.fromJson(e as Map<String, dynamic>)],
+    criteria: [for (final e in json['criteria'] as List) Criterion.fromJson(e as Map<String, dynamic>)],
+    accepts: HomeworkPageAccepts.parse(json['accepts'] as String),
+    answer: json['answer'] == null ? null : Answer.fromJson(json['answer'] as Map<String, dynamic>),
+  );
+
+  final Homework homework;
+  final String? text;
+  final List<FileRef> files;
+  final List<Criterion> criteria;
+  final HomeworkPageAccepts accepts;
+  final Answer? answer;
+
+  Map<String, dynamic> toJson() => {
+    'homework': homework.toJson(),
+    'text': text,
+    'files': [for (final e in files) e.toJson()],
+    'criteria': [for (final e in criteria) e.toJson()],
+    'accepts': accepts.name,
+    'answer': answer?.toJson(),
+  };
+}
+
+class AnswerDraft {
+  const AnswerDraft({
+    this.text,
+    this.link,
+    this.upload,
+    required this.keepFile,
+  });
+
+  factory AnswerDraft.fromJson(Map<String, dynamic> json) => AnswerDraft(
+    text: json['text'] as String?,
+    link: json['link'] as String?,
+    upload: json['upload'] == null ? null : Uploaded.fromJson(json['upload'] as Map<String, dynamic>),
+    keepFile: json['keepFile'] as bool,
+  );
+
+  final String? text;
+  final String? link;
+  final Uploaded? upload;
+  final bool keepFile;
+
+  Map<String, dynamic> toJson() => {
+    'text': text,
+    'link': link,
+    'upload': upload?.toJson(),
+    'keepFile': keepFile,
+  };
+}
+
+class HomeworkRow {
+  const HomeworkRow({
+    required this.id,
+    required this.title,
+    this.group,
+    this.groupId,
+    required this.dueAt,
+    required this.points,
+    required this.studentCount,
+    required this.sentCount,
+    required this.toMarkCount,
+    required this.shared,
+  });
+
+  factory HomeworkRow.fromJson(Map<String, dynamic> json) => HomeworkRow(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    group: json['group'] as String?,
+    groupId: json['groupId'] as String?,
+    dueAt: DateTime.parse(json['dueAt'] as String),
+    points: json['points'] as int,
+    studentCount: json['studentCount'] as int,
+    sentCount: json['sentCount'] as int,
+    toMarkCount: json['toMarkCount'] as int,
+    shared: json['shared'] as bool,
+  );
+
+  final String id;
+  final String title;
+  final String? group;
+  final String? groupId;
+  final DateTime dueAt;
+  final int points;
+  final int studentCount;
+  final int sentCount;
+  final int toMarkCount;
+  final bool shared;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'group': group,
+    'groupId': groupId,
+    'dueAt': dueAt.toUtc().toIso8601String(),
+    'points': points,
+    'studentCount': studentCount,
+    'sentCount': sentCount,
+    'toMarkCount': toMarkCount,
+    'shared': shared,
+  };
+}
+
+class HomeworkRowList {
+  const HomeworkRowList({
+    required this.homework,
+  });
+
+  factory HomeworkRowList.fromJson(Map<String, dynamic> json) => HomeworkRowList(
+    homework: [for (final e in json['homework'] as List) HomeworkRow.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<HomeworkRow> homework;
+
+  Map<String, dynamic> toJson() => {
+    'homework': [for (final e in homework) e.toJson()],
+  };
+}
+
+class StudentAnswer {
+  const StudentAnswer({
+    required this.person,
+    this.answer,
+  });
+
+  factory StudentAnswer.fromJson(Map<String, dynamic> json) => StudentAnswer(
+    person: PersonRef.fromJson(json['person'] as Map<String, dynamic>),
+    answer: json['answer'] == null ? null : Answer.fromJson(json['answer'] as Map<String, dynamic>),
+  );
+
+  final PersonRef person;
+  final Answer? answer;
+
+  Map<String, dynamic> toJson() => {
+    'person': person.toJson(),
+    'answer': answer?.toJson(),
+  };
+}
+
+class MarkingPage {
+  const MarkingPage({
+    required this.row,
+    this.text,
+    required this.files,
+    required this.criteria,
+    required this.accepts,
+    required this.answers,
+  });
+
+  factory MarkingPage.fromJson(Map<String, dynamic> json) => MarkingPage(
+    row: HomeworkRow.fromJson(json['row'] as Map<String, dynamic>),
+    text: json['text'] as String?,
+    files: [for (final e in json['files'] as List) FileRef.fromJson(e as Map<String, dynamic>)],
+    criteria: [for (final e in json['criteria'] as List) Criterion.fromJson(e as Map<String, dynamic>)],
+    accepts: HomeworkPageAccepts.parse(json['accepts'] as String),
+    answers: [for (final e in json['answers'] as List) StudentAnswer.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final HomeworkRow row;
+  final String? text;
+  final List<FileRef> files;
+  final List<Criterion> criteria;
+  final HomeworkPageAccepts accepts;
+  final List<StudentAnswer> answers;
+
+  Map<String, dynamic> toJson() => {
+    'row': row.toJson(),
+    'text': text,
+    'files': [for (final e in files) e.toJson()],
+    'criteria': [for (final e in criteria) e.toJson()],
+    'accepts': accepts.name,
+    'answers': [for (final e in answers) e.toJson()],
+  };
+}
+
+class HomeworkDraft {
+  const HomeworkDraft({
+    required this.title,
+    this.text,
+    this.groupId,
+    required this.dueAt,
+    required this.shared,
+    required this.points,
+    required this.accepts,
+    required this.criteria,
+    required this.keep,
+    required this.uploads,
+  });
+
+  factory HomeworkDraft.fromJson(Map<String, dynamic> json) => HomeworkDraft(
+    title: json['title'] as String,
+    text: json['text'] as String?,
+    groupId: json['groupId'] as String?,
+    dueAt: DateTime.parse(json['dueAt'] as String),
+    shared: json['shared'] as bool,
+    points: json['points'] as int,
+    accepts: HomeworkPageAccepts.parse(json['accepts'] as String),
+    criteria: [for (final e in json['criteria'] as List) Criterion.fromJson(e as Map<String, dynamic>)],
+    keep: [for (final e in json['keep'] as List) e as String],
+    uploads: [for (final e in json['uploads'] as List) Uploaded.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final String title;
+  final String? text;
+  final String? groupId;
+  final DateTime dueAt;
+  final bool shared;
+  final int points;
+  final HomeworkPageAccepts accepts;
+  final List<Criterion> criteria;
+  final List<String> keep;
+  final List<Uploaded> uploads;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'text': text,
+    'groupId': groupId,
+    'dueAt': dueAt.toUtc().toIso8601String(),
+    'shared': shared,
+    'points': points,
+    'accepts': accepts.name,
+    'criteria': [for (final e in criteria) e.toJson()],
+    'keep': keep,
+    'uploads': [for (final e in uploads) e.toJson()],
+  };
+}
+
+class Mark {
+  const Mark({
+    this.grade,
+    this.feedback,
+    required this.again,
+  });
+
+  factory Mark.fromJson(Map<String, dynamic> json) => Mark(
+    grade: json['grade'] as num?,
+    feedback: json['feedback'] as String?,
+    again: json['again'] as bool,
+  );
+
+  final num? grade;
+  final String? feedback;
+  final bool again;
+
+  Map<String, dynamic> toJson() => {
+    'grade': grade,
+    'feedback': feedback,
+    'again': again,
   };
 }
 
@@ -2089,6 +2819,74 @@ abstract class ApiMethods {
   /// The student's classes in the next 7 days.
   Future<ClassList> getTimetable() async =>
       ClassList.fromJson(await send('GET', '/timetable'));
+
+  /// Get a place to send a file to.
+  Future<Upload> startUpload(UploadRequest body, {String? key}) async =>
+      Upload.fromJson(await send('POST', '/uploads', body: body.toJson(), key: key));
+
+  /// The student's homework, soonest first.
+  Future<HomeworkList> getHomework() async =>
+      HomeworkList.fromJson(await send('GET', '/homework'));
+
+  /// One piece of homework, and the student's answer.
+  Future<HomeworkPage> openHomework(String homeworkId) async =>
+      HomeworkPage.fromJson(await send('GET', '/homework/${Uri.encodeComponent(homeworkId)}'));
+
+  /// Send an answer, or send it again before it is marked.
+  Future<HomeworkPage> sendHomework(String homeworkId, AnswerDraft body, {String? key}) async =>
+      HomeworkPage.fromJson(await send('POST', '/homework/${Uri.encodeComponent(homeworkId)}/answer', body: body.toJson(), key: key));
+
+  /// Files from the student's academies.
+  Future<ClassFileList> getFiles() async =>
+      ClassFileList.fromJson(await send('GET', '/files'));
+
+  /// Say it has been read.
+  Future<Ok> confirmFile(String fileId, {String? key}) async =>
+      Ok.fromJson(await send('POST', '/files/${Uri.encodeComponent(fileId)}/confirm', key: key));
+
+  /// Groups of students.
+  Future<GroupList> getGroups(String academyId) async =>
+      GroupList.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/groups'));
+
+  /// All homework of an academy, newest first.
+  Future<HomeworkRowList> getHomeworkToMark(String academyId) async =>
+      HomeworkRowList.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/homework'));
+
+  /// Set homework, and tell the students.
+  Future<MarkingPage> setHomework(String academyId, HomeworkDraft body, {String? key}) async =>
+      MarkingPage.fromJson(await send('POST', '/academies/${Uri.encodeComponent(academyId)}/homework', body: body.toJson(), key: key));
+
+  /// One piece of homework and everyone's answers.
+  Future<MarkingPage> getMarking(String homeworkId) async =>
+      MarkingPage.fromJson(await send('GET', '/homework/${Uri.encodeComponent(homeworkId)}/answers'));
+
+  /// Change homework.
+  Future<MarkingPage> changeHomework(String homeworkId, HomeworkDraft body, {String? key}) async =>
+      MarkingPage.fromJson(await send('PUT', '/homework/${Uri.encodeComponent(homeworkId)}', body: body.toJson(), key: key));
+
+  /// Remove homework, with its answers.
+  Future<Ok> removeHomework(String homeworkId, {String? key}) async =>
+      Ok.fromJson(await send('DELETE', '/homework/${Uri.encodeComponent(homeworkId)}', key: key));
+
+  /// Mark an answer, or ask for another try.
+  Future<Answer> markAnswer(String answerId, Mark body, {String? key}) async =>
+      Answer.fromJson(await send('POST', '/answers/${Uri.encodeComponent(answerId)}/mark', body: body.toJson(), key: key));
+
+  /// All files of an academy.
+  Future<ClassFileList> getAcademyFiles(String academyId) async =>
+      ClassFileList.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/files'));
+
+  /// Add a file or link.
+  Future<ClassFile> addFile(String academyId, ClassFileDraft body, {String? key}) async =>
+      ClassFile.fromJson(await send('POST', '/academies/${Uri.encodeComponent(academyId)}/files', body: body.toJson(), key: key));
+
+  /// Change a file, or replace it.
+  Future<ClassFile> changeFile(String fileId, ClassFileDraft body, {String? key}) async =>
+      ClassFile.fromJson(await send('PUT', '/files/${Uri.encodeComponent(fileId)}', body: body.toJson(), key: key));
+
+  /// Remove a file.
+  Future<Ok> removeFile(String fileId, {String? key}) async =>
+      Ok.fromJson(await send('DELETE', '/files/${Uri.encodeComponent(fileId)}', key: key));
 
   /// What needs a decision, and today's classes.
   Future<Today> getToday(String academyId) async =>

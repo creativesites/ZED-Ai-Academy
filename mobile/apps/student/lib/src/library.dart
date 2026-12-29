@@ -4,40 +4,55 @@ import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
 import 'package:go_router/go_router.dart';
 
+import 'files.dart';
+
 class LibraryPage extends StatefulWidget {
   const LibraryPage({super.key});
   @override
   State<LibraryPage> createState() => _LibraryPageState();
 }
 
+enum _Part { yours, files, find }
+
 class _LibraryPageState extends State<LibraryPage> {
-  bool _finding = false;
+  _Part _on = _Part.yours;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(header: true, child: Text('Library', style: context.text.headlineMedium)),
-            ),
-            Segments(items: const {false: 'Yours', true: 'Find more'}, value: _finding, onChanged: (v) => setState(() => _finding = v)),
-          ],
+  Widget build(BuildContext context) {
+    final title = Semantics(header: true, child: Text('Library', style: context.text.headlineMedium));
+    final choices = Segments(
+      items: const {_Part.yours: 'Courses', _Part.files: 'Files', _Part.find: 'Find more'},
+      value: _on,
+      onChanged: (v) => setState(() => _on = v),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: context.isWide
+              ? Row(
+                  children: [
+                    Expanded(child: title),
+                    choices,
+                  ],
+                )
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 14), choices]),
         ),
-      ),
-      Expanded(
-        child: _finding
-            ? DocView(key: const ValueKey('find'), doc: Docs.catalogue, builder: (_, list, _) => _Find(list.courses))
-            : DocView(
-                key: const ValueKey('yours'),
-                doc: Docs.myCourses,
-                builder: (_, list, _) => _Yours(list.courses, onFind: () => setState(() => _finding = true)),
-              ),
-      ),
-    ],
-  );
+        Expanded(
+          child: switch (_on) {
+            _Part.yours => DocView(
+              key: const ValueKey('yours'),
+              doc: Docs.myCourses,
+              builder: (_, list, _) => _Yours(list.courses, onFind: () => setState(() => _on = _Part.find)),
+            ),
+            _Part.files => const FilesView(),
+            _Part.find => DocView(key: const ValueKey('find'), doc: Docs.catalogue, builder: (_, list, _) => _Find(list.courses)),
+          },
+        ),
+      ],
+    );
+  }
 }
 
 class _Yours extends StatelessWidget {

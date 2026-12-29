@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cs_api/cs_api.dart';
 
 import 'content.dart';
 import 'sample_class.dart';
+import 'sample_work.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -49,6 +51,7 @@ class SampleApi extends Api {
   final bool teaching;
   final DateTime Function() now;
   late final List<SampleClass> classes;
+  late final desk = SampleDesk(this);
 
   final _has = <String, Set<String>>{
     'chipo': {'pricing'},
@@ -70,6 +73,11 @@ class SampleApi extends Api {
     final answer = _answer(method, [for (final p in path.split('/').skip(1)) Uri.decodeComponent(p)], query ?? const {}, body ?? const {});
     return jsonDecode(jsonEncode(answer)) as Json;
   }
+
+  @override
+  Future<void> upload(Upload to, File from, {void Function(double)? onProgress}) => desk.keep(to, from, onProgress);
+  @override
+  Future<void> download(FileRef file, File to, {void Function(double)? onProgress}) => desk.give(file, to);
 
   Json _answer(String method, List<String> path, Map<String, String> query, Json body) {
     _confirmLate();
@@ -166,6 +174,7 @@ class SampleApi extends Api {
             for (final c in classes)
               if (c.over && !c.done) c.time,
           ],
+          'toMark': desk.toMark,
         };
       case ('POST', ['payments', final id, 'decision']):
         final p = _payments.firstWhere((p) => p['id'] == id);
@@ -211,7 +220,7 @@ class SampleApi extends Api {
         final c = classes.where((c) => c.id == key).firstOrNull ?? refuse(404, 'not_found', 'That couldn’t be found.');
         return c.answer(what, body);
     }
-    refuse(404, 'not_found', 'This isn’t in the sample version.');
+    return desk.answer(method, path, body) ?? refuse(404, 'not_found', 'This isn’t in the sample version.');
   }
 
   // ---- courses ----
@@ -344,7 +353,7 @@ class SampleApi extends Api {
     }
   }
 
-  void notify(String type, String title, String body, {String? courseId, String? classKey}) => notices.add({
+  void notify(String type, String title, String body, {String? courseId, String? classKey, String? homeworkId}) => notices.add({
     'id': 'n${notices.length}',
     'type': type,
     'title': title,
@@ -353,6 +362,7 @@ class SampleApi extends Api {
     'read': false,
     'at': at(now()),
     'classKey': classKey,
+    'homeworkId': homeworkId,
   });
 
   Json _row(String id) => {'person': person(id), 'role': people[id]!.$2, 'courseCount': _has[id]?.length ?? 0};

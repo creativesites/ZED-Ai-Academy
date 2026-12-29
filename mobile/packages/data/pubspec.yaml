@@ -9,6 +9,7 @@ dependencies:
   cs_api:
   drift: ^2.36.0
   drift_flutter: ^0.3.1
+  http: ^1.5.0
   path_provider: ^2.1.5
   uuid: ^4.5.0
 dev_dependencies:

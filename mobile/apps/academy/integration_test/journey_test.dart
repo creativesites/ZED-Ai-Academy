@@ -80,9 +80,11 @@ void main() {
     s.wire.on = true;
     expect(await status(b), PaymentStatus.waiting);
 
+    await s.tap('Teaching');
     await s.tap('Courses');
     await s.see(find.text('Sell on WhatsApp'));
     await s.shot('a5-courses');
+    await s.tap(find.byTooltip('Back'));
     await s.tap('People');
     await s.type(find.byType(TextField).hitTestable(), 'kelvin');
     await s.gone(find.textContaining('Teacher'));
@@ -107,7 +109,7 @@ void main() {
 
     // A teacher.
     await s.signIn('teacher');
-    await s.see(find.text('Nothing is waiting for you.'));
+    await s.see(find.text('Mark homework'));
     await s.shot('a11-teacher');
     await s.tap('Academy');
     await s.see(find.text('You’re a teacher here.'));

@@ -116,6 +116,10 @@ class Stage {
     final f = where is Finder ? where : find.byKey(ValueKey('$where'));
     await see(f);
     await t.ensureVisible(f);
+    await t.pump(const Duration(milliseconds: 100));
+    // The way a person does it. The test keyboard doesn't come back to a field by itself.
+    await t.tap(f);
+    await t.pump(const Duration(milliseconds: 50));
     await t.enterText(f, text);
     await t.pump();
   }
@@ -133,5 +137,28 @@ class Stage {
     final image = await box.toImage(pixelRatio: 2);
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$_shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  }
+
+  /// A photo of a page, the way a phone would give it.
+  Future<Picked> photo(String words, {String name = 'Photo.png'}) async {
+    final rec = ui.PictureRecorder(), c = Canvas(rec);
+    c.drawRect(const Rect.fromLTWH(0, 0, 900, 1200), Paint()..color = const Color(0xFFF4F1E8));
+    for (var y = 140.0; y < 1150; y += 62) {
+      c.drawLine(Offset(60, y), Offset(840, y), Paint()..color = const Color(0xFFC9D3DC));
+    }
+    TextPainter(
+        text: TextSpan(
+          text: words,
+          style: const TextStyle(color: Color(0xFF26364A), fontSize: 40, height: 1.55, fontFamily: 'packages/cs_design/Geist'),
+        ),
+        textDirection: TextDirection.ltr,
+      )
+      ..layout(maxWidth: 760)
+      ..paint(c, const Offset(70, 90));
+    final image = await rec.endRecording().toImage(900, 1200);
+    final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+    final folder = await Directory.systemTemp.createTemp('photo');
+    final file = await File('${folder.path}/$name').writeAsBytes(bytes.buffer.asUint8List());
+    return (file: file, name: name);
   }
 }

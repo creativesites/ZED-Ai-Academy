@@ -62,3 +62,24 @@ extension RoleName on MembershipRole {
   /// Teachers never see money.
   bool get handlesMoney => this == MembershipRole.owner || this == MembershipRole.admin;
 }
+
+/// [day] inside a sentence: "Sent today", "Sent Tuesday".
+String dayIn(DateTime at, {DateTime? now}) {
+  final d = day(at, now: now);
+  return const {'Today', 'Tomorrow', 'Yesterday'}.contains(d) ? d.toLowerCase() : d;
+}
+
+/// "Due tomorrow, 18:00", or "Was due yesterday".
+String due(DateTime at, {DateTime? now}) {
+  final past = at.isBefore(now ?? DateTime.now()), when = dayIn(at, now: now);
+  return past ? 'Was due $when${when == 'today' ? ', ${clock(at)}' : ''}' : 'Due $when, ${clock(at)}';
+}
+
+/// 8, or 17.5.
+String points(num n) => n == n.roundToDouble() ? '${n.round()}' : '$n';
+
+String fileSize(int bytes) => bytes < 1024
+    ? '$bytes bytes'
+    : bytes < 1024 * 1024
+    ? '${(bytes / 1024).round()} KB'
+    : '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';

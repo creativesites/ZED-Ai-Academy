@@ -1,36 +1,28 @@
 import "server-only";
 import { canInTenant } from "@/lib/authz/context-server";
-import type { AcademyCourseList, PeoplePage, PersonDetail, PersonRef, PersonRow, T, Today } from "../contract";
+import type { AcademyCourseList, PeoplePage, PersonDetail, PersonRow, T, Today } from "../contract";
 import { must, type Db } from "../db";
 import { conflict, notAllowed, notFound } from "../errors";
 import { memberRole } from "../account/me";
+import { person, PROFILE, requireStaff, type Profile } from "./members";
 import { dayOf, occurrences } from "../classes/occurrences";
 import { schedules, withLive } from "../classes/timetable";
 import { payment, PAYMENT_COLUMNS, priceOf } from "../shapes";
 
-async function requireStaff(academyId: string, userId: string) {
-  if (!(await canInTenant("tenant.run", academyId, userId))) throw notAllowed("You don't work at this academy.");
-}
-
-type Profile = { id: string; full_name: string | null; email: string | null; avatar_url: string | null };
-const PROFILE = "id, full_name, email, avatar_url";
-const person = (p: Profile): T<typeof PersonRef> => ({
-  id: p.id, name: p.full_name?.trim() || p.email?.split("@")[0] || "No name yet", email: p.email, avatarUrl: p.avatar_url,
-});
-
 export async function getToday(db: Db, userId: string, academyId: string, now = new Date()): Promise<T<typeof Today>> {
   await requireStaff(academyId, userId);
   const money = await canInTenant("tenant.money", academyId, userId);
-  const [orders, rows] = await Promise.all([
+  const [orders, rows, toMark] = await Promise.all([
     money ? must(db.from("orders").select(`${PAYMENT_COLUMNS}, courses!inner(title), profiles!inner(${PROFILE})`)
       .eq("company_id", academyId).eq("status", "pending").eq("provider", "manual").order("created_at").limit(100)) : [],
     schedules(db, [academyId]),
+    db.from("classroom_assignment_submissions").select("id", { count: "exact", head: true }).eq("company_id", academyId).in("status", ["submitted", "late"]),
   ]);
   const { classes, ended } = await withLive(db, [academyId], occurrences(rows, ...dayOf(now)), now);
   return {
     payments: ((orders ?? []) as unknown as (Parameters<typeof payment>[0] & { courses: { title: string }; profiles: Profile })[])
       .map((o) => ({ payment: payment(o), person: person(o.profiles), courseTitle: o.courses.title })),
-    classes, toFinish: ended,
+    classes, toFinish: ended, toMark: toMark.count ?? 0,
   };
 }
 

@@ -25,54 +25,78 @@ class TodayPage extends StatelessWidget {
   Widget build(BuildContext context) => DocView(
     key: ValueKey(context.academy.id),
     doc: Docs.today(context.academy.id),
-    builder: (context, today, refresh) => Column720(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      children: [
-        Semantics(header: true, child: Text('Today', style: context.text.headlineMedium)),
-        const SizedBox(height: 4),
-        Text(
-          today.payments.isEmpty && today.toFinish.isEmpty
-              ? 'Nothing is waiting for you.'
-              : '${[if (today.toFinish.isNotEmpty) '${count(today.toFinish.length, 'class', 'classes')} to finish', if (today.payments.isNotEmpty) '${count(today.payments.length, 'payment')} to check'].join(', ')}.',
-          style: context.quiet,
-        ),
-        const SizedBox(height: 20),
-        for (final c in today.toFinish)
-          Padding(
-            key: ValueKey(c.key),
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Finish ${c.topic ?? c.title}', style: context.text.titleLarge),
-                  const SizedBox(height: 2),
-                  Text('${day(c.startsAt)}, ${clock(c.startsAt)}. Check the register, and everyone gets the recap.', style: context.quiet),
-                  const SizedBox(height: 14),
-                  Btn('Finish it', onTap: () => context.push(teachPath(c))),
-                ],
+    builder: (context, today, refresh) {
+      final waiting = [
+        if (today.toFinish.isNotEmpty) '${count(today.toFinish.length, 'class', 'classes')} to finish',
+        if (today.toMark > 0) '${count(today.toMark, 'answer')} to mark',
+        if (today.payments.isNotEmpty) '${count(today.payments.length, 'payment')} to check',
+      ];
+      return Column720(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        children: [
+          Semantics(header: true, child: Text('Today', style: context.text.headlineMedium)),
+          const SizedBox(height: 4),
+          Text(waiting.isEmpty ? 'Nothing is waiting for you.' : '${waiting.join(', ')}.', style: context.quiet),
+          const SizedBox(height: 20),
+          for (final c in today.toFinish)
+            Padding(
+              key: ValueKey(c.key),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Finish ${c.topic ?? c.title}', style: context.text.titleLarge),
+                    const SizedBox(height: 2),
+                    Text('${day(c.startsAt)}, ${clock(c.startsAt)}. Check the register, and everyone gets the recap.', style: context.quiet),
+                    const SizedBox(height: 14),
+                    Btn('Finish it', onTap: () => context.push(teachPath(c))),
+                  ],
+                ),
               ),
             ),
-          ),
-        for (final p in today.payments)
+          if (today.toMark > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Panel(
+                onTap: () => context.push('/homework'),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Mark homework', style: context.text.titleLarge),
+                          const SizedBox(height: 2),
+                          Text('${count(today.toMark, 'answer')} waiting', style: context.quiet),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: context.tones.sub),
+                  ],
+                ),
+              ),
+            ),
+          for (final p in today.payments)
+            Padding(
+              key: ValueKey(p.payment.id),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: PaymentCard(p, onDecided: refresh),
+            ),
+          if (today.payments.isNotEmpty) const SizedBox(height: 14),
           Padding(
-            key: ValueKey(p.payment.id),
-            padding: const EdgeInsets.only(bottom: 12),
-            child: PaymentCard(p, onDecided: refresh),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Semantics(header: true, child: Text('Classes', style: context.text.titleMedium)),
           ),
-        if (today.payments.isNotEmpty) const SizedBox(height: 14),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Semantics(header: true, child: Text('Classes', style: context.text.titleMedium)),
-        ),
-        if (today.classes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text('No classes today.', style: context.quiet),
-          ),
-        for (final c in today.classes) Padding(padding: const EdgeInsets.only(bottom: 10), child: _class(context, c)),
-      ],
-    ),
+          if (today.classes.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text('No classes today.', style: context.quiet),
+            ),
+          for (final c in today.classes) Padding(padding: const EdgeInsets.only(bottom: 10), child: _class(context, c)),
+        ],
+      );
+    },
   );
 }
 
