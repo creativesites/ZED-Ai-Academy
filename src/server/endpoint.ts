@@ -14,6 +14,8 @@ type Context<N extends EndpointName> = {
   body: BodyOf<N>;
 };
 
+/** A timetable entry and when this class starts, in seconds. */
+const CLASS_KEY = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}~\d{10}$/i;
 const MAX_BODY = 256 * 1024;
 const NO_STORE = { "Cache-Control": "no-store" };
 const fail = (e: ApiError) => Response.json({ code: e.code, message: e.message }, { status: e.status, headers: NO_STORE });
@@ -31,7 +33,7 @@ export function endpoint<N extends EndpointName>(name: N, handler: (ctx: Context
       const params = (await ctx.params) ?? {};
       for (const [key, value] of Object.entries(params)) {
         // Every id in a path is a uuid, except people's and academies', which come from Clerk.
-        const good = key === "personId" || key === "academyId" ? /^[\w-]{1,64}$/ : /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+        const good = key === "classKey" ? CLASS_KEY : key === "personId" || key === "academyId" ? /^[\w-]{1,64}$/ : /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
         if (!good.test(value)) throw new ApiError(404, "not_found", "That couldn't be found.");
       }
       const url = new URL(req.url);
@@ -60,7 +62,7 @@ export function endpoint<N extends EndpointName>(name: N, handler: (ctx: Context
         // Catches a response that doesn't match what the apps were built for.
         return process.env.NODE_ENV === "production" ? out : (def.response.parse(out) as ResponseOf<N>);
       };
-      const key = def.method === "GET" ? null : req.headers.get("idempotency-key");
+      const key = def.method === "GET" || def.repeatable ? null : req.headers.get("idempotency-key");
       const result = key ? await once(db, userId, key, `${def.method} ${url.pathname}\n${raw}`, run) : await run();
       return Response.json(result, { headers: NO_STORE });
     } catch (e) {

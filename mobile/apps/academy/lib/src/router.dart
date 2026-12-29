@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'courses.dart';
 import 'more.dart';
 import 'people.dart';
+import 'teach.dart';
 import 'today.dart';
 
 GoRouter academyRouter() => GoRouter(
@@ -37,6 +38,16 @@ GoRouter academyRouter() => GoRouter(
             ),
           ],
         ),
+        GoRoute(
+          path: '/class/:key',
+          builder: (_, s) => TeachPage(
+            key: ValueKey(s.pathParameters['key']),
+            classKey: s.pathParameters['key']!,
+            title: s.uri.queryParameters['title'] ?? 'Class',
+            academyId: s.uri.queryParameters['academy'] ?? '',
+            path: '${s.uri}',
+          ),
+        ),
         GoRoute(path: '/person/:id', builder: (_, s) => PersonPage(s.pathParameters['id']!)),
         GoRoute(path: '/payment-accounts', builder: (_, _) => const AccountsPage()),
       ],
@@ -57,7 +68,7 @@ class CurrentAcademy extends InheritedWidget {
       old.membership.academy.id != membership.academy.id || old.membership.role != membership.role || old.all.length != all.length;
 }
 
-extension Here on BuildContext {
+extension InAcademy on BuildContext {
   AcademyRef get academy => CurrentAcademy.of(this).membership.academy;
   bool get handlesMoney => CurrentAcademy.of(this).membership.role.handlesMoney;
 }
@@ -158,7 +169,7 @@ class _FrameState extends State<_Frame> {
     builder: (context, s) => Shell(
       name: context.academy.name,
       places: [
-        Place('Today', Icons.wb_sunny_outlined, count: s.data?.payments.length ?? 0),
+        Place('Today', Icons.wb_sunny_outlined, count: (s.data?.payments.length ?? 0) + (s.data?.toFinish.length ?? 0)),
         const Place('Courses', Icons.auto_stories_outlined),
         const Place('People', Icons.people_outline_rounded),
         const Place('Academy', Icons.storefront_outlined),

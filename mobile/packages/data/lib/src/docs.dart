@@ -22,6 +22,7 @@ abstract final class Docs {
   static final myCourses = Doc('courses', CourseList.fromJson, (a) async => (await a.getMyCourses()).toJson());
   static final catalogue = Doc('catalogue', CourseList.fromJson, (a) async => (await a.browseCourses()).toJson());
   static final timetable = Doc('timetable', ClassList.fromJson, (a) async => (await a.getTimetable()).toJson());
+  static Doc<ClassRecap> recap(String key) => Doc('recap:$key', ClassRecap.fromJson, (a) async => (await a.getRecap(key)).toJson());
   static Doc<CourseDetail> course(String id) => Doc('course:$id', CourseDetail.fromJson, (a) async => (await a.getCourse(id)).toJson());
   static Doc<Lesson> lesson(String id) => Doc('lesson:$id', Lesson.fromJson, (a) async => (await a.getLesson(id)).toJson());
   static Doc<Checkout> checkout(String id) => Doc('checkout:$id', Checkout.fromJson, (a) async => (await a.getCheckout(id)).toJson());

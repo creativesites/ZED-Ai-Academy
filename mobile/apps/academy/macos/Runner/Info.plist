@@ -28,5 +28,9 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Your class hears you when you teach.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Your class sees you when you turn your camera on.</string>
 </dict>
 </plist>

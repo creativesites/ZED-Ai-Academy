@@ -4,6 +4,8 @@ import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
 import 'package:go_router/go_router.dart';
 
+import 'live_class.dart';
+
 class YouPage extends StatefulWidget {
   const YouPage({super.key});
   @override
@@ -103,7 +105,11 @@ class _NewsState extends State<_News> {
             const SizedBox(height: 6),
             for (final n in notices.take(12))
               InkWell(
-                onTap: n.courseId == null ? null : () => context.go('/course/${n.courseId}'),
+                onTap: n.classKey != null
+                    ? () => context.push(recapPath(n.classKey!))
+                    : n.courseId == null
+                    ? null
+                    : () => context.go('/course/${n.courseId}'),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(

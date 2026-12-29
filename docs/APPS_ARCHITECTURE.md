@@ -127,6 +127,8 @@ Screens watch the local database directly, so no state library was needed. Navig
 
 ## Build order
 
+**The current order is in `BUILD_PLAN.md`.** The gates below still hold.
+
 Each stage ends with something a real person uses. Don't start the next until its gate is passed.
 
 ### Stage 0: prove the risky parts

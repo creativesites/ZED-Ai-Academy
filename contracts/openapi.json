@@ -1021,6 +1021,456 @@
      }
     }
    }
+  },
+  "/classes/{classKey}/room": {
+   "get": {
+    "operationId": "getRoom",
+    "summary": "A class as its teacher sees it",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRoom"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/plan": {
+   "put": {
+    "operationId": "setPlan",
+    "summary": "Change the plan for a class",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClassPlan"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRoom"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/lead": {
+   "post": {
+    "operationId": "leadClass",
+    "summary": "Run the class: every student's screen follows",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LiveLead"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveRoom"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/here": {
+   "post": {
+    "operationId": "attendClass",
+    "summary": "Be in the class, or leave. Sent every few seconds, and answers with the class as it is now",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Here"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveClass"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/act": {
+   "post": {
+    "operationId": "actInClass",
+    "summary": "Vote, raise a hand, ask",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LiveAct"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveClass"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/call": {
+   "post": {
+    "operationId": "callClass",
+    "summary": "A short-lived pass for the sound and pictures",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CallRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CallPass"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/wrap": {
+   "get": {
+    "operationId": "getWrap",
+    "summary": "The register and what is left over, for the teacher",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassWrap"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/finish": {
+   "post": {
+    "operationId": "finishClass",
+    "summary": "Save the register and send the recap",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FinishClass"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/recap": {
+   "get": {
+    "operationId": "getRecap",
+    "summary": "What happened, for a student",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassRecap"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -1905,6 +2355,18 @@
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "key": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "planned",
+       "on",
+       "ended",
+       "done"
+      ]
      }
     },
     "required": [
@@ -1914,7 +2376,9 @@
      "group",
      "topic",
      "startsAt",
-     "endsAt"
+     "endsAt",
+     "key",
+     "state"
     ],
     "additionalProperties": false
    },
@@ -1951,6 +2415,12 @@
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "classKey": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "required": [
@@ -1960,7 +2430,8 @@
      "body",
      "courseId",
      "read",
-     "at"
+     "at",
+     "classKey"
     ],
     "additionalProperties": false
    },
@@ -2030,11 +2501,18 @@
       "items": {
        "$ref": "#/components/schemas/ClassTime"
       }
+     },
+     "toFinish": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ClassTime"
+      }
      }
     },
     "required": [
      "payments",
-     "classes"
+     "classes",
+     "toFinish"
     ],
     "additionalProperties": false
    },
@@ -2254,10 +2732,17 @@
       "items": {
        "$ref": "#/components/schemas/ClassTime"
       }
+     },
+     "recaps": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ClassTime"
+      }
      }
     },
     "required": [
-     "classes"
+     "classes",
+     "recaps"
     ],
     "additionalProperties": false
    },
@@ -2347,6 +2832,1045 @@
     "required": [
      "personId",
      "courseId"
+    ],
+    "additionalProperties": false
+   },
+   "Slide": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "lines": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 200
+      }
+     }
+    },
+    "required": [
+     "title",
+     "lines"
+    ],
+    "additionalProperties": false
+   },
+   "PlanStep": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[\\w-]{1,40}$"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "talk",
+       "slides",
+       "poll",
+       "task",
+       "groups",
+       "questions",
+       "close"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 180
+     },
+     "slides": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Slide"
+      }
+     },
+     "question": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "options": {
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 60
+      }
+     },
+     "mix": {
+      "type": "boolean"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "minutes",
+     "slides",
+     "question",
+     "options",
+     "mix",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "ClassPlan": {
+    "type": "object",
+    "properties": {
+     "steps": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PlanStep"
+      }
+     }
+    },
+    "required": [
+     "steps"
+    ],
+    "additionalProperties": false
+   },
+   "Seat": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "name": {
+      "type": "string"
+     },
+     "avatarUrl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "here": {
+      "type": "boolean"
+     },
+     "hand": {
+      "type": "boolean"
+     },
+     "table": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "avatarUrl",
+     "here",
+     "hand",
+     "table"
+    ],
+    "additionalProperties": false
+   },
+   "LiveQuestion": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "text": {
+      "type": "string"
+     },
+     "by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "mine": {
+      "type": "boolean"
+     },
+     "votes": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "voted": {
+      "type": "boolean"
+     },
+     "answered": {
+      "type": "boolean"
+     },
+     "answer": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "text",
+     "by",
+     "mine",
+     "votes",
+     "voted",
+     "answered",
+     "answer"
+    ],
+    "additionalProperties": false
+   },
+   "LiveStep": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "index": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "talk",
+       "slides",
+       "poll",
+       "task",
+       "groups",
+       "questions",
+       "close"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "minutes": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "slide": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Slide"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "question": {
+      "type": "string"
+     },
+     "options": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "tally": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "index",
+     "kind",
+     "title",
+     "minutes",
+     "startedAt",
+     "slide",
+     "question",
+     "options",
+     "tally"
+    ],
+    "additionalProperties": false
+   },
+   "LiveMe": {
+    "type": "object",
+    "properties": {
+     "teaching": {
+      "type": "boolean"
+     },
+     "answer": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hand": {
+      "type": "boolean"
+     },
+     "lost": {
+      "type": "boolean"
+     },
+     "table": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "speaking": {
+      "type": "boolean"
+     },
+     "mayTalk": {
+      "type": "boolean"
+     },
+     "notes": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "teaching",
+     "answer",
+     "hand",
+     "lost",
+     "table",
+     "speaking",
+     "mayTalk",
+     "notes"
+    ],
+    "additionalProperties": false
+   },
+   "LiveClass": {
+    "type": "object",
+    "properties": {
+     "time": {
+      "$ref": "#/components/schemas/ClassTime"
+     },
+     "now": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "startedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "teacher": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Seat"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "speakerId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "steps": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LiveStep"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "asking": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "seats": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Seat"
+      }
+     },
+     "questions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LiveQuestion"
+      }
+     },
+     "board": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "me": {
+      "$ref": "#/components/schemas/LiveMe"
+     }
+    },
+    "required": [
+     "time",
+     "now",
+     "startedAt",
+     "teacher",
+     "speakerId",
+     "steps",
+     "step",
+     "asking",
+     "seats",
+     "questions",
+     "board",
+     "me"
+    ],
+    "additionalProperties": false
+   },
+   "SeatMark": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "answer": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lost": {
+      "type": "boolean"
+     },
+     "spoke": {
+      "type": "boolean"
+     },
+     "late": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "answer",
+     "lost",
+     "spoke",
+     "late"
+    ],
+    "additionalProperties": false
+   },
+   "LiveRoom": {
+    "type": "object",
+    "properties": {
+     "live": {
+      "$ref": "#/components/schemas/LiveClass"
+     },
+     "plan": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PlanStep"
+      }
+     },
+     "marks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SeatMark"
+      }
+     },
+     "slide": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "openMics": {
+      "type": "boolean"
+     },
+     "tables": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "canStart": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "live",
+     "plan",
+     "marks",
+     "slide",
+     "openMics",
+     "tables",
+     "canStart"
+    ],
+    "additionalProperties": false
+   },
+   "Here": {
+    "type": "object",
+    "properties": {
+     "here": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "here"
+    ],
+    "additionalProperties": false
+   },
+   "LiveAct": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "enum": [
+       "answer",
+       "hand",
+       "lost",
+       "ask",
+       "vote",
+       "notes"
+      ]
+     },
+     "stepId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "on": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "questionId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "what"
+    ],
+    "additionalProperties": false
+   },
+   "LiveLead": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "enum": [
+       "start",
+       "step",
+       "slide",
+       "show",
+       "again",
+       "speaker",
+       "lowerHand",
+       "talk",
+       "mix",
+       "table",
+       "board",
+       "unboard",
+       "answering",
+       "answered",
+       "end"
+      ]
+     },
+     "index": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "on": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "personId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "questionId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "what"
+    ],
+    "additionalProperties": false
+   },
+   "CallRequest": {
+    "type": "object",
+    "properties": {
+     "table": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "CallPass": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "token": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "room": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "token",
+     "room"
+    ],
+    "additionalProperties": false
+   },
+   "RegisterRow": {
+    "type": "object",
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/Seat"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "here",
+       "late",
+       "away"
+      ]
+     },
+     "sure": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "spoke": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "person",
+     "status",
+     "sure",
+     "spoke"
+    ],
+    "additionalProperties": false
+   },
+   "LogRow": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "talk",
+       "slides",
+       "poll",
+       "task",
+       "groups",
+       "questions",
+       "close"
+      ]
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "hard": {
+      "type": "boolean"
+     },
+     "slides": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Slide"
+      }
+     },
+     "question": {
+      "type": "string"
+     },
+     "options": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "tally": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     }
+    },
+    "required": [
+     "title",
+     "kind",
+     "at",
+     "hard",
+     "slides",
+     "question",
+     "options",
+     "tally"
+    ],
+    "additionalProperties": false
+   },
+   "ClassWrap": {
+    "type": "object",
+    "properties": {
+     "time": {
+      "$ref": "#/components/schemas/ClassTime"
+     },
+     "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "endedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "register": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RegisterRow"
+      }
+     },
+     "questions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LiveQuestion"
+      }
+     },
+     "board": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "log": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LogRow"
+      }
+     }
+    },
+    "required": [
+     "time",
+     "startedAt",
+     "endedAt",
+     "register",
+     "questions",
+     "board",
+     "log"
+    ],
+    "additionalProperties": false
+   },
+   "RegisterMark": {
+    "type": "object",
+    "properties": {
+     "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "here",
+       "late",
+       "away"
+      ]
+     }
+    },
+    "required": [
+     "personId",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "QuestionReply": {
+    "type": "object",
+    "properties": {
+     "questionId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "questionId",
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "FinishClass": {
+    "type": "object",
+    "properties": {
+     "register": {
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RegisterMark"
+      }
+     },
+     "answers": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/QuestionReply"
+      }
+     }
+    },
+    "required": [
+     "register",
+     "answers"
+    ],
+    "additionalProperties": false
+   },
+   "ClassRecap": {
+    "type": "object",
+    "properties": {
+     "time": {
+      "$ref": "#/components/schemas/ClassTime"
+     },
+     "teacher": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "endedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "here",
+       "late",
+       "away"
+      ]
+     },
+     "board": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "log": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LogRow"
+      }
+     },
+     "mine": {
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "questions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LiveQuestion"
+      }
+     },
+     "notes": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "time",
+     "teacher",
+     "startedAt",
+     "endedAt",
+     "status",
+     "board",
+     "log",
+     "mine",
+     "questions",
+     "notes"
     ],
     "additionalProperties": false
    }

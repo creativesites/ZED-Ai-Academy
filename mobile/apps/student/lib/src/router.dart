@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'course.dart';
 import 'lesson.dart';
 import 'library.dart';
+import 'live_class.dart';
 import 'payment.dart';
 import 'quiz.dart';
+import 'recap.dart';
 import 'timetable.dart';
 import 'you.dart';
 
@@ -39,6 +41,17 @@ GoRouter studentRouter() => GoRouter(
           routes: [GoRoute(path: '/you', builder: (_, _) => const YouPage())],
         ),
       ],
+    ),
+    GoRoute(
+      path: '/class/:key',
+      builder: (_, s) => LiveClassPage(
+        key: ValueKey(s.pathParameters['key']),
+        classKey: s.pathParameters['key']!,
+        title: s.uri.queryParameters['title'] ?? 'Class',
+        academyId: s.uri.queryParameters['academy'] ?? '',
+        path: '${s.uri}',
+      ),
+      routes: [GoRoute(path: 'recap', builder: (_, s) => RecapPage(s.pathParameters['key']!))],
     ),
     GoRoute(
       path: '/course/:course',

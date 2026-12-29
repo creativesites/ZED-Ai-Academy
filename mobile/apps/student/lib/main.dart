@@ -1,4 +1,5 @@
 import 'package:cs_frame/cs_frame.dart';
+import 'package:cs_live/cs_live.dart';
 
 import 'src/art.dart';
 import 'src/router.dart';
@@ -13,4 +14,5 @@ void main() => runCsApp(
   storeName: 'cs_learn',
   router: studentRouter,
   art: const ThreeBooks(),
+  wrap: (router, child) => LiveScope(go: router.push, child: child),
 );

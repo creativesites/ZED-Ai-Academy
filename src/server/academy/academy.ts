@@ -5,7 +5,7 @@ import { must, type Db } from "../db";
 import { conflict, notAllowed, notFound } from "../errors";
 import { memberRole } from "../account/me";
 import { dayOf, occurrences } from "../classes/occurrences";
-import { schedules } from "../classes/timetable";
+import { schedules, withLive } from "../classes/timetable";
 import { payment, PAYMENT_COLUMNS, priceOf } from "../shapes";
 
 async function requireStaff(academyId: string, userId: string) {
@@ -26,10 +26,11 @@ export async function getToday(db: Db, userId: string, academyId: string, now = 
       .eq("company_id", academyId).eq("status", "pending").eq("provider", "manual").order("created_at").limit(100)) : [],
     schedules(db, [academyId]),
   ]);
+  const { classes, ended } = await withLive(db, [academyId], occurrences(rows, ...dayOf(now)), now);
   return {
     payments: ((orders ?? []) as unknown as (Parameters<typeof payment>[0] & { courses: { title: string }; profiles: Profile })[])
       .map((o) => ({ payment: payment(o), person: person(o.profiles), courseTitle: o.courses.title })),
-    classes: occurrences(rows, ...dayOf(now)).filter((c) => Date.parse(c.endsAt) > now.getTime()),
+    classes, toFinish: ended,
   };
 }
 

@@ -12,6 +12,7 @@ dependencies:
   cs_data:
   cs_design:
   cs_frame:
+  cs_live:
   cs_lessons:
   go_router: ^18.2.1
 dev_dependencies:

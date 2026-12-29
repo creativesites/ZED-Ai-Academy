@@ -5,11 +5,12 @@ insert into companies(id,name,slug,primary_color,status) values
 insert into profiles(id,full_name,email,role) values
  ('user_owner','Mercy Phiri','mercy@example.com','company_admin'),('user_teacher','Joseph Zulu','joseph@example.com','teacher'),
  ('user_chipo','Chipo Banda','chipo@example.com','learner'),('user_paul','Paul Mumba','paul@example.com','learner'),
- ('user_grace','Grace Tembo','grace@example.com','learner'),('user_other','Ruth Sakala','ruth@example.com','company_admin') on conflict do nothing;
+ ('user_grace','Grace Tembo','grace@example.com','learner'),('user_natasha','Natasha Zimba','natasha@example.com','learner'),('user_kelvin','Kelvin Mwila','kelvin@example.com','learner'),
+ ('user_other','Ruth Sakala','ruth@example.com','company_admin') on conflict do nothing;
 update companies set admin_id='user_owner' where id='org_kapiri'; update companies set admin_id='user_other' where id='org_ndola';
 insert into company_members(company_id,profile_id,role,status,joined_at) values
  ('org_kapiri','user_owner','company_admin','active',now()),('org_kapiri','user_teacher','teacher','active',now()),
- ('org_kapiri','user_chipo','learner','active',now()),('org_kapiri','user_paul','learner','active',now()),
+ ('org_kapiri','user_chipo','learner','active',now()),('org_kapiri','user_paul','learner','active',now()),('org_kapiri','user_natasha','learner','active',now()),('org_kapiri','user_kelvin','learner','active',now()),
  ('org_ndola','user_other','company_admin','active',now()) on conflict do nothing;
 insert into courses(id,slug,title,description,level,instructor_id,status,price_type,price_amount,company_id,is_public_marketplace) values
  ('c0000000-0000-4000-8000-000000000001','pricing-with-confidence','Pricing with confidence','Set a price that pays you properly, and say it without apologising.','beginner','user_teacher','published','free',null,'org_kapiri',true),
@@ -58,4 +59,7 @@ insert into classroom_groups(id,company_id,name) values ('91000000-0000-4000-800
 insert into classroom_group_members(group_id,profile_id) values ('91000000-0000-4000-8000-000000000001','user_chipo');
 insert into class_schedules(id,company_id,title,topics_covered,starts_at,ends_at,is_recurring,day_of_week,start_time_only,end_time_only,group_id)
  select ('92000000-0000-4000-8000-00000000000'||d)::uuid,'org_kapiri','Business 101','Pricing and break-even',now(),now()+interval '1 hour',true,d,'18:00','19:00','91000000-0000-4000-8000-000000000001' from generate_series(1,7) d;
+-- Starts in ten minutes, so it can be taught whenever the sample data is made.
+insert into class_schedules(id,company_id,title,topics_covered,starts_at,ends_at,is_recurring,group_id,instructor_id) values
+ ('92000000-0000-4000-8000-000000000010','org_kapiri','Pricing workshop','Find your price',date_trunc('minute',now())+interval '10 minutes',date_trunc('minute',now())+interval '70 minutes',false,null,'user_teacher');
 commit;

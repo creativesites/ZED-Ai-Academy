@@ -15,6 +15,7 @@ Future<void> runCsApp({
   required String storeName,
   required GoRouter Function() router,
   Widget? art,
+  AppWrap? wrap,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
@@ -28,15 +29,19 @@ Future<void> runCsApp({
     version: version,
   );
   await session.open();
-  runApp(CsApp(session: session, name: name, welcome: welcome, router: router, art: art));
+  runApp(CsApp(session: session, name: name, welcome: welcome, router: router, art: art, wrap: wrap));
 }
 
+/// Something that goes around every page and outlives them, like a class that is still on.
+typedef AppWrap = Widget Function(GoRouter router, Widget child);
+
 class CsApp extends StatefulWidget {
-  const CsApp({required this.session, required this.name, required this.welcome, required this.router, this.art, super.key});
+  const CsApp({required this.session, required this.name, required this.welcome, required this.router, this.art, this.wrap, super.key});
   final Session session;
   final String name, welcome;
   final GoRouter Function() router;
   final Widget? art;
+  final AppWrap? wrap;
 
   @override
   State<CsApp> createState() => _CsAppState();
@@ -67,7 +72,14 @@ class _CsAppState extends State<CsApp> {
             : null;
         return page != null
             ? MaterialApp(title: widget.name, theme: light, darkTheme: dark, debugShowCheckedModeBanner: false, home: page)
-            : MaterialApp.router(title: widget.name, theme: light, darkTheme: dark, debugShowCheckedModeBanner: false, routerConfig: _router);
+            : MaterialApp.router(
+                title: widget.name,
+                theme: light,
+                darkTheme: dark,
+                debugShowCheckedModeBanner: false,
+                routerConfig: _router,
+                builder: widget.wrap == null ? null : (_, child) => widget.wrap!(_router!, child!),
+              );
       },
     ),
   );

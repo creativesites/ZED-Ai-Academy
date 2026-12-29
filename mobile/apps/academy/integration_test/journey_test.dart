@@ -84,10 +84,10 @@ void main() {
     await s.see(find.text('Sell on WhatsApp'));
     await s.shot('a5-courses');
     await s.tap('People');
-    await s.type(find.byType(TextField).hitTestable(), 'grace');
+    await s.type(find.byType(TextField).hitTestable(), 'kelvin');
     await s.gone(find.textContaining('Teacher'));
     await s.shot('a6-people');
-    await s.tap(find.textContaining('Grace').hitTestable());
+    await s.tap(find.textContaining('Kelvin').hitTestable());
     await s.see(find.text('Give a course'));
     await s.shot('a7-person');
     await s.tap(find.byTooltip('Back'));

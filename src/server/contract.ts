@@ -145,11 +145,17 @@ export const ClassTime = z.object({
   id, title: z.string(), academyId: id,
   group: z.string().nullable(), topic: z.string().nullable(),
   startsAt: when, endsAt: when,
+  /** Names this one class, not the weekly entry. Used in every /classes path. */
+  key: z.string(),
+  /** ended: over, but the teacher hasn't finished the register. done: there is a recap. */
+  state: z.enum(["planned", "on", "ended", "done"]),
 }).meta({ id: "ClassTime" });
 
 export const Notice = z.object({
   id, type: z.string(), title: z.string(), body: z.string().nullable(),
   courseId: z.string().nullable(), read: z.boolean(), at: when,
+  /** Opens this class's recap. */
+  classKey: z.string().nullable(),
 }).meta({ id: "Notice" });
 
 export const PersonRef = z.object({
@@ -164,6 +170,8 @@ export const Today = z.object({
   /** Always empty for teachers, who don't handle money. */
   payments: z.array(PaymentToDecide),
   classes: z.array(ClassTime),
+  /** Classes that are over, with a register to check. */
+  toFinish: z.array(ClassTime),
 }).meta({ id: "Today" });
 
 export const AcademyCourse = z.object({
@@ -184,7 +192,11 @@ export const PersonDetail = z.object({ row: PersonRow, courses: z.array(PersonCo
 export const CourseList = z.object({ courses: z.array(CourseCard) }).meta({ id: "CourseList" });
 export const AcademyCourseList = z.object({ courses: z.array(AcademyCourse) }).meta({ id: "AcademyCourseList" });
 export const NoticeList = z.object({ notices: z.array(Notice) }).meta({ id: "NoticeList" });
-export const ClassList = z.object({ classes: z.array(ClassTime) }).meta({ id: "ClassList" });
+export const ClassList = z.object({
+  classes: z.array(ClassTime),
+  /** Finished in the last two weeks, newest first. Each has a recap. */
+  recaps: z.array(ClassTime),
+}).meta({ id: "ClassList" });
 export const PaymentAccounts = z.object({ accounts: z.array(PaymentAccount).max(10) }).meta({ id: "PaymentAccounts" });
 export const QuizAttempt = z.object({
   answers: z.record(z.string(), z.array(z.int().min(0).max(50)).max(20)),
@@ -196,11 +208,149 @@ export const PaymentDecision = z.object({
 }).meta({ id: "PaymentDecision" });
 export const GiveCourse = z.object({ personId: id, courseId: uuid }).meta({ id: "GiveCourse" });
 
+// ---- Live class ----
+
+export const Slide = z.object({
+  title: z.string().trim().max(120),
+  lines: z.array(z.string().trim().max(200)).max(8),
+}).meta({ id: "Slide" });
+
+/**
+ * One part of a class plan.
+ * talk: the teacher. slides: `slides`. poll: `question` and `options`. task: `question` is what to do.
+ * groups: `question` is what to talk about. questions: the class's own. close: how sure everyone feels.
+ */
+export const StepKind = z.enum(["talk", "slides", "poll", "task", "groups", "questions", "close"]);
+export const PlanStep = z.object({
+  id: z.string().regex(/^[\w-]{1,40}$/), kind: StepKind,
+  title: z.string().trim().max(60), minutes: z.int().min(1).max(180),
+  slides: z.array(Slide).max(40),
+  question: z.string().trim().max(200),
+  options: z.array(z.string().trim().max(60)).max(6),
+  /** Groups only: put people who voted differently together. */
+  mix: z.boolean(),
+  /** Only the teacher sees this. */
+  note: z.string().trim().max(500),
+}).meta({ id: "PlanStep" });
+export const ClassPlan = z.object({ steps: z.array(PlanStep).max(30) }).meta({ id: "ClassPlan" });
+
+/** Someone in a class. No email: students see this too. */
+export const Seat = z.object({
+  id, name: z.string(), avatarUrl: z.string().nullable(),
+  here: z.boolean(), hand: z.boolean(),
+  /** Counts from 0. Null outside small groups. */
+  table: z.int().nullable(),
+}).meta({ id: "Seat" });
+
+export const LiveQuestion = z.object({
+  id, text: z.string(),
+  /** Null when it was asked quietly. */
+  by: z.string().nullable(),
+  mine: z.boolean(), votes: z.int(), voted: z.boolean(), answered: z.boolean(), answer: z.string().nullable(),
+}).meta({ id: "LiveQuestion" });
+
+/** What the class is doing now. */
+export const LiveStep = z.object({
+  id: z.string(), index: z.int(), kind: StepKind, title: z.string(), minutes: z.int(), startedAt: when,
+  slide: Slide.nullable(), question: z.string(), options: z.array(z.string()),
+  /** Votes for each option, once the teacher shows them. */
+  tally: z.array(z.int()).nullable(),
+}).meta({ id: "LiveStep" });
+
+/** One person's place in a class. */
+export const LiveMe = z.object({
+  teaching: z.boolean(),
+  answer: z.int().nullable(), hand: z.boolean(), lost: z.boolean(), table: z.int().nullable(),
+  /** The teacher brought them in: everyone can hear them. */
+  speaking: z.boolean(), mayTalk: z.boolean(),
+  notes: z.string(),
+}).meta({ id: "LiveMe" });
+
+export const LiveClass = z.object({
+  time: ClassTime,
+  /** The server's clock, because phones are often wrong. */
+  now: when, startedAt: when.nullable(),
+  teacher: Seat.nullable(), speakerId: z.string().nullable(),
+  /** How many parts the plan has. */
+  steps: z.int(), step: LiveStep.nullable(),
+  /** The question being answered out loud. */
+  asking: z.string().nullable(),
+  seats: z.array(Seat), questions: z.array(LiveQuestion), board: z.array(z.string()),
+  me: LiveMe,
+}).meta({ id: "LiveClass" });
+
+/** What only the teacher sees about a person. */
+export const SeatMark = z.object({
+  id, answer: z.int().nullable(), lost: z.boolean(), spoke: z.boolean(), late: z.boolean(),
+}).meta({ id: "SeatMark" });
+export const LiveRoom = z.object({
+  live: LiveClass, plan: z.array(PlanStep), marks: z.array(SeatMark), slide: z.int(), openMics: z.boolean(), tables: z.int(),
+  /** False when it is too early, too late, or already over. */
+  canStart: z.boolean(),
+}).meta({ id: "LiveRoom" });
+
+export const Here = z.object({ here: z.boolean() }).meta({ id: "Here" });
+export const LiveAct = z.object({
+  /**
+   * answer: `stepId` and `value` (an option; for a task 0 done, 1 stuck; for close 0 sure, 1 nearly, 2 not yet).
+   * hand, lost: `on`. ask: `text`, and `on` to ask quietly. vote: `questionId` and `on`. notes: `text`.
+   */
+  what: z.enum(["answer", "hand", "lost", "ask", "vote", "notes"]),
+  stepId: z.string().max(40).nullish(), value: z.int().min(0).max(9).nullish(), on: z.boolean().nullish(),
+  text: z.string().trim().max(4000).nullish(), questionId: uuid.nullish(),
+}).meta({ id: "LiveAct" });
+export const LiveLead = z.object({
+  /**
+   * start. step, slide: `index`. show: a poll's votes. again: said once more, so nobody is lost.
+   * speaker: `personId`, or nobody. lowerHand: `personId`. talk: `on` lets everyone speak. mix: `on`, deals the tables again.
+   * table: `personId` and `index`. board: `text`. unboard: `index`. answering, answered: `questionId`. end.
+   */
+  what: z.enum(["start", "step", "slide", "show", "again", "speaker", "lowerHand", "talk", "mix", "table", "board", "unboard", "answering", "answered", "end"]),
+  index: z.int().min(0).max(100).nullish(), on: z.boolean().nullish(), personId: id.nullish(),
+  questionId: uuid.nullish(), text: z.string().trim().min(1).max(200).nullish(),
+}).meta({ id: "LiveLead" });
+
+export const CallRequest = z.object({
+  /** For a teacher dropping in on a small group. Students are always sent to their own. */
+  table: z.int().min(0).max(100).nullish(),
+}).meta({ id: "CallRequest" });
+export const CallPass = z.object({
+  /** Null when no call is set up. The class still works without sound and pictures. */
+  url: z.string().nullable(), token: z.string().nullable(), room: z.string(),
+}).meta({ id: "CallPass" });
+
+export const RegisterStatus = z.enum(["here", "late", "away"]);
+export const RegisterRow = z.object({ person: Seat, status: RegisterStatus, sure: z.int().nullable(), spoke: z.boolean() }).meta({ id: "RegisterRow" });
+/** One part of the class, as it happened. */
+export const LogRow = z.object({
+  title: z.string(), kind: StepKind, at: when,
+  /** Several people were lost, or the teacher said it again. */
+  hard: z.boolean(),
+  slides: z.array(Slide), question: z.string(), options: z.array(z.string()), tally: z.array(z.int()),
+}).meta({ id: "LogRow" });
+export const ClassWrap = z.object({
+  time: ClassTime, startedAt: when, endedAt: when,
+  register: z.array(RegisterRow), questions: z.array(LiveQuestion), board: z.array(z.string()), log: z.array(LogRow),
+}).meta({ id: "ClassWrap" });
+export const FinishClass = z.object({
+  register: z.array(z.object({ personId: id, status: RegisterStatus }).meta({ id: "RegisterMark" })).max(500),
+  answers: z.array(z.object({ questionId: uuid, text: text(1000) }).meta({ id: "QuestionReply" })).max(200),
+}).meta({ id: "FinishClass" });
+export const ClassRecap = z.object({
+  time: ClassTime, teacher: z.string().nullable(), startedAt: when, endedAt: when,
+  status: RegisterStatus, board: z.array(z.string()), log: z.array(LogRow),
+  /** What this student chose, in the same order as `log`. */
+  mine: z.array(z.int().nullable()),
+  questions: z.array(LiveQuestion), notes: z.string(),
+}).meta({ id: "ClassRecap" });
+
 export type EndpointDef = {
   method: "GET" | "POST" | "PUT";
   path: string;
   summary: string;
   public?: boolean;
+  /** Harmless to run twice, and sent often. The answer isn't kept for retries. */
+  repeatable?: boolean;
   /** Query parameters. All are optional strings. */
   query?: readonly string[];
   body?: z.ZodType;
@@ -234,6 +384,15 @@ export const endpoints = define({
   getPerson: { method: "GET", path: "/academies/{academyId}/people/{personId}", summary: "One person and their courses", response: PersonDetail },
   giveCourse: { method: "POST", path: "/academies/{academyId}/enrolments", summary: "Give a member a course", body: GiveCourse, response: PersonDetail },
   getPaymentAccounts: { method: "GET", path: "/academies/{academyId}/payment-accounts", summary: "Where the academy receives money", response: PaymentAccounts },
+  getRoom: { method: "GET", path: "/classes/{classKey}/room", summary: "A class as its teacher sees it", response: LiveRoom },
+  setPlan: { method: "PUT", path: "/classes/{classKey}/plan", summary: "Change the plan for a class", body: ClassPlan, response: LiveRoom },
+  leadClass: { method: "POST", path: "/classes/{classKey}/lead", summary: "Run the class: every student's screen follows", body: LiveLead, response: LiveRoom },
+  attendClass: { method: "POST", path: "/classes/{classKey}/here", summary: "Be in the class, or leave. Sent every few seconds, and answers with the class as it is now", repeatable: true, body: Here, response: LiveClass },
+  actInClass: { method: "POST", path: "/classes/{classKey}/act", summary: "Vote, raise a hand, ask", body: LiveAct, response: LiveClass },
+  callClass: { method: "POST", path: "/classes/{classKey}/call", summary: "A short-lived pass for the sound and pictures", repeatable: true, body: CallRequest, response: CallPass },
+  getWrap: { method: "GET", path: "/classes/{classKey}/wrap", summary: "The register and what is left over, for the teacher", response: ClassWrap },
+  finishClass: { method: "POST", path: "/classes/{classKey}/finish", summary: "Save the register and send the recap", body: FinishClass, response: Ok },
+  getRecap: { method: "GET", path: "/classes/{classKey}/recap", summary: "What happened, for a student", response: ClassRecap },
   setPaymentAccounts: { method: "PUT", path: "/academies/{academyId}/payment-accounts", summary: "Change where the academy receives money", body: PaymentAccounts, response: PaymentAccounts },
 });
 export type EndpointName = keyof typeof endpoints;

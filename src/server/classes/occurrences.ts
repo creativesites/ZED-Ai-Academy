@@ -1,4 +1,5 @@
 import type { ClassTime, T } from "../contract";
+import { classKey } from "./rules.ts";
 
 /** Zambia is two hours ahead of UTC all year, with no clock changes. */
 const OFFSET = "+02:00";
@@ -19,7 +20,8 @@ export function occurrences(rows: ScheduleRow[], from: Date, to: Date): T<typeof
     if (end <= start) end += DAY; // ends after midnight
     if (end > from.getTime() && start < to.getTime()) {
       out.push({ id: r.id, title: r.title, academyId: r.company_id, group: r.group, topic: r.topics_covered,
-        startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString() });
+        startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString(),
+        key: classKey(r.id, start), state: "planned" });
     }
   };
   for (const r of rows) {

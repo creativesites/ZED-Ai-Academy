@@ -18,7 +18,9 @@ A full-stack Next.js platform for creating and selling AI courses — targeting 
 - **Database & Auth**: Supabase (Postgres + Row Level Security)
 - **Video**: YouTube embeds (no video hosting costs)
 - **AI Features**: Anthropic Claude API (`claude-sonnet-4-6`)
-- **Payments**: Zambian local processor (PayChangu or Flutterwave — TBD)
+- **Payments**: no processor yet. Students pay the academy directly and the owner confirms it; a processor is added later behind `src/lib/payments/`
+- **Apps**: Flutter in `mobile/` (student and academy) on the API in `src/app/api/v1/`. See `docs/APPS.md` and `docs/BUILD_PLAN.md`
+- **Live classes**: LiveKit, behind `src/server/classes/call.ts` and `mobile/packages/live`
 - **Email**: Resend (recommended, not yet installed)
 
 ## Project structure
@@ -82,7 +84,7 @@ supabase/
 
 ## Payment notes
 - Primary market: Zambia — support MTN MoMo, Airtel Money, Visa/Mastercard
-- Processor candidates: PayChangu (local Zambian), Flutterwave (ZMW + MoMo), DPO Group
+- PayChangu is Malawian and won't be used. Candidates still to compare: Flutterwave (ZMW + MoMo), DPO Group
 - Abstract all payment calls behind `src/lib/payments/` so switching processor = swap one file
 
 ## AI (Claude API)

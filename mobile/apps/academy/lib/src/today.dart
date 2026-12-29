@@ -2,11 +2,24 @@ import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
+import 'package:go_router/go_router.dart';
 
 import 'router.dart';
+import 'teach.dart';
 
 class TodayPage extends StatelessWidget {
   const TodayPage({super.key});
+
+  Widget _class(BuildContext context, ClassTime c) {
+    final now = DateTime.now(), on = c.state == ClassTimeState.on;
+    final ready = c.state == ClassTimeState.planned && c.startsAt.difference(now).inMinutes < 30 && now.isBefore(c.endsAt);
+    void go() => context.push(teachPath(c));
+    return ClassCard(
+      c,
+      onTap: go,
+      action: on || ready ? Btn(on ? 'Go to class' : 'Get ready to teach', wide: true, onTap: go) : null,
+    );
+  }
 
   @override
   Widget build(BuildContext context) => DocView(
@@ -17,8 +30,30 @@ class TodayPage extends StatelessWidget {
       children: [
         Semantics(header: true, child: Text('Today', style: context.text.headlineMedium)),
         const SizedBox(height: 4),
-        Text(today.payments.isEmpty ? 'Nothing is waiting for you.' : '${count(today.payments.length, 'payment')} to check.', style: context.quiet),
+        Text(
+          today.payments.isEmpty && today.toFinish.isEmpty
+              ? 'Nothing is waiting for you.'
+              : '${[if (today.toFinish.isNotEmpty) '${count(today.toFinish.length, 'class', 'classes')} to finish', if (today.payments.isNotEmpty) '${count(today.payments.length, 'payment')} to check'].join(', ')}.',
+          style: context.quiet,
+        ),
         const SizedBox(height: 20),
+        for (final c in today.toFinish)
+          Padding(
+            key: ValueKey(c.key),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Finish ${c.topic ?? c.title}', style: context.text.titleLarge),
+                  const SizedBox(height: 2),
+                  Text('${day(c.startsAt)}, ${clock(c.startsAt)}. Check the register, and everyone gets the recap.', style: context.quiet),
+                  const SizedBox(height: 14),
+                  Btn('Finish it', onTap: () => context.push(teachPath(c))),
+                ],
+              ),
+            ),
+          ),
         for (final p in today.payments)
           Padding(
             key: ValueKey(p.payment.id),
@@ -35,7 +70,7 @@ class TodayPage extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text('No classes today.', style: context.quiet),
           ),
-        for (final c in today.classes) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClassCard(c)),
+        for (final c in today.classes) Padding(padding: const EdgeInsets.only(bottom: 10), child: _class(context, c)),
       ],
     ),
   );

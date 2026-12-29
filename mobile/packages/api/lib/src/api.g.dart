@@ -48,6 +48,18 @@ enum PaymentStatus {
   static PaymentStatus parse(String value) => values.asNameMap()[value] ?? unknown;
 }
 
+enum ClassTimeState {
+  planned,
+  on,
+  ended,
+  done,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static ClassTimeState parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
 enum AcademyCourseStatus {
   draft,
   published,
@@ -68,6 +80,69 @@ enum PaymentDecisionDecision {
   unknown;
 
   static PaymentDecisionDecision parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
+enum PlanStepKind {
+  talk,
+  slides,
+  poll,
+  task,
+  groups,
+  questions,
+  close,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static PlanStepKind parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
+enum LiveActWhat {
+  answer,
+  hand,
+  lost,
+  ask,
+  vote,
+  notes,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static LiveActWhat parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
+enum LiveLeadWhat {
+  start,
+  step,
+  slide,
+  show,
+  again,
+  speaker,
+  lowerHand,
+  talk,
+  mix,
+  table,
+  board,
+  unboard,
+  answering,
+  answered,
+  end,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static LiveLeadWhat parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
+enum RegisterRowStatus {
+  here,
+  late,
+  away,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static RegisterRowStatus parse(String value) => values.asNameMap()[value] ?? unknown;
 }
 
 
@@ -768,6 +843,8 @@ class ClassTime {
     this.topic,
     required this.startsAt,
     required this.endsAt,
+    required this.key,
+    required this.state,
   });
 
   factory ClassTime.fromJson(Map<String, dynamic> json) => ClassTime(
@@ -778,6 +855,8 @@ class ClassTime {
     topic: json['topic'] as String?,
     startsAt: DateTime.parse(json['startsAt'] as String),
     endsAt: DateTime.parse(json['endsAt'] as String),
+    key: json['key'] as String,
+    state: ClassTimeState.parse(json['state'] as String),
   );
 
   final String id;
@@ -787,6 +866,8 @@ class ClassTime {
   final String? topic;
   final DateTime startsAt;
   final DateTime endsAt;
+  final String key;
+  final ClassTimeState state;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -796,6 +877,8 @@ class ClassTime {
     'topic': topic,
     'startsAt': startsAt.toUtc().toIso8601String(),
     'endsAt': endsAt.toUtc().toIso8601String(),
+    'key': key,
+    'state': state.name,
   };
 }
 
@@ -808,6 +891,7 @@ class Notice {
     this.courseId,
     required this.read,
     required this.at,
+    this.classKey,
   });
 
   factory Notice.fromJson(Map<String, dynamic> json) => Notice(
@@ -818,6 +902,7 @@ class Notice {
     courseId: json['courseId'] as String?,
     read: json['read'] as bool,
     at: DateTime.parse(json['at'] as String),
+    classKey: json['classKey'] as String?,
   );
 
   final String id;
@@ -827,6 +912,7 @@ class Notice {
   final String? courseId;
   final bool read;
   final DateTime at;
+  final String? classKey;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -836,6 +922,7 @@ class Notice {
     'courseId': courseId,
     'read': read,
     'at': at.toUtc().toIso8601String(),
+    'classKey': classKey,
   };
 }
 
@@ -895,19 +982,23 @@ class Today {
   const Today({
     required this.payments,
     required this.classes,
+    required this.toFinish,
   });
 
   factory Today.fromJson(Map<String, dynamic> json) => Today(
     payments: [for (final e in json['payments'] as List) PaymentToDecide.fromJson(e as Map<String, dynamic>)],
     classes: [for (final e in json['classes'] as List) ClassTime.fromJson(e as Map<String, dynamic>)],
+    toFinish: [for (final e in json['toFinish'] as List) ClassTime.fromJson(e as Map<String, dynamic>)],
   );
 
   final List<PaymentToDecide> payments;
   final List<ClassTime> classes;
+  final List<ClassTime> toFinish;
 
   Map<String, dynamic> toJson() => {
     'payments': [for (final e in payments) e.toJson()],
     'classes': [for (final e in classes) e.toJson()],
+    'toFinish': [for (final e in toFinish) e.toJson()],
   };
 }
 
@@ -1098,16 +1189,20 @@ class NoticeList {
 class ClassList {
   const ClassList({
     required this.classes,
+    required this.recaps,
   });
 
   factory ClassList.fromJson(Map<String, dynamic> json) => ClassList(
     classes: [for (final e in json['classes'] as List) ClassTime.fromJson(e as Map<String, dynamic>)],
+    recaps: [for (final e in json['recaps'] as List) ClassTime.fromJson(e as Map<String, dynamic>)],
   );
 
   final List<ClassTime> classes;
+  final List<ClassTime> recaps;
 
   Map<String, dynamic> toJson() => {
     'classes': [for (final e in classes) e.toJson()],
+    'recaps': [for (final e in recaps) e.toJson()],
   };
 }
 
@@ -1180,6 +1275,750 @@ class GiveCourse {
   Map<String, dynamic> toJson() => {
     'personId': personId,
     'courseId': courseId,
+  };
+}
+
+class Slide {
+  const Slide({
+    required this.title,
+    required this.lines,
+  });
+
+  factory Slide.fromJson(Map<String, dynamic> json) => Slide(
+    title: json['title'] as String,
+    lines: [for (final e in json['lines'] as List) e as String],
+  );
+
+  final String title;
+  final List<String> lines;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'lines': lines,
+  };
+}
+
+class PlanStep {
+  const PlanStep({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.minutes,
+    required this.slides,
+    required this.question,
+    required this.options,
+    required this.mix,
+    required this.note,
+  });
+
+  factory PlanStep.fromJson(Map<String, dynamic> json) => PlanStep(
+    id: json['id'] as String,
+    kind: PlanStepKind.parse(json['kind'] as String),
+    title: json['title'] as String,
+    minutes: json['minutes'] as int,
+    slides: [for (final e in json['slides'] as List) Slide.fromJson(e as Map<String, dynamic>)],
+    question: json['question'] as String,
+    options: [for (final e in json['options'] as List) e as String],
+    mix: json['mix'] as bool,
+    note: json['note'] as String,
+  );
+
+  final String id;
+  final PlanStepKind kind;
+  final String title;
+  final int minutes;
+  final List<Slide> slides;
+  final String question;
+  final List<String> options;
+  final bool mix;
+  final String note;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'kind': kind.name,
+    'title': title,
+    'minutes': minutes,
+    'slides': [for (final e in slides) e.toJson()],
+    'question': question,
+    'options': options,
+    'mix': mix,
+    'note': note,
+  };
+}
+
+class ClassPlan {
+  const ClassPlan({
+    required this.steps,
+  });
+
+  factory ClassPlan.fromJson(Map<String, dynamic> json) => ClassPlan(
+    steps: [for (final e in json['steps'] as List) PlanStep.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<PlanStep> steps;
+
+  Map<String, dynamic> toJson() => {
+    'steps': [for (final e in steps) e.toJson()],
+  };
+}
+
+class Seat {
+  const Seat({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    required this.here,
+    required this.hand,
+    this.table,
+  });
+
+  factory Seat.fromJson(Map<String, dynamic> json) => Seat(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    avatarUrl: json['avatarUrl'] as String?,
+    here: json['here'] as bool,
+    hand: json['hand'] as bool,
+    table: json['table'] as int?,
+  );
+
+  final String id;
+  final String name;
+  final String? avatarUrl;
+  final bool here;
+  final bool hand;
+  final int? table;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'avatarUrl': avatarUrl,
+    'here': here,
+    'hand': hand,
+    'table': table,
+  };
+}
+
+class LiveQuestion {
+  const LiveQuestion({
+    required this.id,
+    required this.text,
+    this.by,
+    required this.mine,
+    required this.votes,
+    required this.voted,
+    required this.answered,
+    this.answer,
+  });
+
+  factory LiveQuestion.fromJson(Map<String, dynamic> json) => LiveQuestion(
+    id: json['id'] as String,
+    text: json['text'] as String,
+    by: json['by'] as String?,
+    mine: json['mine'] as bool,
+    votes: json['votes'] as int,
+    voted: json['voted'] as bool,
+    answered: json['answered'] as bool,
+    answer: json['answer'] as String?,
+  );
+
+  final String id;
+  final String text;
+  final String? by;
+  final bool mine;
+  final int votes;
+  final bool voted;
+  final bool answered;
+  final String? answer;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text': text,
+    'by': by,
+    'mine': mine,
+    'votes': votes,
+    'voted': voted,
+    'answered': answered,
+    'answer': answer,
+  };
+}
+
+class LiveStep {
+  const LiveStep({
+    required this.id,
+    required this.index,
+    required this.kind,
+    required this.title,
+    required this.minutes,
+    required this.startedAt,
+    this.slide,
+    required this.question,
+    required this.options,
+    this.tally,
+  });
+
+  factory LiveStep.fromJson(Map<String, dynamic> json) => LiveStep(
+    id: json['id'] as String,
+    index: json['index'] as int,
+    kind: PlanStepKind.parse(json['kind'] as String),
+    title: json['title'] as String,
+    minutes: json['minutes'] as int,
+    startedAt: DateTime.parse(json['startedAt'] as String),
+    slide: json['slide'] == null ? null : Slide.fromJson(json['slide'] as Map<String, dynamic>),
+    question: json['question'] as String,
+    options: [for (final e in json['options'] as List) e as String],
+    tally: json['tally'] == null ? null : [for (final e in json['tally'] as List) e as int],
+  );
+
+  final String id;
+  final int index;
+  final PlanStepKind kind;
+  final String title;
+  final int minutes;
+  final DateTime startedAt;
+  final Slide? slide;
+  final String question;
+  final List<String> options;
+  final List<int>? tally;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'index': index,
+    'kind': kind.name,
+    'title': title,
+    'minutes': minutes,
+    'startedAt': startedAt.toUtc().toIso8601String(),
+    'slide': slide?.toJson(),
+    'question': question,
+    'options': options,
+    'tally': tally == null ? null : tally,
+  };
+}
+
+class LiveMe {
+  const LiveMe({
+    required this.teaching,
+    this.answer,
+    required this.hand,
+    required this.lost,
+    this.table,
+    required this.speaking,
+    required this.mayTalk,
+    required this.notes,
+  });
+
+  factory LiveMe.fromJson(Map<String, dynamic> json) => LiveMe(
+    teaching: json['teaching'] as bool,
+    answer: json['answer'] as int?,
+    hand: json['hand'] as bool,
+    lost: json['lost'] as bool,
+    table: json['table'] as int?,
+    speaking: json['speaking'] as bool,
+    mayTalk: json['mayTalk'] as bool,
+    notes: json['notes'] as String,
+  );
+
+  final bool teaching;
+  final int? answer;
+  final bool hand;
+  final bool lost;
+  final int? table;
+  final bool speaking;
+  final bool mayTalk;
+  final String notes;
+
+  Map<String, dynamic> toJson() => {
+    'teaching': teaching,
+    'answer': answer,
+    'hand': hand,
+    'lost': lost,
+    'table': table,
+    'speaking': speaking,
+    'mayTalk': mayTalk,
+    'notes': notes,
+  };
+}
+
+class LiveClass {
+  const LiveClass({
+    required this.time,
+    required this.now,
+    this.startedAt,
+    this.teacher,
+    this.speakerId,
+    required this.steps,
+    this.step,
+    this.asking,
+    required this.seats,
+    required this.questions,
+    required this.board,
+    required this.me,
+  });
+
+  factory LiveClass.fromJson(Map<String, dynamic> json) => LiveClass(
+    time: ClassTime.fromJson(json['time'] as Map<String, dynamic>),
+    now: DateTime.parse(json['now'] as String),
+    startedAt: json['startedAt'] == null ? null : DateTime.parse(json['startedAt'] as String),
+    teacher: json['teacher'] == null ? null : Seat.fromJson(json['teacher'] as Map<String, dynamic>),
+    speakerId: json['speakerId'] as String?,
+    steps: json['steps'] as int,
+    step: json['step'] == null ? null : LiveStep.fromJson(json['step'] as Map<String, dynamic>),
+    asking: json['asking'] as String?,
+    seats: [for (final e in json['seats'] as List) Seat.fromJson(e as Map<String, dynamic>)],
+    questions: [for (final e in json['questions'] as List) LiveQuestion.fromJson(e as Map<String, dynamic>)],
+    board: [for (final e in json['board'] as List) e as String],
+    me: LiveMe.fromJson(json['me'] as Map<String, dynamic>),
+  );
+
+  final ClassTime time;
+  final DateTime now;
+  final DateTime? startedAt;
+  final Seat? teacher;
+  final String? speakerId;
+  final int steps;
+  final LiveStep? step;
+  final String? asking;
+  final List<Seat> seats;
+  final List<LiveQuestion> questions;
+  final List<String> board;
+  final LiveMe me;
+
+  Map<String, dynamic> toJson() => {
+    'time': time.toJson(),
+    'now': now.toUtc().toIso8601String(),
+    'startedAt': startedAt?.toUtc().toIso8601String(),
+    'teacher': teacher?.toJson(),
+    'speakerId': speakerId,
+    'steps': steps,
+    'step': step?.toJson(),
+    'asking': asking,
+    'seats': [for (final e in seats) e.toJson()],
+    'questions': [for (final e in questions) e.toJson()],
+    'board': board,
+    'me': me.toJson(),
+  };
+}
+
+class SeatMark {
+  const SeatMark({
+    required this.id,
+    this.answer,
+    required this.lost,
+    required this.spoke,
+    required this.late,
+  });
+
+  factory SeatMark.fromJson(Map<String, dynamic> json) => SeatMark(
+    id: json['id'] as String,
+    answer: json['answer'] as int?,
+    lost: json['lost'] as bool,
+    spoke: json['spoke'] as bool,
+    late: json['late'] as bool,
+  );
+
+  final String id;
+  final int? answer;
+  final bool lost;
+  final bool spoke;
+  final bool late;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'answer': answer,
+    'lost': lost,
+    'spoke': spoke,
+    'late': late,
+  };
+}
+
+class LiveRoom {
+  const LiveRoom({
+    required this.live,
+    required this.plan,
+    required this.marks,
+    required this.slide,
+    required this.openMics,
+    required this.tables,
+    required this.canStart,
+  });
+
+  factory LiveRoom.fromJson(Map<String, dynamic> json) => LiveRoom(
+    live: LiveClass.fromJson(json['live'] as Map<String, dynamic>),
+    plan: [for (final e in json['plan'] as List) PlanStep.fromJson(e as Map<String, dynamic>)],
+    marks: [for (final e in json['marks'] as List) SeatMark.fromJson(e as Map<String, dynamic>)],
+    slide: json['slide'] as int,
+    openMics: json['openMics'] as bool,
+    tables: json['tables'] as int,
+    canStart: json['canStart'] as bool,
+  );
+
+  final LiveClass live;
+  final List<PlanStep> plan;
+  final List<SeatMark> marks;
+  final int slide;
+  final bool openMics;
+  final int tables;
+  final bool canStart;
+
+  Map<String, dynamic> toJson() => {
+    'live': live.toJson(),
+    'plan': [for (final e in plan) e.toJson()],
+    'marks': [for (final e in marks) e.toJson()],
+    'slide': slide,
+    'openMics': openMics,
+    'tables': tables,
+    'canStart': canStart,
+  };
+}
+
+class Here {
+  const Here({
+    required this.here,
+  });
+
+  factory Here.fromJson(Map<String, dynamic> json) => Here(
+    here: json['here'] as bool,
+  );
+
+  final bool here;
+
+  Map<String, dynamic> toJson() => {
+    'here': here,
+  };
+}
+
+class LiveAct {
+  const LiveAct({
+    required this.what,
+    this.stepId,
+    this.value,
+    this.on,
+    this.text,
+    this.questionId,
+  });
+
+  factory LiveAct.fromJson(Map<String, dynamic> json) => LiveAct(
+    what: LiveActWhat.parse(json['what'] as String),
+    stepId: json['stepId'] as String?,
+    value: json['value'] as int?,
+    on: json['on'] as bool?,
+    text: json['text'] as String?,
+    questionId: json['questionId'] as String?,
+  );
+
+  final LiveActWhat what;
+  final String? stepId;
+  final int? value;
+  final bool? on;
+  final String? text;
+  final String? questionId;
+
+  Map<String, dynamic> toJson() => {
+    'what': what.name,
+    'stepId': stepId,
+    'value': value,
+    'on': on,
+    'text': text,
+    'questionId': questionId,
+  };
+}
+
+class LiveLead {
+  const LiveLead({
+    required this.what,
+    this.index,
+    this.on,
+    this.personId,
+    this.questionId,
+    this.text,
+  });
+
+  factory LiveLead.fromJson(Map<String, dynamic> json) => LiveLead(
+    what: LiveLeadWhat.parse(json['what'] as String),
+    index: json['index'] as int?,
+    on: json['on'] as bool?,
+    personId: json['personId'] as String?,
+    questionId: json['questionId'] as String?,
+    text: json['text'] as String?,
+  );
+
+  final LiveLeadWhat what;
+  final int? index;
+  final bool? on;
+  final String? personId;
+  final String? questionId;
+  final String? text;
+
+  Map<String, dynamic> toJson() => {
+    'what': what.name,
+    'index': index,
+    'on': on,
+    'personId': personId,
+    'questionId': questionId,
+    'text': text,
+  };
+}
+
+class CallRequest {
+  const CallRequest({
+    this.table,
+  });
+
+  factory CallRequest.fromJson(Map<String, dynamic> json) => CallRequest(
+    table: json['table'] as int?,
+  );
+
+  final int? table;
+
+  Map<String, dynamic> toJson() => {
+    'table': table,
+  };
+}
+
+class CallPass {
+  const CallPass({
+    this.url,
+    this.token,
+    required this.room,
+  });
+
+  factory CallPass.fromJson(Map<String, dynamic> json) => CallPass(
+    url: json['url'] as String?,
+    token: json['token'] as String?,
+    room: json['room'] as String,
+  );
+
+  final String? url;
+  final String? token;
+  final String room;
+
+  Map<String, dynamic> toJson() => {
+    'url': url,
+    'token': token,
+    'room': room,
+  };
+}
+
+class RegisterRow {
+  const RegisterRow({
+    required this.person,
+    required this.status,
+    this.sure,
+    required this.spoke,
+  });
+
+  factory RegisterRow.fromJson(Map<String, dynamic> json) => RegisterRow(
+    person: Seat.fromJson(json['person'] as Map<String, dynamic>),
+    status: RegisterRowStatus.parse(json['status'] as String),
+    sure: json['sure'] as int?,
+    spoke: json['spoke'] as bool,
+  );
+
+  final Seat person;
+  final RegisterRowStatus status;
+  final int? sure;
+  final bool spoke;
+
+  Map<String, dynamic> toJson() => {
+    'person': person.toJson(),
+    'status': status.name,
+    'sure': sure,
+    'spoke': spoke,
+  };
+}
+
+class LogRow {
+  const LogRow({
+    required this.title,
+    required this.kind,
+    required this.at,
+    required this.hard,
+    required this.slides,
+    required this.question,
+    required this.options,
+    required this.tally,
+  });
+
+  factory LogRow.fromJson(Map<String, dynamic> json) => LogRow(
+    title: json['title'] as String,
+    kind: PlanStepKind.parse(json['kind'] as String),
+    at: DateTime.parse(json['at'] as String),
+    hard: json['hard'] as bool,
+    slides: [for (final e in json['slides'] as List) Slide.fromJson(e as Map<String, dynamic>)],
+    question: json['question'] as String,
+    options: [for (final e in json['options'] as List) e as String],
+    tally: [for (final e in json['tally'] as List) e as int],
+  );
+
+  final String title;
+  final PlanStepKind kind;
+  final DateTime at;
+  final bool hard;
+  final List<Slide> slides;
+  final String question;
+  final List<String> options;
+  final List<int> tally;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'kind': kind.name,
+    'at': at.toUtc().toIso8601String(),
+    'hard': hard,
+    'slides': [for (final e in slides) e.toJson()],
+    'question': question,
+    'options': options,
+    'tally': tally,
+  };
+}
+
+class ClassWrap {
+  const ClassWrap({
+    required this.time,
+    required this.startedAt,
+    required this.endedAt,
+    required this.register,
+    required this.questions,
+    required this.board,
+    required this.log,
+  });
+
+  factory ClassWrap.fromJson(Map<String, dynamic> json) => ClassWrap(
+    time: ClassTime.fromJson(json['time'] as Map<String, dynamic>),
+    startedAt: DateTime.parse(json['startedAt'] as String),
+    endedAt: DateTime.parse(json['endedAt'] as String),
+    register: [for (final e in json['register'] as List) RegisterRow.fromJson(e as Map<String, dynamic>)],
+    questions: [for (final e in json['questions'] as List) LiveQuestion.fromJson(e as Map<String, dynamic>)],
+    board: [for (final e in json['board'] as List) e as String],
+    log: [for (final e in json['log'] as List) LogRow.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final ClassTime time;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final List<RegisterRow> register;
+  final List<LiveQuestion> questions;
+  final List<String> board;
+  final List<LogRow> log;
+
+  Map<String, dynamic> toJson() => {
+    'time': time.toJson(),
+    'startedAt': startedAt.toUtc().toIso8601String(),
+    'endedAt': endedAt.toUtc().toIso8601String(),
+    'register': [for (final e in register) e.toJson()],
+    'questions': [for (final e in questions) e.toJson()],
+    'board': board,
+    'log': [for (final e in log) e.toJson()],
+  };
+}
+
+class RegisterMark {
+  const RegisterMark({
+    required this.personId,
+    required this.status,
+  });
+
+  factory RegisterMark.fromJson(Map<String, dynamic> json) => RegisterMark(
+    personId: json['personId'] as String,
+    status: RegisterRowStatus.parse(json['status'] as String),
+  );
+
+  final String personId;
+  final RegisterRowStatus status;
+
+  Map<String, dynamic> toJson() => {
+    'personId': personId,
+    'status': status.name,
+  };
+}
+
+class QuestionReply {
+  const QuestionReply({
+    required this.questionId,
+    required this.text,
+  });
+
+  factory QuestionReply.fromJson(Map<String, dynamic> json) => QuestionReply(
+    questionId: json['questionId'] as String,
+    text: json['text'] as String,
+  );
+
+  final String questionId;
+  final String text;
+
+  Map<String, dynamic> toJson() => {
+    'questionId': questionId,
+    'text': text,
+  };
+}
+
+class FinishClass {
+  const FinishClass({
+    required this.register,
+    required this.answers,
+  });
+
+  factory FinishClass.fromJson(Map<String, dynamic> json) => FinishClass(
+    register: [for (final e in json['register'] as List) RegisterMark.fromJson(e as Map<String, dynamic>)],
+    answers: [for (final e in json['answers'] as List) QuestionReply.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<RegisterMark> register;
+  final List<QuestionReply> answers;
+
+  Map<String, dynamic> toJson() => {
+    'register': [for (final e in register) e.toJson()],
+    'answers': [for (final e in answers) e.toJson()],
+  };
+}
+
+class ClassRecap {
+  const ClassRecap({
+    required this.time,
+    this.teacher,
+    required this.startedAt,
+    required this.endedAt,
+    required this.status,
+    required this.board,
+    required this.log,
+    required this.mine,
+    required this.questions,
+    required this.notes,
+  });
+
+  factory ClassRecap.fromJson(Map<String, dynamic> json) => ClassRecap(
+    time: ClassTime.fromJson(json['time'] as Map<String, dynamic>),
+    teacher: json['teacher'] as String?,
+    startedAt: DateTime.parse(json['startedAt'] as String),
+    endedAt: DateTime.parse(json['endedAt'] as String),
+    status: RegisterRowStatus.parse(json['status'] as String),
+    board: [for (final e in json['board'] as List) e as String],
+    log: [for (final e in json['log'] as List) LogRow.fromJson(e as Map<String, dynamic>)],
+    mine: [for (final e in json['mine'] as List) e as int?],
+    questions: [for (final e in json['questions'] as List) LiveQuestion.fromJson(e as Map<String, dynamic>)],
+    notes: json['notes'] as String,
+  );
+
+  final ClassTime time;
+  final String? teacher;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final RegisterRowStatus status;
+  final List<String> board;
+  final List<LogRow> log;
+  final List<int?> mine;
+  final List<LiveQuestion> questions;
+  final String notes;
+
+  Map<String, dynamic> toJson() => {
+    'time': time.toJson(),
+    'teacher': teacher,
+    'startedAt': startedAt.toUtc().toIso8601String(),
+    'endedAt': endedAt.toUtc().toIso8601String(),
+    'status': status.name,
+    'board': board,
+    'log': [for (final e in log) e.toJson()],
+    'mine': mine,
+    'questions': [for (final e in questions) e.toJson()],
+    'notes': notes,
   };
 }
 
@@ -1278,6 +2117,42 @@ abstract class ApiMethods {
   /// Where the academy receives money.
   Future<PaymentAccounts> getPaymentAccounts(String academyId) async =>
       PaymentAccounts.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/payment-accounts'));
+
+  /// A class as its teacher sees it.
+  Future<LiveRoom> getRoom(String classKey) async =>
+      LiveRoom.fromJson(await send('GET', '/classes/${Uri.encodeComponent(classKey)}/room'));
+
+  /// Change the plan for a class.
+  Future<LiveRoom> setPlan(String classKey, ClassPlan body, {String? key}) async =>
+      LiveRoom.fromJson(await send('PUT', '/classes/${Uri.encodeComponent(classKey)}/plan', body: body.toJson(), key: key));
+
+  /// Run the class: every student's screen follows.
+  Future<LiveRoom> leadClass(String classKey, LiveLead body, {String? key}) async =>
+      LiveRoom.fromJson(await send('POST', '/classes/${Uri.encodeComponent(classKey)}/lead', body: body.toJson(), key: key));
+
+  /// Be in the class, or leave. Sent every few seconds, and answers with the class as it is now.
+  Future<LiveClass> attendClass(String classKey, Here body, {String? key}) async =>
+      LiveClass.fromJson(await send('POST', '/classes/${Uri.encodeComponent(classKey)}/here', body: body.toJson(), key: key));
+
+  /// Vote, raise a hand, ask.
+  Future<LiveClass> actInClass(String classKey, LiveAct body, {String? key}) async =>
+      LiveClass.fromJson(await send('POST', '/classes/${Uri.encodeComponent(classKey)}/act', body: body.toJson(), key: key));
+
+  /// A short-lived pass for the sound and pictures.
+  Future<CallPass> callClass(String classKey, CallRequest body, {String? key}) async =>
+      CallPass.fromJson(await send('POST', '/classes/${Uri.encodeComponent(classKey)}/call', body: body.toJson(), key: key));
+
+  /// The register and what is left over, for the teacher.
+  Future<ClassWrap> getWrap(String classKey) async =>
+      ClassWrap.fromJson(await send('GET', '/classes/${Uri.encodeComponent(classKey)}/wrap'));
+
+  /// Save the register and send the recap.
+  Future<Ok> finishClass(String classKey, FinishClass body, {String? key}) async =>
+      Ok.fromJson(await send('POST', '/classes/${Uri.encodeComponent(classKey)}/finish', body: body.toJson(), key: key));
+
+  /// What happened, for a student.
+  Future<ClassRecap> getRecap(String classKey) async =>
+      ClassRecap.fromJson(await send('GET', '/classes/${Uri.encodeComponent(classKey)}/recap'));
 
   /// Change where the academy receives money.
   Future<PaymentAccounts> setPaymentAccounts(String academyId, PaymentAccounts body, {String? key}) async =>

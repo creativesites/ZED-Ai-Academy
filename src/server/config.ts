@@ -10,6 +10,6 @@ export function getConfig(channel?: string): T<typeof AppConfig> {
     // Google and Apple have their own rules for selling courses, so the store versions sell nothing.
     selling: channel === "direct",
     gateway: activeGateway() !== null,
-    liveClass: false,
+    liveClass: true,
   };
 }

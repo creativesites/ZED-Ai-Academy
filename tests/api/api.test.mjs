@@ -5,25 +5,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { call, get, ok, post, refused, token } from "./call.mjs";
 
-const API = process.env.API ?? "http://localhost:3100/api/v1", STACK = process.env.STACK ?? "http://127.0.0.1:5500";
-for (const u of [API, STACK]) assert.match(u, /^http:\/\/(localhost|127\.0\.0\.1):/, "These tests change data. Local only.");
 const FREE = "c0000000-0000-4000-8000-000000000001", PAID = "c0000000-0000-4000-8000-000000000002", DRAFT = "c0000000-0000-4000-8000-000000000003", ELSEWHERE = "c0000000-0000-4000-8000-000000000004";
 const lesson = (n) => `e0000000-0000-4000-8000-000000000${n}`, QUIZ = "a0000000-0000-4000-8000-000000000001", Q = ["b0000000-0000-4000-8000-000000000001", "b0000000-0000-4000-8000-000000000002"];
 
-const tokens = {};
-const token = async (user, seconds) => (await (await fetch(`${STACK}/dev/token?user=${user}&seconds=${seconds ?? 3600}`)).json()).token;
-async function call(user, method, path, body, headers = {}) {
-  if (user) headers.Authorization ??= `Bearer ${(tokens[user] ??= await token(user))}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(API + path, { method, headers, redirect: "manual", body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
-  const text = await res.text();
-  let json; try { json = JSON.parse(text); } catch { assert.fail(`${method} ${path} answered ${res.status} with ${text.slice(0, 200)}`); }
-  return { status: res.status, body: json };
-}
-const ok = async (...a) => { const r = await call(...a); assert.equal(r.status, 200, `${a[1]} ${a[2]}: ${JSON.stringify(r.body)}`); return r.body; };
-const refused = async (status, code, ...a) => { const r = await call(...a); assert.deepEqual([r.status, r.body.code], [status, code], JSON.stringify(r.body)); assert.ok(r.body.message); };
-const get = (user, path) => ok(user, "GET", path), post = (user, path, body, h) => ok(user, "POST", path, body, h);
 const sent = { method: "mtn", phone: "097 555 0115", reference: "MM 4471 2093" };
 const today = (user = "user_owner") => get(user, "/academies/org_kapiri/today");
 
@@ -186,8 +172,9 @@ test("payment accounts are replaced as a whole", async () => {
 });
 
 test("timetable shows only the student's own groups", async () => {
-  assert.ok([6, 7].includes((await get("user_chipo", "/timetable")).classes.length));
-  assert.equal((await get("user_paul", "/timetable")).classes.length, 0);
+  const times = async (who) => (await get(who, "/timetable")).classes.filter((c) => c.title === "Business 101").length;
+  assert.ok([6, 7].includes(await times("user_chipo")));
+  assert.equal(await times("user_paul"), 0);
 });
 
 test("bad input is refused politely", async () => {

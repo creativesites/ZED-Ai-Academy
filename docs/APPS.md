@@ -54,10 +54,23 @@ npm run test:api
 ```
 
 ```bash
-cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/lessons; do (cd $p && flutter test) || break; done
+cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/lessons packages/live; do (cd $p && flutter test) || break; done
 ```
 
-`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart`, which drives the real app against it.
+`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart` and `class_test.dart` (a whole live class), which drive the real app against it. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
+
+## Live classes
+
+The class itself (plan, votes, questions, hands, register, recap) is in `src/server/classes/` and works without a call. Sound and pictures come from [LiveKit](https://docs.livekit.io), either their cloud or a server of our own. Set these for the website, never in the apps:
+
+| Name | What it is |
+| --- | --- |
+| `LIVEKIT_URL` | Starts with `wss://` |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | From LiveKit. The secret stays on the server |
+
+On your computer, run `livekit-server --dev`, then start `dev:local` with `LIVEKIT_URL=ws://127.0.0.1:7880`, `LIVEKIT_API_KEY=devkey` and `LIVEKIT_API_SECRET=secret`. The sample academy has a "Pricing workshop" that starts ten minutes after `dev:local` does: plan and teach it as `teacher@example.com`, and join it as `chipo@example.com`, `natasha@example.com` or `kelvin@example.com`.
+
+In the apps it is all in `mobile/packages/live`: `Classroom` follows one class, `Call` is the only place that knows about LiveKit, and `LiveScope` keeps a class going while its person looks at something else.
 
 ## Payments
 
@@ -65,12 +78,15 @@ There is no payment company yet. A student sends the money, enters how, and the 
 
 ## Before the live site can serve the apps
 
-1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql` first, then deploy. The website's own checkout needs it too.
+1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql` and `20261230000000_live_classes.sql` first, then deploy. The website's own checkout needs the first one too.
 2. Turn on Clerk's Native API, and email codes.
 3. Set each academy's payment numbers, in the academy app under Academy.
+4. Set the three `LIVEKIT_` values. Without them classes run with no sound or pictures.
 
 ## Not built yet
 
-- Files, register, marking, Dr Tembo, the live class, the 3D worlds, course editing and iOS. Until then those parts open the website.
+- Files, register history, marking, Dr Tembo, the 3D worlds, course editing and iOS. Until then those parts open the website. `BUILD_PLAN.md` has the order.
+- Live classes have been tested on a computer and against a browser, not yet on a real phone or with many people at once.
+- Android may silence a class while the phone is locked or another app is open. It needs a service that shows "Class is on" in the notifications, which part 3 brings with reminders.
 - Clerk sign-in is written but has only been compiled, because it needs a real key.
 - Release builds are signed with the debug key. Make a real one before giving an Android file to anyone.
