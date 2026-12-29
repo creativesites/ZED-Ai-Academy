@@ -12,7 +12,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="CS Learn"
+        android:label="${appLabel}"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

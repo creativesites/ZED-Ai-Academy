@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
+import 'package:cs_sample/cs_sample.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -36,6 +37,19 @@ class Stage {
   final WidgetTester t;
   final wire = Wire();
   late Session session;
+
+  /// The sample version, which needs no server.
+  Future<void> openSample(Widget Function(Session) app, {required bool teaching}) async {
+    final auth = SampleAuth(teaching ? 'mercy' : 'chipo');
+    session = Session(
+      auth: auth,
+      store: Store.open('sample_${DateTime.now().millisecondsSinceEpoch}'),
+      api: SampleApi(teaching: teaching, auth: auth),
+      version: '0.1.0',
+    );
+    await session.open();
+    await t.pumpWidget(RepaintBoundary(child: app(session)));
+  }
 
   Future<void> open(Widget Function(Session) app, {required String store}) async {
     final auth = LocalAuth(Uri.parse(_stack));

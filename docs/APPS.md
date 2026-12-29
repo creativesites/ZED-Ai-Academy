@@ -36,6 +36,17 @@ Given with `--dart-define`:
 | `CS_CLERK_KEY` | Clerk's publishable key. Needed unless `CS_LOCAL` is set |
 | `CS_CHANNEL` | `direct` for downloads from our own site, which may sell. Leave it out for store versions, which sell nothing |
 | `CS_LOCAL` | The local stand-in. Refused in a release build |
+| `CS_SAMPLE` | `true` puts a made-up academy inside the app. See below |
+
+## The sample version
+
+For trying the apps on a phone with no server and no account. It opens signed in, others in a class are played for you, and it starts afresh each time. There is no sound or picture in its classes. It installs next to the real app.
+
+```bash
+cd mobile/apps/student && CS_SAMPLE=true flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=CS_SAMPLE=true --dart-define=CS_CHANNEL=direct
+```
+
+The same works in `apps/academy`. Don't run other `flutter` commands during a build: they rewrite a file it needs. The academy lives in `mobile/packages/sample`; when the API gains something, add it there too.
 
 ## Changing the API
 
@@ -54,10 +65,10 @@ npm run test:api
 ```
 
 ```bash
-cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/lessons packages/live; do (cd $p && flutter test) || break; done
+cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/lessons packages/live packages/sample; do (cd $p && flutter test) || break; done
 ```
 
-`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart` and `class_test.dart` (a whole live class), which drive the real app against it. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
+`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart` and `class_test.dart` (a whole live class), which drive the real app against it, and `sample_test.dart`, which needs no server. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
 
 ## Live classes
 

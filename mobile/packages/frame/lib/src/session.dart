@@ -15,6 +15,9 @@ abstract final class Env {
   /// `direct` when the app is not from Google's or Apple's store.
   static const channel = String.fromEnvironment('CS_CHANNEL', defaultValue: 'store');
 
+  /// A made-up academy inside the app, for trying it with no server and no account. Never set for a store.
+  static const sample = bool.fromEnvironment('CS_SAMPLE');
+
   static Auth auth() => localStack.isNotEmpty
       ? LocalAuth(Uri.parse(localStack))
       : clerkKey.isNotEmpty

@@ -57,7 +57,7 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
-      - run: for p in packages/api packages/data packages/design packages/lessons packages/live; do (cd "$p" && flutter test) || exit 1; done
+      - run: for p in packages/api packages/data packages/design packages/lessons packages/live packages/sample; do (cd "$p" && flutter test) || exit 1; done
       - run: for a in student academy; do (cd "apps/$a" && flutter build apk --debug) || exit 1; done
 
   windows:

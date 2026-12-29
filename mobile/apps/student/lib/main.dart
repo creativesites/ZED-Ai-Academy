@@ -12,6 +12,7 @@ void main() => runCsApp(
   welcome: 'Your courses, on your phone and your computer. Sign in with your email.',
   version: version,
   storeName: 'cs_learn',
+  teaching: false,
   router: studentRouter,
   art: const ThreeBooks(),
   wrap: (router, child) => LiveScope(go: router.push, child: child),

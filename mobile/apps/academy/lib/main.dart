@@ -11,6 +11,7 @@ void main() => runCsApp(
   welcome: 'For the people who run an academy and teach in it. Sign in with your email.',
   version: version,
   storeName: 'cs_academy',
+  teaching: true,
   router: academyRouter,
   wrap: (router, child) => LiveScope(go: router.push, child: child),
 );

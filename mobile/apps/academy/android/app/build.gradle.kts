@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Set together with --dart-define=CS_SAMPLE=true. The sample version installs next to the real one.
+val sample = System.getenv("CS_SAMPLE") == "true"
+
 android {
     namespace = "site.creativesites.cs_academy"
     compileSdk = flutter.compileSdkVersion
@@ -27,13 +30,21 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        if (sample) applicationIdSuffix = ".sample"
+        manifestPlaceholders["appLabel"] = if (sample) "CS Learn Academy Sample" else "CS Learn Academy"
     }
+
+    // The sample version is sent as a file, so it is squeezed. A store does that itself.
+    packaging { jniLibs { useLegacyPackaging = sample } }
 
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // Shrinking can remove code the call library needs, and only a real phone shows it. Turn on once tested on one.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

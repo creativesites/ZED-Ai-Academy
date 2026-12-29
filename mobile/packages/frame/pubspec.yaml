@@ -9,6 +9,7 @@ dependencies:
   cs_api:
   cs_data:
   cs_design:
+  cs_sample:
   go_router: ^18.2.1
   flutter_test:
     sdk: flutter

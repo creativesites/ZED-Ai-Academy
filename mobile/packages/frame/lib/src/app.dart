@@ -1,6 +1,7 @@
 import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
+import 'package:cs_sample/cs_sample.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ Future<void> runCsApp({
   required String version,
   required String storeName,
   required GoRouter Function() router,
+  required bool teaching,
   Widget? art,
   AppWrap? wrap,
 }) async {
@@ -21,15 +23,24 @@ Future<void> runCsApp({
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Geist'], await rootBundle.loadString('packages/cs_design/fonts/LICENSE.txt'));
   });
-  final auth = Env.auth();
+  final auth = Env.sample ? SampleAuth(teaching ? 'mercy' : 'chipo') : Env.auth();
   final session = Session(
     auth: auth,
-    store: Store.open(storeName),
-    api: Api(base: Uri.parse(Env.api), auth: auth),
+    store: Store.open(Env.sample ? '${storeName}_sample' : storeName),
+    api: Env.sample ? SampleApi(teaching: teaching, auth: auth) : Api(base: Uri.parse(Env.api), auth: auth),
     version: version,
   );
   await session.open();
-  runApp(CsApp(session: session, name: name, welcome: welcome, router: router, art: art, wrap: wrap));
+  runApp(
+    CsApp(
+      session: session,
+      name: name,
+      welcome: Env.sample ? 'This is the sample version. Any email and any 6 numbers will do.' : welcome,
+      router: router,
+      art: art,
+      wrap: wrap,
+    ),
+  );
 }
 
 /// Something that goes around every page and outlives them, like a class that is still on.
