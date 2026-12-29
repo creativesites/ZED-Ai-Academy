@@ -1,5 +1,7 @@
 # Architecture — CS Learn
 
+> **Out of date.** Describes the original plan. A proposal for the apps, backend and build order is in [APPS_ARCHITECTURE.md](APPS_ARCHITECTURE.md).
+
 ## Overview
 
 A Next.js App Router monolith backed by Supabase. No separate backend service — all server logic lives in Next.js Server Components, Server Actions, and API Routes.

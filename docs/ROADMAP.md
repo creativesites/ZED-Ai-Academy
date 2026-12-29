@@ -1,5 +1,7 @@
 # Roadmap — CS Learn
 
+> **Out of date.** Describes the original plan. A proposal for the apps, backend and build order is in [APPS_ARCHITECTURE.md](APPS_ARCHITECTURE.md).
+
 Solo build. Ship something learners can actually use at each phase before moving to the next.
 
 ---
