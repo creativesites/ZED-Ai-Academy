@@ -1,0 +1,16 @@
+name: cs_lessons
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  cs_api:
+  cs_design:
+  html: ^0.15.8
+  url_launcher: ^6.3.3
+  youtube_player_iframe: ^6.0.4
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

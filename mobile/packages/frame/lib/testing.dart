@@ -1,0 +1,123 @@
+/// Drives a real app against the local stand-in (`npm run dev:local`). Only for integration tests.
+library;
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:cs_api/cs_api.dart';
+import 'package:cs_data/cs_data.dart';
+import 'package:cs_design/cs_design.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+
+import 'cs_frame.dart';
+
+const _stack = String.fromEnvironment('CS_LOCAL', defaultValue: 'http://127.0.0.1:5500');
+const _api = String.fromEnvironment('CS_API', defaultValue: 'http://localhost:3100/api/v1');
+const _shots = String.fromEnvironment('CS_SHOTS');
+
+/// The internet, with a switch.
+class Wire extends http.BaseClient {
+  final _real = http.Client();
+  bool on = true;
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) => on ? _real.send(request) : Future.error(http.ClientException('off'));
+}
+
+/// Talks to the server as someone else, to play the other side.
+Api apiAs(String user) => Api(
+  base: Uri.parse(_api),
+  auth: LocalAuth(Uri.parse(_stack), userId: user),
+);
+
+class Stage {
+  Stage(this.t);
+  final WidgetTester t;
+  final wire = Wire();
+  late Session session;
+
+  Future<void> open(Widget Function(Session) app, {required String store}) async {
+    final auth = LocalAuth(Uri.parse(_stack));
+    session = Session(
+      auth: auth,
+      store: Store.open('test_$store'),
+      api: Api(base: Uri.parse(_api), auth: auth, client: wire),
+      version: '0.1.0',
+    )..config = const AppConfig(minVersion: '0.1.0', selling: true, gateway: false, liveClass: false);
+    await session.open();
+    await t.pumpWidget(RepaintBoundary(child: app(session)));
+  }
+
+  void size(double w, double h, {bool dark = false}) {
+    t.view.physicalSize = Size(w * 2, h * 2);
+    t.view.devicePixelRatio = 2;
+    t.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
+  }
+
+  /// Waits for the real server, up to ten seconds.
+  Future<void> see(Finder f) async {
+    for (var i = 0; i < 100; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      if (f.evaluate().isNotEmpty) return;
+    }
+    await shot('stuck');
+    fail('Never appeared: $f. On screen: ${words()}');
+  }
+
+  /// Waits for something, scrolling down the page to it when it isn't in view.
+  Future<void> reach(Finder f) async {
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      if (f.evaluate().isNotEmpty) return;
+      final page = find.byType(Scrollable).hitTestable();
+      if (i > 8 && i % 3 == 0 && page.evaluate().isNotEmpty) await t.drag(page.last, const Offset(0, -350), warnIfMissed: false);
+    }
+    return see(f);
+  }
+
+  Future<void> gone(Finder f) async {
+    for (var i = 0; i < 100 && f.evaluate().isNotEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(f, findsNothing);
+  }
+
+  List<String> words() => [for (final w in t.widgetList<RichText>(find.byType(RichText).hitTestable())) w.text.toPlainText()];
+
+  Future<void> tap(Object what) async {
+    final f = what is Finder ? what : find.text('$what');
+    await reach(f);
+    await t.ensureVisible(f.last);
+    // Something may lie over it for a moment, like a message.
+    for (var i = 0; i < 100 && f.hitTestable().evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(f.hitTestable().last);
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> type(Object where, String text) async {
+    final f = where is Finder ? where : find.byKey(ValueKey('$where'));
+    await see(f);
+    await t.ensureVisible(f);
+    await t.enterText(f, text);
+    await t.pump();
+  }
+
+  Future<void> signIn(String person) async {
+    await type('email', '$person@example.com');
+    await tap('Send me a code');
+    await type('code', '123456');
+  }
+
+  Future<void> shot(String name) async {
+    if (_shots.isEmpty) return;
+    await t.pump(const Duration(milliseconds: 500));
+    final box = t.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
+    final image = await box.toImage(pixelRatio: 2);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  }
+}

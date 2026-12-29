@@ -1,0 +1,12 @@
+include: package:flutter_lints/flutter.yaml
+analyzer:
+  language:
+    strict-casts: true
+  exclude:
+    - "**/*.g.dart"
+linter:
+  rules:
+    unawaited_futures: true
+    prefer_single_quotes: true
+formatter:
+  page_width: 160

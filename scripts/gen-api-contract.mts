@@ -170,7 +170,7 @@ for (const [name, e] of list) {
   ].join("\n");
 }
 const dartFile = [
-  "// Generated from src/server/contract.ts by `npm run contract`. Do not edit.",
+  "// Generated from src/server/contract.ts by `npm run contract`. Do not edit.\n// dart format off",
   enumCode,
   classes,
   "/// Every request the apps can make.",

@@ -12,7 +12,7 @@ insert into company_members(company_id,profile_id,role,status,joined_at) values
  ('org_kapiri','user_chipo','learner','active',now()),('org_kapiri','user_paul','learner','active',now()),
  ('org_ndola','user_other','company_admin','active',now()) on conflict do nothing;
 insert into courses(id,slug,title,description,level,instructor_id,status,price_type,price_amount,company_id,is_public_marketplace) values
- ('c0000000-0000-4000-8000-000000000001','pricing-with-confidence','Pricing with confidence','Set a price that pays you properly, and say it without apologising.','beginner','user_teacher','published','free',null,'org_kapiri',false),
+ ('c0000000-0000-4000-8000-000000000001','pricing-with-confidence','Pricing with confidence','Set a price that pays you properly, and say it without apologising.','beginner','user_teacher','published','free',null,'org_kapiri',true),
  ('c0000000-0000-4000-8000-000000000002','sell-on-whatsapp','Sell on WhatsApp','Turn chats into orders, and orders into regular customers.','beginner','user_teacher','published','one_time',250,'org_kapiri',true),
  ('c0000000-0000-4000-8000-000000000003','cash-before-profit','Cash before profit','Why a busy shop can still run out of money.','intermediate','user_teacher','draft','one_time',180,'org_kapiri',false),
  ('c0000000-0000-4000-8000-000000000004','first-website','Your first website','Put one clear page online this week.','beginner','user_other','published','one_time',300,'org_ndola',false);

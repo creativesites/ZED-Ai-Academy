@@ -1,0 +1,37 @@
+import 'package:cs_api/cs_api.dart';
+import 'package:flutter/foundation.dart';
+
+/// One thing the apps show: where it is saved, how to read it, and how to get it again.
+@immutable
+class Doc<T> {
+  const Doc(this.key, this.parse, this.fetch);
+  final String key;
+  final T Function(Map<String, dynamic>) parse;
+  final Future<Map<String, dynamic>> Function(Api) fetch;
+
+  @override
+  bool operator ==(Object other) => other is Doc && other.key == key;
+  @override
+  int get hashCode => key.hashCode;
+}
+
+abstract final class Docs {
+  static final me = Doc('me', Me.fromJson, (a) async => (await a.getMe()).toJson());
+  static final notices = Doc('notices', NoticeList.fromJson, (a) async => (await a.getNotices()).toJson());
+
+  static final myCourses = Doc('courses', CourseList.fromJson, (a) async => (await a.getMyCourses()).toJson());
+  static final catalogue = Doc('catalogue', CourseList.fromJson, (a) async => (await a.browseCourses()).toJson());
+  static final timetable = Doc('timetable', ClassList.fromJson, (a) async => (await a.getTimetable()).toJson());
+  static Doc<CourseDetail> course(String id) => Doc('course:$id', CourseDetail.fromJson, (a) async => (await a.getCourse(id)).toJson());
+  static Doc<Lesson> lesson(String id) => Doc('lesson:$id', Lesson.fromJson, (a) async => (await a.getLesson(id)).toJson());
+  static Doc<Checkout> checkout(String id) => Doc('checkout:$id', Checkout.fromJson, (a) async => (await a.getCheckout(id)).toJson());
+
+  static Doc<Today> today(String academy) => Doc('today:$academy', Today.fromJson, (a) async => (await a.getToday(academy)).toJson());
+  static Doc<AcademyCourseList> academyCourses(String academy) =>
+      Doc('academy-courses:$academy', AcademyCourseList.fromJson, (a) async => (await a.getAcademyCourses(academy)).toJson());
+  static Doc<PeoplePage> people(String academy) => Doc('people:$academy', PeoplePage.fromJson, (a) async => (await a.getPeople(academy)).toJson());
+  static Doc<PersonDetail> person(String academy, String id) =>
+      Doc('person:$academy:$id', PersonDetail.fromJson, (a) async => (await a.getPerson(academy, id)).toJson());
+  static Doc<PaymentAccounts> accounts(String academy) =>
+      Doc('accounts:$academy', PaymentAccounts.fromJson, (a) async => (await a.getPaymentAccounts(academy)).toJson());
+}

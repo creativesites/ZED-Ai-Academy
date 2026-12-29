@@ -1,6 +1,6 @@
 # Apps architecture and build plan
 
-Status: **proposal, 29 December 2026.** Replaces the target in `ARCHITECTURE.md` and the phases in `ROADMAP.md`, which describe an earlier plan. Design references: `design/worlds/guided` (student) and `design/worlds/academy` (academy).
+Status: **agreed, and being built. 29 December 2026.** Stage 1 and most of stage 2 are in `mobile/` and `src/app/api/v1/`; `APPS.md` says how to run them and what is still open. Replaces the target in `ARCHITECTURE.md` and the phases in `ROADMAP.md`, which describe an earlier plan. Design references: `design/worlds/guided` (student) and `design/worlds/academy` (academy).
 
 ## In short
 
@@ -94,7 +94,7 @@ A local database (`drift`) holds courses, files, notes and progress. Screens rea
 
 **Recommendation:** the store versions sell nothing at launch. Students sign in and find what they or their academy already bought on the web. The "Unlock" steps in the library design then appear only in the direct downloads. Android and desktop come first. iOS follows, probably with in-app purchase for individual sales, because Apple's rule for apps used on several platforms expects the same items to be sold in the app too.
 
-**The processor needs settling now.** PayChangu's documentation shows only Malawian kwacha for mobile money. The code charges Zambian kwacha. Flutterwave documents Zambian mobile money. Only `src/lib/payments/` has to change.
+**There is no payment company yet.** The student sends the money themselves, says how, and the academy confirms it arrived. Confirming opens the course. When a company is chosen, it goes behind the `Gateway` interface in `src/lib/payments/gateway.ts`, and confirms the same orders without anyone checking by hand. The PayChangu code was removed.
 
 ### 8. AI keys stay on the server
 
@@ -116,13 +116,14 @@ The apps use the tutor API that exists. For spoken sessions the server gives the
       design/          colours, type, components, academy tinting
       api/             generated client, auth, retry queue
       data/            local database and sync
+      frame/           what both apps share: starting, sign-in, loading and offline
       lessons/         shows every lesson block type
       live/            call and class state
       tutor/           Dr Tembo sessions
       worlds/          3D rooms (student only)
 ```
 
-State with Riverpod, navigation with go_router. Design tokens are one JSON file that produces the Flutter theme and the website's CSS variables.
+Screens watch the local database directly, so no state library was needed. Navigation uses go_router. The design tokens are in `packages/design`; sharing them with the website waits for the new website.
 
 ## Build order
 
@@ -137,7 +138,7 @@ Four small throwaway tests, in any order.
 | 3D | The library room, with one animated character, holds 30 frames a second on a cheap Android phone for ten minutes without overheating, and opens on Windows |
 | Sign-in | Clerk works on Android and Windows, and our API accepts the token |
 | Call | Android and Windows are in one LiveKit room with our own layout, over a weak connection. Data use and cost for a 25-person hour are written down |
-| Payment | One real payment in Zambian kwacha, by MTN and by Airtel, reaches our webhook |
+| Payment | Later, when a payment company is chosen: one real payment in Zambian kwacha, by MTN and by Airtel, reaches our webhook |
 
 ### Stage 1: foundations
 
@@ -200,12 +201,11 @@ The course studio with the 3D book. iOS release. Then the website is redesigned 
 
 ## Needs the founder
 
-1. Agree to Flutter for the student app, in place of Godot.
-2. Agree to LiveKit for calls.
-3. Agree to sell nothing inside the store versions at launch.
-4. Ask PayChangu whether it can collect Zambian kwacha from MTN and Airtel, or open a Flutterwave account.
-5. Get one cheap Android phone for testing, and open Google Play and Apple developer accounts.
-6. Choose the first academy to work with.
+1. Confirm that the store versions sell nothing at launch. They are built that way for now.
+2. Choose a payment company when ready. Nothing waits for it.
+3. Choose where LiveKit runs: their hosting, or our own server.
+4. Get one cheap Android phone for testing, and open Google Play and Apple developer accounts.
+5. Choose the first academy to work with.
 
 ## Sources
 

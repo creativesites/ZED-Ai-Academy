@@ -1,4 +1,5 @@
 // Generated from src/server/contract.ts by `npm run contract`. Do not edit.
+// dart format off
 
 enum MembershipRole {
   owner,

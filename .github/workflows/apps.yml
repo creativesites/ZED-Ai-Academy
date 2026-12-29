@@ -1,0 +1,73 @@
+name: Apps and API
+
+on:
+  pull_request:
+    paths: [mobile/**, src/**, supabase/**, scripts/**, contracts/**, tests/**, package.json, package-lock.json, .github/workflows/apps.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { PGHOST: localhost, PGPORT: "5432", PGUSER: postgres }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run contract -- --check
+      - run: npm run test:server && npm run test:payments && npm run test:tutor
+      - name: Get PostgREST
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download v13.0.7 -R PostgREST/postgrest -p '*linux-static-x86-64.tar.xz' -O - | tar xJ -C "$RUNNER_TEMP"
+          echo "POSTGREST=$RUNNER_TEMP/postgrest" >> "$GITHUB_ENV"
+      - name: Test the API against a real database
+        run: |
+          npm run dev:local > stack.log 2>&1 &
+          for i in $(seq 90); do curl -sf -m 5 -o /dev/null http://localhost:3100/api/v1/config && break; sleep 1; done
+          npm run test:api || { tail -50 stack.log; exit 1; }
+
+  apps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: for p in packages/api packages/data packages/design packages/lessons; do (cd "$p" && flutter test) || exit 1; done
+      - run: for a in student academy; do (cd "apps/$a" && flutter build apk --debug) || exit 1; done
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - run: flutter build windows --debug
+        working-directory: mobile/apps/student
+      - run: flutter build windows --debug
+        working-directory: mobile/apps/academy
