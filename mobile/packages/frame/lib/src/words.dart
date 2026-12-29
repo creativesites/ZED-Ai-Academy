@@ -33,6 +33,18 @@ String day(DateTime at, {DateTime? now}) {
   };
 }
 
+/// 1 is Monday.
+String weekday(int n) => _days[n - 1];
+
+/// "Thursday 1 January", with the year when it is far off. Takes a date, or a time to show in the phone's own zone.
+String longDate(String at, {DateTime? now}) {
+  final t = DateTime.parse(at).toLocal();
+  return '${_days[t.weekday - 1]} ${t.day} ${_months[t.month - 1]}${t.difference(now ?? DateTime.now()).inDays.abs() < 180 ? '' : ' ${t.year}'}';
+}
+
+/// "January 2027".
+String month(DateTime at) => '${_months[at.toLocal().month - 1]} ${at.toLocal().year}';
+
 String capital(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 /// "1 lesson", "4 lessons". Pass [many] when adding an s isn't enough.

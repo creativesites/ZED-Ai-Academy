@@ -5,6 +5,8 @@ import 'package:cs_frame/cs_frame.dart';
 import 'package:cs_live/cs_live.dart';
 import 'package:go_router/go_router.dart';
 
+import 'fields.dart';
+
 /// After class: check the register, answer what is left, and send the recap.
 class FinishPage extends StatefulWidget {
   const FinishPage({required this.classKey, required this.academyId, super.key});
@@ -17,7 +19,7 @@ class _FinishPageState extends State<FinishPage> {
   ClassWrap? _wrap;
   Object? _problem;
   bool _busy = false;
-  final _marks = <String, RegisterRowStatus>{}, _answers = <String, TextEditingController>{};
+  final _marks = <String, RegisterMarkStatus>{}, _answers = <String, TextEditingController>{};
 
   @override
   void initState() {
@@ -88,8 +90,8 @@ class _FinishPageState extends State<FinishPage> {
       );
     }
     final done = w.time.state == ClassTimeState.done;
-    RegisterRowStatus mark(RegisterRow r) => _marks[r.person.id] ?? r.status;
-    int n(RegisterRowStatus s) => w.register.where((r) => mark(r) == s).length;
+    RegisterMarkStatus mark(RegisterRow r) => _marks[r.person.id] ?? r.status;
+    int n(RegisterMarkStatus s) => w.register.where((r) => mark(r) == s).length;
     final unsure = [
       for (final r in w.register)
         if (r.sure == 2) r.person.name,
@@ -123,21 +125,22 @@ class _FinishPageState extends State<FinishPage> {
             'Register',
             w.register.isEmpty
                 ? 'Nobody is in this class’s group yet.'
-                : '${n(RegisterRowStatus.here)} here, ${n(RegisterRowStatus.late)} late, ${n(RegisterRowStatus.away)} away',
+                : '${n(RegisterMarkStatus.here)} here, ${n(RegisterMarkStatus.late)} late, ${n(RegisterMarkStatus.away)} away',
           ),
           for (final r in w.register)
             Padding(
               key: ValueKey(r.person.id),
               padding: const EdgeInsets.only(bottom: 10),
-              child: _Line(
-                person: r.person,
+              child: NameLine(
+                face: Face(r.person, size: 36),
+                name: r.person.name,
                 end: done
                     ? Text(capital(r.status.name), style: context.quiet)
                     : Semantics(
                         container: true,
                         label: r.person.name,
                         child: Segments(
-                          items: const {RegisterRowStatus.here: 'Here', RegisterRowStatus.late: 'Late', RegisterRowStatus.away: 'Away'},
+                          items: const {RegisterMarkStatus.here: 'Here', RegisterMarkStatus.late: 'Late', RegisterMarkStatus.away: 'Away'},
                           value: mark(r),
                           onChanged: (v) => setState(() => _marks[r.person.id] = v),
                         ),
@@ -192,34 +195,5 @@ class _FinishPageState extends State<FinishPage> {
         ],
       ),
     );
-  }
-}
-
-/// A name with something beside it, or under it when the words are large.
-class _Line extends StatelessWidget {
-  const _Line({required this.person, required this.end});
-  final Seat person;
-  final Widget end;
-  @override
-  Widget build(BuildContext context) {
-    final big = MediaQuery.textScalerOf(context).scale(10) > 12;
-    final name = Row(
-      children: [
-        Face(person, size: 36),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(person.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium),
-        ),
-      ],
-    );
-    return big
-        ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [name, end])
-        : Row(
-            children: [
-              Expanded(child: name),
-              const SizedBox(width: 8),
-              end,
-            ],
-          );
   }
 }

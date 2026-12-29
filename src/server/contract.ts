@@ -193,7 +193,18 @@ export const PeoplePage = z.object({ people: z.array(PersonRow), total: z.int() 
 export const PersonCourse = z.object({
   id, title: z.string(), access: Access, lessonCount: z.int(), doneCount: z.int(),
 }).meta({ id: "PersonCourse" });
-export const PersonDetail = z.object({ row: PersonRow, courses: z.array(PersonCourse) }).meta({ id: "PersonDetail" });
+export const RegisterStatus = z.enum(["here", "late", "away"]);
+export const RegisterMark = z.object({ personId: id, status: RegisterStatus }).meta({ id: "RegisterMark" });
+export const PersonAttendance = z.object({
+  here: z.int(), late: z.int(), away: z.int(),
+  /** Newest first. */
+  latest: z.array(z.object({
+    /** Null when the website didn't say which class it was. */
+    registerId: z.string().nullable(),
+    title: z.string(), at: when, status: RegisterStatus,
+  }).meta({ id: "AttendedClass" })),
+}).meta({ id: "PersonAttendance" });
+export const PersonDetail = z.object({ row: PersonRow, courses: z.array(PersonCourse), attendance: PersonAttendance }).meta({ id: "PersonDetail" });
 
 export const CourseList = z.object({ courses: z.array(CourseCard) }).meta({ id: "CourseList" });
 export const AcademyCourseList = z.object({ courses: z.array(AcademyCourse) }).meta({ id: "AcademyCourseList" });
@@ -457,7 +468,6 @@ export const CallPass = z.object({
   url: z.string().nullable(), token: z.string().nullable(), room: z.string(),
 }).meta({ id: "CallPass" });
 
-export const RegisterStatus = z.enum(["here", "late", "away"]);
 export const RegisterRow = z.object({ person: Seat, status: RegisterStatus, sure: z.int().nullable(), spoke: z.boolean() }).meta({ id: "RegisterRow" });
 /** One part of the class, as it happened. */
 export const LogRow = z.object({
@@ -471,7 +481,7 @@ export const ClassWrap = z.object({
   register: z.array(RegisterRow), questions: z.array(LiveQuestion), board: z.array(z.string()), log: z.array(LogRow),
 }).meta({ id: "ClassWrap" });
 export const FinishClass = z.object({
-  register: z.array(z.object({ personId: id, status: RegisterStatus }).meta({ id: "RegisterMark" })).max(500),
+  register: z.array(RegisterMark).max(500),
   answers: z.array(z.object({ questionId: uuid, text: text(1000) }).meta({ id: "QuestionReply" })).max(200),
 }).meta({ id: "FinishClass" });
 export const ClassRecap = z.object({
@@ -481,6 +491,50 @@ export const ClassRecap = z.object({
   mine: z.array(z.int().nullable()),
   questions: z.array(LiveQuestion), notes: z.string(),
 }).meta({ id: "ClassRecap" });
+
+// ---- the timetable, for the academy ----
+
+/** Clock times are Zambian, as people say them: "18:00". */
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+export const TimetableEntry = z.object({
+  id, title: z.string(), topic: z.string().nullable(), groupId: z.string().nullable(), group: z.string().nullable(), teacher: PersonRef.nullable(),
+  /** 1 is Monday, 7 is Sunday. Null when it happens once. */
+  weekday: z.int().nullable(),
+  /** When it happens once: 2027-01-31. */
+  date: z.string().nullable(),
+  start: z.string(), end: z.string(),
+  /** The next one that isn't off. */
+  next: ClassTime.nullable(),
+}).meta({ id: "TimetableEntry" });
+export const TimetableEntries = z.object({ entries: z.array(TimetableEntry), teachers: z.array(PersonRef) }).meta({ id: "TimetableEntries" });
+export const EntryPage = z.object({
+  entry: TimetableEntry,
+  /** The next four weeks of a weekly class. */
+  coming: z.array(z.object({ time: ClassTime, off: z.boolean() }).meta({ id: "ComingClass" })),
+}).meta({ id: "EntryPage" });
+export const EntryDraft = z.object({
+  title: text(120), topic: z.string().trim().max(300).nullable(), groupId: uuid.nullable(), teacherId: id.nullable(),
+  /** One of these two. */
+  weekday: z.int().min(1).max(7).nullable(), date: z.iso.date().nullable(),
+  start: clock, end: clock,
+}).meta({ id: "EntryDraft" });
+export const ClassOff = z.object({ off: z.boolean() }).meta({ id: "ClassOff" });
+
+export const PastRegister = z.object({
+  id, title: z.string(), group: z.string().nullable(), at: when, here: z.int(), late: z.int(), away: z.int(),
+  /** The class to finish first: its register hasn't been checked yet. */
+  finish: z.string().nullable(),
+}).meta({ id: "PastRegister" });
+export const PastRegisterList = z.object({ registers: z.array(PastRegister), more: z.boolean() }).meta({ id: "PastRegisterList" });
+export const PastRegisterPage = z.object({
+  register: PastRegister,
+  people: z.array(z.object({
+    person: PersonRef,
+    /** Null when nobody has said. */
+    status: RegisterStatus.nullable(),
+  }).meta({ id: "PastRegisterRow" })),
+}).meta({ id: "PastRegisterPage" });
+export const RegisterMarks = z.object({ marks: z.array(RegisterMark).max(2000) }).meta({ id: "RegisterMarks" });
 
 export type EndpointDef = {
   method: "GET" | "POST" | "PUT" | "DELETE";
@@ -549,6 +603,15 @@ export const endpoints = define({
   getPeople: { method: "GET", path: "/academies/{academyId}/people", summary: "People, 50 at a time", query: ["q", "skip"], response: PeoplePage },
   getPerson: { method: "GET", path: "/academies/{academyId}/people/{personId}", summary: "One person and their courses", response: PersonDetail },
   giveCourse: { method: "POST", path: "/academies/{academyId}/enrolments", summary: "Give a member a course", body: GiveCourse, response: PersonDetail },
+  getEntries: { method: "GET", path: "/academies/{academyId}/timetable", summary: "Every weekly class, and one-off classes to come", response: TimetableEntries },
+  addEntry: { method: "POST", path: "/academies/{academyId}/timetable", summary: "Put a class on the timetable, and tell the students", body: EntryDraft, response: EntryPage },
+  getEntry: { method: "GET", path: "/entries/{entryId}", summary: "One entry and its next classes", response: EntryPage },
+  changeEntry: { method: "PUT", path: "/entries/{entryId}", summary: "Change an entry. Plans already made move with it", body: EntryDraft, response: EntryPage },
+  removeEntry: { method: "DELETE", path: "/entries/{entryId}", summary: "Take it off the timetable. Registers and recaps stay", response: Ok },
+  setClassOff: { method: "POST", path: "/classes/{classKey}/off", summary: "Call off one class, or put it back", body: ClassOff, response: EntryPage },
+  getRegisters: { method: "GET", path: "/academies/{academyId}/registers", summary: "Classes that were held, newest first", query: ["before"], response: PastRegisterList },
+  getRegister: { method: "GET", path: "/registers/{registerId}", summary: "Who came to one class", response: PastRegisterPage },
+  saveRegister: { method: "PUT", path: "/registers/{registerId}", summary: "Correct a register", body: RegisterMarks, response: PastRegisterPage },
   getPaymentAccounts: { method: "GET", path: "/academies/{academyId}/payment-accounts", summary: "Where the academy receives money", response: PaymentAccounts },
   getRoom: { method: "GET", path: "/classes/{classKey}/room", summary: "A class as its teacher sees it", response: LiveRoom },
   setPlan: { method: "PUT", path: "/classes/{classKey}/plan", summary: "Change the plan for a class", body: ClassPlan, response: LiveRoom },

@@ -14,12 +14,17 @@ class _Asked {
 ///
 /// What the others do depends only on how long a part has been on, so nothing runs in the background.
 class SampleClass {
-  SampleClass(this.api, this.id, this.title, this.topic, this.startsAt, {this.group, List<Json>? plan}) : _plan = plan ?? _starting(topic);
+  SampleClass(this.api, this.id, this.title, this.topic, this.startsAt, {List<Json>? plan}) : _own = plan, endsAt = startsAt.add(const Duration(hours: 1));
   final SampleApi api;
-  final String id, title, topic;
-  final String? group;
-  final DateTime startsAt;
-  List<Json> _plan;
+  final String id;
+  String title, topic;
+  String? group;
+  DateTime startsAt, endsAt;
+
+  /// Until someone changes it, the plan follows the topic.
+  List<Json>? _own;
+  List<Json> get _plan => _own ?? _starting(topic);
+  set _plan(List<Json> p) => _own = p;
 
   static List<Json> _starting(String topic) => [
     for (final (kind, title, minutes) in [('talk', 'Welcome', 5), ('slides', topic, 35), ('questions', 'Questions', 15), ('close', 'Before you go', 5)])
@@ -53,6 +58,7 @@ class SampleClass {
   final _asked = <_Asked>[];
   Json _marks = {};
 
+  bool get touched => _started != null;
   bool get over => _ended != null;
   bool get _on => _started != null && !over;
   Json get _now => _plan[_step];
@@ -66,7 +72,7 @@ class SampleClass {
     'group': group,
     'topic': topic,
     'startsAt': api.at(startsAt),
-    'endsAt': api.at(startsAt.add(const Duration(hours: 1))),
+    'endsAt': api.at(endsAt),
     'key': id,
     'state': over
         ? 'ended'
@@ -204,6 +210,7 @@ class SampleClass {
           ..answered = true;
       }
     }
+    api.timetable.held(this, _marks);
     if (!_teaching) api.notify('class_recap', 'Recap: $topic', 'What the class did, and your notes.', classKey: id);
   }
 
@@ -347,8 +354,7 @@ class SampleClass {
 
   // ---- what the app sees ----
 
-  bool get _canStart =>
-      _started == null && api.now().isAfter(startsAt.subtract(const Duration(minutes: 30))) && api.now().isBefore(startsAt.add(const Duration(hours: 1)));
+  bool get _canStart => _started == null && api.now().isAfter(startsAt.subtract(const Duration(minutes: 30))) && api.now().isBefore(endsAt);
   int? _sure(String who) {
     final close = _log.where((l) => l['kind'] == 'close').lastOrNull;
     return _answers[close?['id']]?[who];

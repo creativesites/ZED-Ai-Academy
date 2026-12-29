@@ -54,6 +54,31 @@ void main() {
     expect((await api.getTimetable()).recaps, hasLength(1));
   });
 
+  test('an academy changes its timetable and corrects a register', () async {
+    final api = open(teaching: true);
+    final academy = (await api.getMe()).memberships.single.academy.id;
+    expect((await api.getEntries(academy)).entries, hasLength(5));
+    const draft = EntryDraft(title: 'Bookkeeping', topic: null, groupId: null, teacherId: 'joseph', weekday: 3, date: null, start: '10:00', end: '11:30');
+    final made = await api.addEntry(academy, draft);
+    expect((made.coming.length, made.entry.teacher!.name), (4, 'Joseph Zulu'));
+    final off = await api.setClassOff(made.coming.first.time.key, const ClassOff(off: true));
+    expect((off.coming.first.off, off.entry.next!.key), (true, made.coming[1].time.key));
+    expect((await api.getRoom(made.coming[1].time.key)).live.time.title, 'Bookkeeping');
+    await api.removeEntry(made.entry.id);
+    expect((await api.getEntries(academy)).entries, hasLength(5));
+
+    final register = (await api.getRegisters(academy)).registers.first;
+    expect((register.here, register.late, register.away), (3, 1, 1));
+    final saved = await api.saveRegister(
+      register.id,
+      const RegisterMarks(
+        marks: [RegisterMark(personId: 'paul', status: RegisterMarkStatus.here)],
+      ),
+    );
+    expect(saved.register.away, 0);
+    expect((await api.getPerson(academy, 'paul')).attendance.here, 2);
+  });
+
   test('an academy confirms money and teaches a class', () async {
     final api = open(teaching: true);
     final academy = (await api.getMe()).memberships.single.academy.id;

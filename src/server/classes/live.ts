@@ -9,7 +9,8 @@ import { must, type Db } from "../db";
 import { ApiError, conflict, notAllowed, notFound } from "../errors";
 import { iso } from "../shapes";
 import { callPass, closeCall, roomName, setVoices, tell } from "./call";
-import { occurrences } from "./occurrences";
+import { occurrences, wallTime } from "./occurrences";
+import { fromSite, writeMarks } from "./registers";
 import { canStart, classKey, dealTables, emptiest, FORGOTTEN_MS, GONE_MS, LATE_MS, problem, readKey, startingPlan, tally, tidy, type Step } from "./rules";
 import { schedules } from "./timetable";
 
@@ -46,10 +47,12 @@ const time = (c: Row): T<typeof ClassTime> => ({
 
 /** The class, and whether this person teaches here. Anyone who shouldn't know about it is told it doesn't exist. */
 async function find(db: Db, userId: string, key: string): Promise<{ c: Row; staff: boolean }> {
-  const { scheduleId, startsAt } = readKey(key);
+  const { scheduleId, startsAt } = readKey(key), gone = notFound("That class");
   const saved = await must(db.from("live_classes").select(COLUMNS).eq("schedule_id", scheduleId).eq("starts_at", startsAt.toISOString()).maybeSingle());
-  const c = saved ? await stopForgotten(db, read(saved)) : await planned(db, scheduleId, startsAt);
-  const gone = notFound("That class");
+  if (saved?.status === "off") throw gone;
+  // A plan for a class that is no longer on the timetable leads nowhere.
+  const fresh = !saved || saved.status === "planned" ? await planned(db, scheduleId, startsAt) : null;
+  const c = saved ? await stopForgotten(db, read(saved)) : fresh!;
   if (await canInTenant("tenant.run", c.company_id, userId)) return { c, staff: true };
   const [member, inGroup] = await Promise.all([
     must(db.from("company_members").select("companies!inner(status)").eq("company_id", c.company_id).eq("profile_id", userId).eq("status", "active").maybeSingle()),
@@ -250,7 +253,7 @@ export async function leadClass(db: Db, userId: string, key: string, a: T<typeof
     }
     if (!c.plan.length || c.plan.some(problem)) throw conflict("plan_unfinished", "Finish the plan first.");
     const saved = await save(db, c);
-    const session = await must(db.from("classroom_sessions").insert({ company_id: c.company_id, schedule_id: c.schedule_id, cohort_id: c.group_id, room_name: `live-${saved.id}`, started_at: at }).select("id").single());
+    const session = await must(db.from("classroom_sessions").insert({ company_id: c.company_id, schedule_id: c.schedule_id, cohort_id: c.group_id, title: c.title, room_name: `live-${saved.id}`, started_at: at }).select("id").single());
     // Two teachers pressing at once: one of them starts it, and both are in.
     const won = await must(db.from("live_classes").update({
       status: "on", leader_id: userId, session_id: session!.id, started_at: at, step: 0, step_at: at, slide: 0, shown: false, log: enter([], c.plan[0], at),
@@ -421,7 +424,6 @@ export async function getWrap(db: Db, userId: string, key: string): Promise<T<ty
   };
 }
 
-const SITE_STATUS = { here: "present", late: "late", away: "absent" } as const;
 export async function finish(db: Db, userId: string, key: string, body: T<typeof FinishClass>) {
   const c = await lead(db, userId, key);
   if (c.status === "done") return { ok: true };
@@ -429,12 +431,8 @@ export async function finish(db: Db, userId: string, key: string, body: T<typeof
   const [all, { people }] = await Promise.all([roster(db, c), inside(db, c)]);
   const said = new Map(body.register.map((r) => [r.personId, r.status]));
   const register = all.map((p) => ({ id: p.id, status: said.get(p.id) ?? registerStatus(c, people.get(p.id)) }));
-  const date = new Date(Date.parse(c.starts_at) + 2 * 3_600_000).toISOString().slice(0, 10); // Zambia
-  if (register.length) {
-    await must(db.from("student_attendance").upsert(register.map((r) => ({
-      company_id: c.company_id, schedule_id: c.schedule_id, profile_id: r.id, session_id: c.session_id, date, status: SITE_STATUS[r.status],
-    })), { onConflict: "schedule_id,profile_id,date" }));
-  }
+  const held = await must(db.from("classroom_sessions").select("schedule_id").eq("id", c.session_id!).single());
+  await writeMarks(db, { companyId: c.company_id, scheduleId: held!.schedule_id, sessionId: c.session_id!, date: wallTime(c.starts_at).date }, register.map((r) => ({ personId: r.id, status: r.status })));
   for (const a of body.answers) await must(db.from("live_class_questions").update({ answer: a.text, answered_at: new Date().toISOString() }).eq("class_id", c.id!).eq("id", a.questionId));
   // Only the one who finishes it sends the recap.
   const won = await must(db.from("live_classes").update({ status: "done" }).eq("id", c.id!).eq("status", "ended").select("id"));
@@ -452,12 +450,11 @@ export async function getRecap(db: Db, userId: string, key: string): Promise<T<t
   if (c.status !== "done") throw conflict("no_recap", "The recap isn't ready yet.");
   const [{ live }, { people, answers }, mark] = await Promise.all([
     view(db, c, userId, false), inside(db, c),
-    must(db.from("student_attendance").select("status").match({ schedule_id: c.schedule_id, profile_id: userId, session_id: c.session_id }).maybeSingle()),
+    must(db.from("student_attendance").select("status").match({ profile_id: userId, session_id: c.session_id }).maybeSingle()),
   ]);
-  const status = Object.entries(SITE_STATUS).find(([, s]) => s === mark?.status)?.[0] as T<typeof RegisterStatus> | undefined;
   return {
     time: live.time, teacher: live.teacher?.name ?? null, startedAt: iso(c.started_at!), endedAt: iso(c.ended_at!), board: c.board,
-    status: status ?? registerStatus(c, people.get(userId)), notes: live.me.notes, log: logRows(c, answers),
+    status: fromSite(mark?.status) ?? registerStatus(c, people.get(userId)), notes: live.me.notes, log: logRows(c, answers),
     mine: c.log.map((l) => answers.find((a) => a.profile_id === userId && a.step_id === l.stepId)?.value ?? null),
     questions: live.questions.filter((q) => q.mine || q.answered),
   };

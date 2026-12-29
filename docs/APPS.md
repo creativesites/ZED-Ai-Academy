@@ -98,13 +98,22 @@ In the apps it is all in `mobile/packages/live`: `Classroom` follows one class, 
 - An open room asks for a small `stamp` every 5 seconds and fetches messages only when it changed.
 - Words written with no connection are kept and sent later, once. Files need a connection.
 
+## Timetable and registers
+
+PostgREST sees two links between `class_schedules` and `companies`, so write `companies!company_id(...)`. The group column is `group_id`, not `cohort_id`.
+
+- The academy's side is `src/server/classes/entries.ts` (the website's `class_schedules`) and `registers.ts` (`classroom_sessions` and `student_attendance`). Times are Zambian clock times.
+- One class of a weekly entry can be called off. That is a `live_classes` row with the status `off`. The apps and the website's reminders respect it; the website's own timetable page still shows the class.
+- When an entry moves, plans made for its next classes move with it. Students are told when a class is new, moved, off or stopped.
+- `20270101000000_timetable_and_registers.sql` keeps registers and recaps when an entry is deleted. Before it, deleting a class on the website deleted every register that came from it.
+
 ## Payments
 
 There is no payment company yet. A student sends the money, enters how, and the order waits as `pending`. The owner or an admin confirms it in Today, which opens the course, or says it can't be found. Both can be undone. Teachers never see payments. To add a company later, implement `Gateway` in `src/lib/payments/gateway.ts`.
 
 ## Before the live site can serve the apps
 
-1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql`, `20261230000000_live_classes.sql` and `20261231000000_messages.sql` first, then deploy. The website's own checkout needs the first one too.
+1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql`, `20261230000000_live_classes.sql`, `20261231000000_messages.sql` and `20270101000000_timetable_and_registers.sql` first, then deploy. The website's own checkout needs the first one too.
 2. Turn on Clerk's Native API, and email codes.
 3. Set each academy's payment numbers, in the academy app under Academy.
 4. Set the three `LIVEKIT_` values. Without them classes run with no sound or pictures.

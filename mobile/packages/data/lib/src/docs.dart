@@ -41,6 +41,13 @@ abstract final class Docs {
   static Doc<ClassFileList> academyFiles(String academy) =>
       Doc('academy-files:$academy', ClassFileList.fromJson, (a) async => (await a.getAcademyFiles(academy)).toJson());
 
+  static Doc<TimetableEntries> entries(String academy) =>
+      Doc('entries:$academy', TimetableEntries.fromJson, (a) async => (await a.getEntries(academy)).toJson());
+  static Doc<EntryPage> entry(String id) => Doc('entry:$id', EntryPage.fromJson, (a) async => (await a.getEntry(id)).toJson());
+  static Doc<PastRegisterList> registers(String academy) =>
+      Doc('registers:$academy', PastRegisterList.fromJson, (a) async => (await a.getRegisters(academy)).toJson());
+  static Doc<PastRegisterPage> register(String id) => Doc('register:$id', PastRegisterPage.fromJson, (a) async => (await a.getRegister(id)).toJson());
+
   static Doc<Today> today(String academy) => Doc('today:$academy', Today.fromJson, (a) async => (await a.getToday(academy)).toJson());
   static Doc<AcademyCourseList> academyCourses(String academy) =>
       Doc('academy-courses:$academy', AcademyCourseList.fromJson, (a) async => (await a.getAcademyCourses(academy)).toJson());

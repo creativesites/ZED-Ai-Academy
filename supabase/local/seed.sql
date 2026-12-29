@@ -93,4 +93,16 @@ insert into classroom_messages(id,channel_id,company_id,user_id,content,attachme
  ('98000000-0000-4000-8000-000000000003','97000000-0000-4000-8000-000000000001','org_kapiri','user_teacher','Yes, the same evening. This is last week''s.','[{"name":"Notes from Monday.txt","url":"org_kapiri/notes.txt","size":31}]','98000000-0000-4000-8000-000000000002',now()-interval '25 hours'),
  ('98000000-0000-4000-8000-000000000004','97000000-0000-4000-8000-000000000002','org_kapiri','user_kelvin','Is transport part of the cost if I walk to the market?','[]',null,now()-interval '2 hours'),
  ('98000000-0000-4000-8000-000000000005','97000000-0000-4000-8000-000000000003','org_kapiri','user_teacher','Bring one thing you sell tomorrow.','[]',null,now()-interval '1 hour');
+-- Classes that were held, with their registers. The first came from an entry that is still in the table but over.
+insert into class_schedules(id,company_id,title,starts_at,ends_at,is_recurring,instructor_id) values
+ ('92000000-0000-4000-8000-000000000020','org_kapiri','Shop visit',now()-interval '6 days',now()-interval '6 days'+interval '2 hours',false,'user_teacher');
+insert into classroom_sessions(id,company_id,schedule_id,cohort_id,room_name,started_at,ended_at) values
+ ('99000000-0000-4000-8000-000000000001','org_kapiri','92000000-0000-4000-8000-000000000020',null,'shop-visit',now()-interval '6 days',now()-interval '6 days'+interval '2 hours'),
+ ('99000000-0000-4000-8000-000000000002','org_kapiri','92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000001','business-101',now()-interval '4 days',now()-interval '4 days'+interval '1 hour'),
+ ('99000000-0000-4000-8000-000000000003','org_ndola',null,null,'ndola',now()-interval '3 days',now()-interval '3 days'+interval '1 hour');
+insert into student_attendance(company_id,schedule_id,session_id,profile_id,status,date) values
+ ('org_kapiri','92000000-0000-4000-8000-000000000020','99000000-0000-4000-8000-000000000001','user_chipo','present',(now()-interval '6 days')::date),
+ ('org_kapiri','92000000-0000-4000-8000-000000000020','99000000-0000-4000-8000-000000000001','user_paul','absent',(now()-interval '6 days')::date),
+ ('org_kapiri','92000000-0000-4000-8000-000000000020','99000000-0000-4000-8000-000000000001','user_kelvin','late',(now()-interval '6 days')::date),
+ ('org_kapiri','92000000-0000-4000-8000-000000000001','99000000-0000-4000-8000-000000000002','user_chipo','late',(now()-interval '4 days')::date);
 commit;

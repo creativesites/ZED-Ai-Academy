@@ -30,8 +30,8 @@ class RecapPage extends StatelessWidget {
             Text([r.time.title, day(r.startedAt), if (r.teacher != null) 'with ${r.teacher}'].join(', '), style: context.quiet),
             const SizedBox(height: 6),
             Text(switch (r.status) {
-              RegisterRowStatus.here => 'You were there.',
-              RegisterRowStatus.late => 'You came in late.',
+              RegisterMarkStatus.here => 'You were there.',
+              RegisterMarkStatus.late => 'You came in late.',
               _ => 'You missed this one. Here’s what the class did.',
             }, style: context.quiet),
             if (r.board.isNotEmpty) ...[head('On the board'), for (final b in r.board) BoardLine(b)],

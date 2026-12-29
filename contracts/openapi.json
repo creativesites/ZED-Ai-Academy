@@ -2070,6 +2070,427 @@
     }
    }
   },
+  "/academies/{academyId}/timetable": {
+   "get": {
+    "operationId": "getEntries",
+    "summary": "Every weekly class, and one-off classes to come",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimetableEntries"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "addEntry",
+    "summary": "Put a class on the timetable, and tell the students",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntryDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntryPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/entries/{entryId}": {
+   "get": {
+    "operationId": "getEntry",
+    "summary": "One entry and its next classes",
+    "parameters": [
+     {
+      "name": "entryId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntryPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "changeEntry",
+    "summary": "Change an entry. Plans already made move with it",
+    "parameters": [
+     {
+      "name": "entryId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntryDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntryPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "removeEntry",
+    "summary": "Take it off the timetable. Registers and recaps stay",
+    "parameters": [
+     {
+      "name": "entryId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/classes/{classKey}/off": {
+   "post": {
+    "operationId": "setClassOff",
+    "summary": "Call off one class, or put it back",
+    "parameters": [
+     {
+      "name": "classKey",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClassOff"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntryPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/registers": {
+   "get": {
+    "operationId": "getRegisters",
+    "summary": "Classes that were held, newest first",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "before",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PastRegisterList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/registers/{registerId}": {
+   "get": {
+    "operationId": "getRegister",
+    "summary": "Who came to one class",
+    "parameters": [
+     {
+      "name": "registerId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PastRegisterPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "saveRegister",
+    "summary": "Correct a register",
+    "parameters": [
+     {
+      "name": "registerId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterMarks"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PastRegisterPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/academies/{academyId}/payment-accounts": {
    "get": {
     "operationId": "getPaymentAccounts",
@@ -3820,6 +4241,96 @@
     ],
     "additionalProperties": false
    },
+   "RegisterMark": {
+    "type": "object",
+    "properties": {
+     "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "here",
+       "late",
+       "away"
+      ]
+     }
+    },
+    "required": [
+     "personId",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "AttendedClass": {
+    "type": "object",
+    "properties": {
+     "registerId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "here",
+       "late",
+       "away"
+      ]
+     }
+    },
+    "required": [
+     "registerId",
+     "title",
+     "at",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "PersonAttendance": {
+    "type": "object",
+    "properties": {
+     "here": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "late": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "away": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "latest": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AttendedClass"
+      }
+     }
+    },
+    "required": [
+     "here",
+     "late",
+     "away",
+     "latest"
+    ],
+    "additionalProperties": false
+   },
    "PersonDetail": {
     "type": "object",
     "properties": {
@@ -3831,11 +4342,15 @@
       "items": {
        "$ref": "#/components/schemas/PersonCourse"
       }
+     },
+     "attendance": {
+      "$ref": "#/components/schemas/PersonAttendance"
      }
     },
     "required": [
      "row",
-     "courses"
+     "courses",
+     "attendance"
     ],
     "additionalProperties": false
    },
@@ -6141,29 +6656,6 @@
     ],
     "additionalProperties": false
    },
-   "RegisterMark": {
-    "type": "object",
-    "properties": {
-     "personId": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64
-     },
-     "status": {
-      "type": "string",
-      "enum": [
-       "here",
-       "late",
-       "away"
-      ]
-     }
-    },
-    "required": [
-     "personId",
-     "status"
-    ],
-    "additionalProperties": false
-   },
    "QuestionReply": {
     "type": "object",
     "properties": {
@@ -6286,6 +6778,390 @@
      "mine",
      "questions",
      "notes"
+    ],
+    "additionalProperties": false
+   },
+   "TimetableEntry": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "topic": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "groupId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "group": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "teacher": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "weekday": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "date": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "start": {
+      "type": "string"
+     },
+     "end": {
+      "type": "string"
+     },
+     "next": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClassTime"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "topic",
+     "groupId",
+     "group",
+     "teacher",
+     "weekday",
+     "date",
+     "start",
+     "end",
+     "next"
+    ],
+    "additionalProperties": false
+   },
+   "TimetableEntries": {
+    "type": "object",
+    "properties": {
+     "entries": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TimetableEntry"
+      }
+     },
+     "teachers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PersonRef"
+      }
+     }
+    },
+    "required": [
+     "entries",
+     "teachers"
+    ],
+    "additionalProperties": false
+   },
+   "ComingClass": {
+    "type": "object",
+    "properties": {
+     "time": {
+      "$ref": "#/components/schemas/ClassTime"
+     },
+     "off": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "time",
+     "off"
+    ],
+    "additionalProperties": false
+   },
+   "EntryPage": {
+    "type": "object",
+    "properties": {
+     "entry": {
+      "$ref": "#/components/schemas/TimetableEntry"
+     },
+     "coming": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ComingClass"
+      }
+     }
+    },
+    "required": [
+     "entry",
+     "coming"
+    ],
+    "additionalProperties": false
+   },
+   "EntryDraft": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "groupId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "teacherId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "weekday": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 7
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "start": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+     },
+     "end": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+     }
+    },
+    "required": [
+     "title",
+     "topic",
+     "groupId",
+     "teacherId",
+     "weekday",
+     "date",
+     "start",
+     "end"
+    ],
+    "additionalProperties": false
+   },
+   "ClassOff": {
+    "type": "object",
+    "properties": {
+     "off": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "off"
+    ],
+    "additionalProperties": false
+   },
+   "PastRegister": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "group": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "here": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "late": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "away": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "finish": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "group",
+     "at",
+     "here",
+     "late",
+     "away",
+     "finish"
+    ],
+    "additionalProperties": false
+   },
+   "PastRegisterList": {
+    "type": "object",
+    "properties": {
+     "registers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PastRegister"
+      }
+     },
+     "more": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "registers",
+     "more"
+    ],
+    "additionalProperties": false
+   },
+   "PastRegisterRow": {
+    "type": "object",
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonRef"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "here",
+         "late",
+         "away"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "person",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "PastRegisterPage": {
+    "type": "object",
+    "properties": {
+     "register": {
+      "$ref": "#/components/schemas/PastRegister"
+     },
+     "people": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PastRegisterRow"
+      }
+     }
+    },
+    "required": [
+     "register",
+     "people"
+    ],
+    "additionalProperties": false
+   },
+   "RegisterMarks": {
+    "type": "object",
+    "properties": {
+     "marks": {
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RegisterMark"
+      }
+     }
+    },
+    "required": [
+     "marks"
     ],
     "additionalProperties": false
    }

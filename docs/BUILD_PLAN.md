@@ -50,7 +50,7 @@ The class and the call are separate. Votes, slides and questions go through our 
 | --- | --- | --- |
 | a | Homework and files: set, answer with words, a link, a file or photos of paper, mark, ask for another try. Files stay on the phone once opened | Done |
 | b | Messages: the rooms the website already has, with replies, files and unread counts | Done |
-| c | Timetable editing, and every past register | Next |
+| c | Timetable editing, and every past register | Done |
 | d | Reminders made by the phone itself, and a class that keeps its sound when the phone is locked | |
 
 It uses the tables the website already uses, so homework set in one shows in the other.

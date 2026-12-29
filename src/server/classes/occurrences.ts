@@ -45,3 +45,29 @@ export function dayOf(now: Date): [Date, Date] {
   const start = Date.parse(`${new Date(now.getTime() + 2 * 3_600_000).toISOString().slice(0, 10)}T00:00:00${OFFSET}`);
   return [new Date(start), new Date(start + DAY)];
 }
+
+/** The date and time on a clock in Zambia. */
+export function wallTime(at: string | Date): { date: string; time: string } {
+  const local = new Date(new Date(at).getTime() + 2 * 3_600_000).toISOString();
+  return { date: local.slice(0, 10), time: local.slice(11, 16) };
+}
+
+/** When a class on this date starts and ends. One that ends at or before its start ends the next day. */
+export function place(date: string, start: string, end: string): [number, number] {
+  const from = Date.parse(`${date}T${start}:00${OFFSET}`), to = Date.parse(`${date}T${end}:00${OFFSET}`);
+  return [from, to <= from ? to + DAY : to];
+}
+
+/** The Monday of a class's week, in Zambia. */
+export function weekOf(at: string): string {
+  const day = new Date(`${wallTime(at).date}T00:00:00Z`);
+  return new Date(day.getTime() - ((day.getUTCDay() || 7) - 1) * DAY).toISOString().slice(0, 10);
+}
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+/** "Every Thursday, 18:00 to 19:30", or "Thursday 1 January, 18:00 to 19:30". */
+export function whenWords(r: Pick<ScheduleRow, "is_recurring" | "day_of_week" | "start_time_only" | "end_time_only" | "starts_at" | "ends_at">): string {
+  if (r.is_recurring && r.day_of_week && r.start_time_only && r.end_time_only) return `Every ${DAYS[r.day_of_week - 1]}, ${r.start_time_only.slice(0, 5)} to ${r.end_time_only.slice(0, 5)}`;
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Lusaka" }).format(new Date(r.starts_at)).replace(",", "");
+  return `${day}, ${wallTime(r.starts_at).time} to ${wallTime(r.ends_at).time}`;
+}

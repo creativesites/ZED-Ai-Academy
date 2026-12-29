@@ -112,6 +112,8 @@ class _NewsState extends State<_News> {
                     ? () => context.push('/homework/${n.homeworkId}')
                     : n.roomId != null
                     ? () => context.push('/messages/${n.roomId}')
+                    : n.type == 'class_schedule'
+                    ? () => context.go('/timetable')
                     : n.courseId == null
                     ? null
                     : () => context.go('/course/${n.courseId}'),

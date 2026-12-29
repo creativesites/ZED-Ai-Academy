@@ -20,6 +20,7 @@ class TeachingPage extends StatelessWidget {
         Semantics(header: true, child: Text('Teaching', style: context.text.headlineMedium)),
         const SizedBox(height: 20),
         for (final (icon, title, note, path) in [
+          (Icons.calendar_today_outlined, 'Timetable', 'When each class is', '/timetable'),
           (
             Icons.edit_note_rounded,
             'Homework',
@@ -27,6 +28,7 @@ class TeachingPage extends StatelessWidget {
             '/homework',
           ),
           (Icons.folder_outlined, 'Files', 'Notes, worksheets and links', '/files'),
+          (Icons.fact_check_outlined, 'Registers', 'Who came to each class', '/registers'),
           (Icons.auto_stories_outlined, 'Courses', 'What you have, and who is on it', '/courses'),
         ])
           Padding(

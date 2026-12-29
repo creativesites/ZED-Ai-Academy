@@ -6,6 +6,7 @@ import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
 import 'package:go_router/go_router.dart';
 
+import 'registers.dart';
 import 'router.dart';
 
 class PeoplePageView extends StatefulWidget {
@@ -214,7 +215,7 @@ class PersonPage extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              Text('Courses', style: context.text.titleMedium),
+              Semantics(header: true, child: Text('Courses', style: context.text.titleMedium)),
               const SizedBox(height: 8),
               if (d.courses.isEmpty) Text('None yet.', style: context.quiet),
               for (final c in d.courses)
@@ -249,6 +250,7 @@ class PersonPage extends StatelessWidget {
                   ),
                 ),
               ],
+              if (d.row.role == MembershipRole.student) ...[const SizedBox(height: 28), AttendancePart(d.attendance)],
             ],
           );
         },

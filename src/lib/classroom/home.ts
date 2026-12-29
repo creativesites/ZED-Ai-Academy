@@ -152,7 +152,7 @@ export async function loadClassroomHome(
       supabase
         .from("class_schedules")
         .select(
-          "id, title, schedule_type, is_recurring, day_of_week, start_time_only, end_time_only, starts_at, topics_covered, cohort_id"
+          "id, title, schedule_type, is_recurring, day_of_week, start_time_only, end_time_only, starts_at, topics_covered, cohort_id:group_id"
         )
         .eq("company_id", company.id),
       supabase

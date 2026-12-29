@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayOf, occurrences, type ScheduleRow } from "./occurrences.ts";
+import { dayOf, occurrences, place, wallTime, weekOf, whenWords, type ScheduleRow } from "./occurrences.ts";
 
 const weekly = (over: Partial<ScheduleRow>): ScheduleRow => ({
   id: "a", company_id: "c", title: "Business 101", topics_covered: null, group: null, is_recurring: true,
@@ -33,4 +33,14 @@ test("one-off classes use their own dates, and everything is in order", () => {
 
 test("the day starts at midnight in Zambia", () => {
   assert.deepEqual(dayOf(at("2026-12-29T22:15:00Z")).map((d) => d.toISOString()), ["2026-12-29T22:00:00.000Z", "2026-12-30T22:00:00.000Z"]);
+});
+
+test("times are Zambian, and a week starts on Monday", () => {
+  assert.deepEqual(wallTime("2027-01-31T22:30:00Z"), { date: "2027-02-01", time: "00:30" });
+  assert.deepEqual(place("2027-01-31", "22:30", "00:30").map((t) => new Date(t).toISOString()), ["2027-01-31T20:30:00.000Z", "2027-01-31T22:30:00.000Z"]);
+  assert.equal(weekOf("2027-01-31T21:00:00Z"), "2027-01-25"); // Sunday night
+  assert.equal(weekOf("2027-01-31T22:00:00Z"), "2027-02-01"); // midnight, so Monday
+  const once = { is_recurring: false, day_of_week: null, start_time_only: null, end_time_only: null, starts_at: "2027-01-31T16:00:00Z", ends_at: "2027-01-31T17:30:00Z" };
+  assert.equal(whenWords(once), "Sunday 31 January, 18:00 to 19:30");
+  assert.equal(whenWords({ ...once, is_recurring: true, day_of_week: 4, start_time_only: "18:00:00", end_time_only: "19:30:00" }), "Every Thursday, 18:00 to 19:30");
 });

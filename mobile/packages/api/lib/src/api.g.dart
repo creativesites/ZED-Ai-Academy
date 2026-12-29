@@ -71,6 +71,17 @@ enum AcademyCourseStatus {
   static AcademyCourseStatus parse(String value) => values.asNameMap()[value] ?? unknown;
 }
 
+enum RegisterMarkStatus {
+  here,
+  late,
+  away,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static RegisterMarkStatus parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
 enum PaymentDecisionDecision {
   confirm,
   notFound,
@@ -183,17 +194,6 @@ enum LiveLeadWhat {
   unknown;
 
   static LiveLeadWhat parse(String value) => values.asNameMap()[value] ?? unknown;
-}
-
-enum RegisterRowStatus {
-  here,
-  late,
-  away,
-
-  /// A value added after this app was built.
-  unknown;
-
-  static RegisterRowStatus parse(String value) => values.asNameMap()[value] ?? unknown;
 }
 
 
@@ -1181,23 +1181,103 @@ class PersonCourse {
   };
 }
 
+class RegisterMark {
+  const RegisterMark({
+    required this.personId,
+    required this.status,
+  });
+
+  factory RegisterMark.fromJson(Map<String, dynamic> json) => RegisterMark(
+    personId: json['personId'] as String,
+    status: RegisterMarkStatus.parse(json['status'] as String),
+  );
+
+  final String personId;
+  final RegisterMarkStatus status;
+
+  Map<String, dynamic> toJson() => {
+    'personId': personId,
+    'status': status.name,
+  };
+}
+
+class AttendedClass {
+  const AttendedClass({
+    this.registerId,
+    required this.title,
+    required this.at,
+    required this.status,
+  });
+
+  factory AttendedClass.fromJson(Map<String, dynamic> json) => AttendedClass(
+    registerId: json['registerId'] as String?,
+    title: json['title'] as String,
+    at: DateTime.parse(json['at'] as String),
+    status: RegisterMarkStatus.parse(json['status'] as String),
+  );
+
+  final String? registerId;
+  final String title;
+  final DateTime at;
+  final RegisterMarkStatus status;
+
+  Map<String, dynamic> toJson() => {
+    'registerId': registerId,
+    'title': title,
+    'at': at.toUtc().toIso8601String(),
+    'status': status.name,
+  };
+}
+
+class PersonAttendance {
+  const PersonAttendance({
+    required this.here,
+    required this.late,
+    required this.away,
+    required this.latest,
+  });
+
+  factory PersonAttendance.fromJson(Map<String, dynamic> json) => PersonAttendance(
+    here: json['here'] as int,
+    late: json['late'] as int,
+    away: json['away'] as int,
+    latest: [for (final e in json['latest'] as List) AttendedClass.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final int here;
+  final int late;
+  final int away;
+  final List<AttendedClass> latest;
+
+  Map<String, dynamic> toJson() => {
+    'here': here,
+    'late': late,
+    'away': away,
+    'latest': [for (final e in latest) e.toJson()],
+  };
+}
+
 class PersonDetail {
   const PersonDetail({
     required this.row,
     required this.courses,
+    required this.attendance,
   });
 
   factory PersonDetail.fromJson(Map<String, dynamic> json) => PersonDetail(
     row: PersonRow.fromJson(json['row'] as Map<String, dynamic>),
     courses: [for (final e in json['courses'] as List) PersonCourse.fromJson(e as Map<String, dynamic>)],
+    attendance: PersonAttendance.fromJson(json['attendance'] as Map<String, dynamic>),
   );
 
   final PersonRow row;
   final List<PersonCourse> courses;
+  final PersonAttendance attendance;
 
   Map<String, dynamic> toJson() => {
     'row': row.toJson(),
     'courses': [for (final e in courses) e.toJson()],
+    'attendance': attendance.toJson(),
   };
 }
 
@@ -2839,13 +2919,13 @@ class RegisterRow {
 
   factory RegisterRow.fromJson(Map<String, dynamic> json) => RegisterRow(
     person: Seat.fromJson(json['person'] as Map<String, dynamic>),
-    status: RegisterRowStatus.parse(json['status'] as String),
+    status: RegisterMarkStatus.parse(json['status'] as String),
     sure: json['sure'] as int?,
     spoke: json['spoke'] as bool,
   );
 
   final Seat person;
-  final RegisterRowStatus status;
+  final RegisterMarkStatus status;
   final int? sure;
   final bool spoke;
 
@@ -2941,26 +3021,6 @@ class ClassWrap {
   };
 }
 
-class RegisterMark {
-  const RegisterMark({
-    required this.personId,
-    required this.status,
-  });
-
-  factory RegisterMark.fromJson(Map<String, dynamic> json) => RegisterMark(
-    personId: json['personId'] as String,
-    status: RegisterRowStatus.parse(json['status'] as String),
-  );
-
-  final String personId;
-  final RegisterRowStatus status;
-
-  Map<String, dynamic> toJson() => {
-    'personId': personId,
-    'status': status.name,
-  };
-}
-
 class QuestionReply {
   const QuestionReply({
     required this.questionId,
@@ -3020,7 +3080,7 @@ class ClassRecap {
     teacher: json['teacher'] as String?,
     startedAt: DateTime.parse(json['startedAt'] as String),
     endedAt: DateTime.parse(json['endedAt'] as String),
-    status: RegisterRowStatus.parse(json['status'] as String),
+    status: RegisterMarkStatus.parse(json['status'] as String),
     board: [for (final e in json['board'] as List) e as String],
     log: [for (final e in json['log'] as List) LogRow.fromJson(e as Map<String, dynamic>)],
     mine: [for (final e in json['mine'] as List) e as int?],
@@ -3032,7 +3092,7 @@ class ClassRecap {
   final String? teacher;
   final DateTime startedAt;
   final DateTime endedAt;
-  final RegisterRowStatus status;
+  final RegisterMarkStatus status;
   final List<String> board;
   final List<LogRow> log;
   final List<int?> mine;
@@ -3050,6 +3110,302 @@ class ClassRecap {
     'mine': mine,
     'questions': [for (final e in questions) e.toJson()],
     'notes': notes,
+  };
+}
+
+class TimetableEntry {
+  const TimetableEntry({
+    required this.id,
+    required this.title,
+    this.topic,
+    this.groupId,
+    this.group,
+    this.teacher,
+    this.weekday,
+    this.date,
+    required this.start,
+    required this.end,
+    this.next,
+  });
+
+  factory TimetableEntry.fromJson(Map<String, dynamic> json) => TimetableEntry(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    topic: json['topic'] as String?,
+    groupId: json['groupId'] as String?,
+    group: json['group'] as String?,
+    teacher: json['teacher'] == null ? null : PersonRef.fromJson(json['teacher'] as Map<String, dynamic>),
+    weekday: json['weekday'] as int?,
+    date: json['date'] as String?,
+    start: json['start'] as String,
+    end: json['end'] as String,
+    next: json['next'] == null ? null : ClassTime.fromJson(json['next'] as Map<String, dynamic>),
+  );
+
+  final String id;
+  final String title;
+  final String? topic;
+  final String? groupId;
+  final String? group;
+  final PersonRef? teacher;
+  final int? weekday;
+  final String? date;
+  final String start;
+  final String end;
+  final ClassTime? next;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'topic': topic,
+    'groupId': groupId,
+    'group': group,
+    'teacher': teacher?.toJson(),
+    'weekday': weekday,
+    'date': date,
+    'start': start,
+    'end': end,
+    'next': next?.toJson(),
+  };
+}
+
+class TimetableEntries {
+  const TimetableEntries({
+    required this.entries,
+    required this.teachers,
+  });
+
+  factory TimetableEntries.fromJson(Map<String, dynamic> json) => TimetableEntries(
+    entries: [for (final e in json['entries'] as List) TimetableEntry.fromJson(e as Map<String, dynamic>)],
+    teachers: [for (final e in json['teachers'] as List) PersonRef.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<TimetableEntry> entries;
+  final List<PersonRef> teachers;
+
+  Map<String, dynamic> toJson() => {
+    'entries': [for (final e in entries) e.toJson()],
+    'teachers': [for (final e in teachers) e.toJson()],
+  };
+}
+
+class ComingClass {
+  const ComingClass({
+    required this.time,
+    required this.off,
+  });
+
+  factory ComingClass.fromJson(Map<String, dynamic> json) => ComingClass(
+    time: ClassTime.fromJson(json['time'] as Map<String, dynamic>),
+    off: json['off'] as bool,
+  );
+
+  final ClassTime time;
+  final bool off;
+
+  Map<String, dynamic> toJson() => {
+    'time': time.toJson(),
+    'off': off,
+  };
+}
+
+class EntryPage {
+  const EntryPage({
+    required this.entry,
+    required this.coming,
+  });
+
+  factory EntryPage.fromJson(Map<String, dynamic> json) => EntryPage(
+    entry: TimetableEntry.fromJson(json['entry'] as Map<String, dynamic>),
+    coming: [for (final e in json['coming'] as List) ComingClass.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final TimetableEntry entry;
+  final List<ComingClass> coming;
+
+  Map<String, dynamic> toJson() => {
+    'entry': entry.toJson(),
+    'coming': [for (final e in coming) e.toJson()],
+  };
+}
+
+class EntryDraft {
+  const EntryDraft({
+    required this.title,
+    this.topic,
+    this.groupId,
+    this.teacherId,
+    this.weekday,
+    this.date,
+    required this.start,
+    required this.end,
+  });
+
+  factory EntryDraft.fromJson(Map<String, dynamic> json) => EntryDraft(
+    title: json['title'] as String,
+    topic: json['topic'] as String?,
+    groupId: json['groupId'] as String?,
+    teacherId: json['teacherId'] as String?,
+    weekday: json['weekday'] as int?,
+    date: json['date'] as String?,
+    start: json['start'] as String,
+    end: json['end'] as String,
+  );
+
+  final String title;
+  final String? topic;
+  final String? groupId;
+  final String? teacherId;
+  final int? weekday;
+  final String? date;
+  final String start;
+  final String end;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'topic': topic,
+    'groupId': groupId,
+    'teacherId': teacherId,
+    'weekday': weekday,
+    'date': date,
+    'start': start,
+    'end': end,
+  };
+}
+
+class ClassOff {
+  const ClassOff({
+    required this.off,
+  });
+
+  factory ClassOff.fromJson(Map<String, dynamic> json) => ClassOff(
+    off: json['off'] as bool,
+  );
+
+  final bool off;
+
+  Map<String, dynamic> toJson() => {
+    'off': off,
+  };
+}
+
+class PastRegister {
+  const PastRegister({
+    required this.id,
+    required this.title,
+    this.group,
+    required this.at,
+    required this.here,
+    required this.late,
+    required this.away,
+    this.finish,
+  });
+
+  factory PastRegister.fromJson(Map<String, dynamic> json) => PastRegister(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    group: json['group'] as String?,
+    at: DateTime.parse(json['at'] as String),
+    here: json['here'] as int,
+    late: json['late'] as int,
+    away: json['away'] as int,
+    finish: json['finish'] as String?,
+  );
+
+  final String id;
+  final String title;
+  final String? group;
+  final DateTime at;
+  final int here;
+  final int late;
+  final int away;
+  final String? finish;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'group': group,
+    'at': at.toUtc().toIso8601String(),
+    'here': here,
+    'late': late,
+    'away': away,
+    'finish': finish,
+  };
+}
+
+class PastRegisterList {
+  const PastRegisterList({
+    required this.registers,
+    required this.more,
+  });
+
+  factory PastRegisterList.fromJson(Map<String, dynamic> json) => PastRegisterList(
+    registers: [for (final e in json['registers'] as List) PastRegister.fromJson(e as Map<String, dynamic>)],
+    more: json['more'] as bool,
+  );
+
+  final List<PastRegister> registers;
+  final bool more;
+
+  Map<String, dynamic> toJson() => {
+    'registers': [for (final e in registers) e.toJson()],
+    'more': more,
+  };
+}
+
+class PastRegisterRow {
+  const PastRegisterRow({
+    required this.person,
+    this.status,
+  });
+
+  factory PastRegisterRow.fromJson(Map<String, dynamic> json) => PastRegisterRow(
+    person: PersonRef.fromJson(json['person'] as Map<String, dynamic>),
+    status: json['status'] == null ? null : RegisterMarkStatus.parse(json['status'] as String),
+  );
+
+  final PersonRef person;
+  final RegisterMarkStatus? status;
+
+  Map<String, dynamic> toJson() => {
+    'person': person.toJson(),
+    'status': status?.name,
+  };
+}
+
+class PastRegisterPage {
+  const PastRegisterPage({
+    required this.register,
+    required this.people,
+  });
+
+  factory PastRegisterPage.fromJson(Map<String, dynamic> json) => PastRegisterPage(
+    register: PastRegister.fromJson(json['register'] as Map<String, dynamic>),
+    people: [for (final e in json['people'] as List) PastRegisterRow.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final PastRegister register;
+  final List<PastRegisterRow> people;
+
+  Map<String, dynamic> toJson() => {
+    'register': register.toJson(),
+    'people': [for (final e in people) e.toJson()],
+  };
+}
+
+class RegisterMarks {
+  const RegisterMarks({
+    required this.marks,
+  });
+
+  factory RegisterMarks.fromJson(Map<String, dynamic> json) => RegisterMarks(
+    marks: [for (final e in json['marks'] as List) RegisterMark.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<RegisterMark> marks;
+
+  Map<String, dynamic> toJson() => {
+    'marks': [for (final e in marks) e.toJson()],
   };
 }
 
@@ -3244,6 +3600,42 @@ abstract class ApiMethods {
   /// Give a member a course.
   Future<PersonDetail> giveCourse(String academyId, GiveCourse body, {String? key}) async =>
       PersonDetail.fromJson(await send('POST', '/academies/${Uri.encodeComponent(academyId)}/enrolments', body: body.toJson(), key: key));
+
+  /// Every weekly class, and one-off classes to come.
+  Future<TimetableEntries> getEntries(String academyId) async =>
+      TimetableEntries.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/timetable'));
+
+  /// Put a class on the timetable, and tell the students.
+  Future<EntryPage> addEntry(String academyId, EntryDraft body, {String? key}) async =>
+      EntryPage.fromJson(await send('POST', '/academies/${Uri.encodeComponent(academyId)}/timetable', body: body.toJson(), key: key));
+
+  /// One entry and its next classes.
+  Future<EntryPage> getEntry(String entryId) async =>
+      EntryPage.fromJson(await send('GET', '/entries/${Uri.encodeComponent(entryId)}'));
+
+  /// Change an entry. Plans already made move with it.
+  Future<EntryPage> changeEntry(String entryId, EntryDraft body, {String? key}) async =>
+      EntryPage.fromJson(await send('PUT', '/entries/${Uri.encodeComponent(entryId)}', body: body.toJson(), key: key));
+
+  /// Take it off the timetable. Registers and recaps stay.
+  Future<Ok> removeEntry(String entryId, {String? key}) async =>
+      Ok.fromJson(await send('DELETE', '/entries/${Uri.encodeComponent(entryId)}', key: key));
+
+  /// Call off one class, or put it back.
+  Future<EntryPage> setClassOff(String classKey, ClassOff body, {String? key}) async =>
+      EntryPage.fromJson(await send('POST', '/classes/${Uri.encodeComponent(classKey)}/off', body: body.toJson(), key: key));
+
+  /// Classes that were held, newest first.
+  Future<PastRegisterList> getRegisters(String academyId, {String? before}) async =>
+      PastRegisterList.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/registers', query: {'before': ?before}));
+
+  /// Who came to one class.
+  Future<PastRegisterPage> getRegister(String registerId) async =>
+      PastRegisterPage.fromJson(await send('GET', '/registers/${Uri.encodeComponent(registerId)}'));
+
+  /// Correct a register.
+  Future<PastRegisterPage> saveRegister(String registerId, RegisterMarks body, {String? key}) async =>
+      PastRegisterPage.fromJson(await send('PUT', '/registers/${Uri.encodeComponent(registerId)}', body: body.toJson(), key: key));
 
   /// Where the academy receives money.
   Future<PaymentAccounts> getPaymentAccounts(String academyId) async =>

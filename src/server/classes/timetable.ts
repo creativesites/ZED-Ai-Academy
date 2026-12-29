@@ -24,7 +24,8 @@ export async function withLive(db: Db, companyIds: string[], times: T<typeof Cla
     .select("schedule_id, company_id, title, topic, group_id, starts_at, ends_at, status, classroom_groups(name)")
     .in("company_id", companyIds).neq("status", "planned").gte("starts_at", new Date(now.getTime() - 14 * DAY).toISOString())
     .order("starts_at", { ascending: false }).limit(200)) : [];
-  const started = (rows ?? []).filter((r) => mayOpen(r.group_id)).map((r): T<typeof ClassTime> => ({
+  const off = new Set((rows ?? []).filter((r) => r.status === "off").map((r) => classKey(r.schedule_id, r.starts_at)));
+  const started = (rows ?? []).filter((r) => r.status !== "off" && mayOpen(r.group_id)).map((r): T<typeof ClassTime> => ({
     id: r.schedule_id, key: classKey(r.schedule_id, r.starts_at), title: r.title, topic: r.topic, academyId: r.company_id,
     group: (r.classroom_groups as unknown as { name: string } | null)?.name ?? null, startsAt: iso(r.starts_at), endsAt: iso(r.ends_at),
     // Nobody ended it. It is put right the next time someone opens it.
@@ -33,7 +34,7 @@ export async function withLive(db: Db, companyIds: string[], times: T<typeof Cla
   const touched = new Set(started.map((c) => c.key)), state = (s: string) => started.filter((c) => c.state === s);
   return {
     // A class that runs over its time is still on.
-    classes: [...times.filter((t) => !touched.has(t.key) && Date.parse(t.endsAt) > now.getTime()), ...state("on")].sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    classes: [...times.filter((t) => !touched.has(t.key) && !off.has(t.key) && Date.parse(t.endsAt) > now.getTime()), ...state("on")].sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     ended: state("ended"), done: state("done"),
   };
 }

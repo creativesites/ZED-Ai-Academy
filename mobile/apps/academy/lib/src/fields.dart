@@ -159,3 +159,32 @@ class ChosenFile extends StatelessWidget {
     ),
   );
 }
+
+/// A name with something beside it, or under it when the words are large.
+class NameLine extends StatelessWidget {
+  const NameLine({required this.face, required this.name, required this.end, super.key});
+  final Widget face, end;
+  final String name;
+  @override
+  Widget build(BuildContext context) {
+    final big = MediaQuery.textScalerOf(context).scale(10) > 12;
+    final who = Row(
+      children: [
+        face,
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium),
+        ),
+      ],
+    );
+    return big
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [who, end])
+        : Row(
+            children: [
+              Expanded(child: who),
+              const SizedBox(width: 8),
+              end,
+            ],
+          );
+  }
+}

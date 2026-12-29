@@ -6,6 +6,7 @@ import { conflict, notAllowed, notFound } from "../errors";
 import { memberRole } from "../account/me";
 import { person, PROFILE, requireStaff, type Profile } from "./members";
 import { dayOf, occurrences } from "../classes/occurrences";
+import { attendanceOf } from "../classes/registers";
 import { schedules, withLive } from "../classes/timetable";
 import { payment, PAYMENT_COLUMNS, priceOf } from "../shapes";
 
@@ -71,16 +72,17 @@ export async function getPerson(db: Db, userId: string, academyId: string, perso
   const member = (await must(db.from("company_members").select(MEMBER).eq("company_id", academyId).eq("profile_id", personId)
     .eq("status", "active").maybeSingle())) as unknown as MemberRow | null;
   if (!member) throw notFound("That person");
-  const [owner, enrolments, progress] = await Promise.all([
+  const [owner, enrolments, progress, attendance] = await Promise.all([
     ownerOf(db, academyId),
     must(db.from("enrollments").select("status, courses!inner(id, title, modules(lessons(id)))").eq("user_id", personId)
       .eq("company_id", academyId).in("status", ["active", "pending_payment"]).order("enrolled_at", { ascending: false })),
     must(db.from("lesson_progress").select("lesson_id, lessons!inner(modules!inner(courses!inner(company_id)))")
       .eq("user_id", personId).eq("completed", true).eq("lessons.modules.courses.company_id", academyId)),
+    attendanceOf(db, academyId, personId),
   ]);
   const done = new Set((progress ?? []).map((p) => p.lesson_id as string));
   return {
-    row: row(member, academyId, owner),
+    row: row(member, academyId, owner), attendance,
     courses: ((enrolments ?? []) as unknown as { status: string; courses: { id: string; title: string; modules: { lessons: { id: string }[] }[] } }[]).map((e) => {
       const lessons = e.courses.modules.flatMap((m) => m.lessons);
       return {

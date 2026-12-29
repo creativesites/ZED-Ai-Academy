@@ -152,10 +152,20 @@ export async function GET(req: Request) {
   const { data: schedules } = await supabase
     .from("class_schedules")
     .select(
-      "id, company_id, cohort_id, title, is_recurring, day_of_week, start_time_only, starts_at, companies(slug, name)"
+      "id, company_id, cohort_id:group_id, title, is_recurring, day_of_week, start_time_only, starts_at, companies!company_id(slug, name)"
     );
 
+  // Classes a teacher called off in the app.
+  const { data: calledOff } = await (supabase as any)
+    .from("live_classes")
+    .select("schedule_id")
+    .eq("status", "off")
+    .gte("starts_at", now.toISOString())
+    .lte("starts_at", new Date(nowMs + 30 * 60_000).toISOString());
+  const off = new Set((calledOff || []).map((c: any) => c.schedule_id));
+
   for (const s of (schedules || []) as any[]) {
+    if (off.has(s.id)) continue;
     let startsSoon = false;
     let timeLabel = "";
 

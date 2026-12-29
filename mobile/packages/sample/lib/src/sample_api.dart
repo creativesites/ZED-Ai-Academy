@@ -5,8 +5,8 @@ import 'dart:io';
 import 'package:cs_api/cs_api.dart';
 
 import 'content.dart';
-import 'sample_class.dart';
 import 'sample_rooms.dart';
+import 'sample_timetable.dart';
 import 'sample_work.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -39,19 +39,13 @@ class SampleApi extends Api {
   SampleApi({required this.teaching, required super.auth, DateTime Function()? clock})
     : now = clock ?? DateTime.now,
       super(base: Uri.parse('http://sample.invalid')) {
-    final start = now();
-    classes = [
-      SampleClass(this, 'workshop', 'Pricing workshop', 'Find your price', start.add(const Duration(minutes: 10)), plan: plan),
-      for (var d = 1; d < 5; d++)
-        SampleClass(this, 'day$d', 'Business 101', 'Pricing and break-even', DateTime(start.year, start.month, start.day + d, 18), group: 'Evening group'),
-    ];
     if (teaching) _payments.add(_payment('grace', 'whatsapp', 'mtn', '096 000 0000', 'SAMPLE-1431', now().subtract(const Duration(minutes: 20))));
   }
 
   /// The academy app. The student app sees the same academy as one of its students.
   final bool teaching;
   final DateTime Function() now;
-  late final List<SampleClass> classes;
+  late final timetable = SampleTimetable(this);
   late final desk = SampleDesk(this);
   late final _talk = SampleRooms(this);
 
@@ -152,11 +146,11 @@ class SampleApi extends Api {
       case ('GET', ['timetable']):
         return {
           'classes': [
-            for (final c in classes)
+            for (final c in timetable.classes)
               if (!c.over) c.time,
           ],
           'recaps': [
-            for (final c in classes)
+            for (final c in timetable.classes)
               if (c.done) c.time,
           ],
         };
@@ -169,11 +163,11 @@ class SampleApi extends Api {
               if (p['status'] == 'waiting') {'payment': p, 'person': person(p['by'] as String), 'courseTitle': _course(p['courseId'] as String).title},
           ],
           'classes': [
-            for (final c in classes)
-              if (!c.over && (c.startsAt.day == today.day || c.id == 'workshop')) c.time,
+            for (final c in timetable.classes)
+              if (!c.over && (c.touched || c.startsAt.day == today.toLocal().day || c.id == 'workshop')) c.time,
           ],
           'toFinish': [
-            for (final c in classes)
+            for (final c in timetable.classes)
               if (c.over && !c.done) c.time,
           ],
           'toMark': desk.toMark,
@@ -218,11 +212,15 @@ class SampleApi extends Api {
       case ('PUT', ['academies', _, 'payment-accounts']):
         return {'accounts': _accounts = body['accounts'] as List<Object?>};
 
-      case (_, ['classes', final key, final what]):
-        final c = classes.where((c) => c.id == key).firstOrNull ?? refuse(404, 'not_found', 'That couldn’t be found.');
+      case (_, ['classes', final key, final what]) when what != 'off':
+        timetable.coming(28);
+        final c = timetable.find(key) ?? refuse(404, 'not_found', 'That couldn’t be found.');
         return c.answer(what, body);
     }
-    return desk.answer(method, path, body) ?? _talk.answer(method, path, body) ?? refuse(404, 'not_found', 'This isn’t in the sample version.');
+    return desk.answer(method, path, body) ??
+        _talk.answer(method, path, body) ??
+        timetable.answer(method, path, body) ??
+        refuse(404, 'not_found', 'This isn’t in the sample version.');
   }
 
   // ---- courses ----
@@ -376,5 +374,6 @@ class SampleApi extends Api {
         if (_has[id]?.contains(c.id) ?? false)
           {'id': c.id, 'title': c.title, 'access': 'open', 'lessonCount': c.lessons.length, 'doneCount': id == 'kelvin' ? 1 : 0},
     ],
+    'attendance': timetable.attendance(id),
   };
 }

@@ -13,9 +13,11 @@ import 'homework_form.dart';
 import 'marking.dart';
 import 'more.dart';
 import 'people.dart';
+import 'registers.dart';
 import 'rooms.dart';
 import 'teach.dart';
 import 'teaching.dart';
+import 'timetable.dart';
 import 'today.dart';
 
 GoRouter academyRouter() => GoRouter(
@@ -68,6 +70,33 @@ GoRouter academyRouter() => GoRouter(
             GoRoute(
               path: 'change',
               builder: (_, s) => RoomFormPage(id: s.pathParameters['id']),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: '/timetable',
+          builder: (_, _) => const TimetablePage(),
+          routes: [
+            GoRoute(path: 'new', builder: (_, _) => const EntryFormPage()),
+            GoRoute(
+              path: ':id',
+              builder: (_, s) => EntryPageView(s.pathParameters['id']!, key: ValueKey(s.pathParameters['id'])),
+              routes: [
+                GoRoute(
+                  path: 'change',
+                  builder: (_, s) => EntryFormPage(id: s.pathParameters['id']),
+                ),
+              ],
+            ),
+          ],
+        ),
+        GoRoute(
+          path: '/registers',
+          builder: (_, _) => const RegistersPage(),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (_, s) => RegisterPageView(s.pathParameters['id']!, key: ValueKey(s.pathParameters['id'])),
             ),
           ],
         ),
