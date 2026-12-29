@@ -3,16 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
-import type { Json } from "@/types/database";
-import { pendingRequiredTutorScenarios } from "@/lib/tutor/server/required-tutor-blocks";
+import { serverDb } from "@/server/db";
+import { gradeQuiz, type GradedQuiz } from "@/server/learning/progress";
 import { isSchemaUnavailableError } from "@/lib/tutor/mastery/server";
-import { recordQuizEvidence, type QuizRevisionOffer } from "@/lib/tutor/learner/quiz-evidence-server";
 import { loose } from "@/lib/tutor/learner/loose-db";
-import { isQuizAnswerCorrect } from "@/lib/tutor/learner/quiz-evidence";
 import {
   assertCanManageLesson,
   assertCanManageQuiz,
-  getLessonAccess,
 } from "@/lib/courses/course-auth-server";
 
 async function assertCanManageQuestion(
@@ -244,138 +241,13 @@ export async function saveQuizAttempt(
   answers: Record<string, number[]>,
   lessonId?: string,
   courseSlug?: string
-): Promise<{
-  score: number;
-  passed: boolean;
-  correctAnswers: Record<string, number[]>;
-  /** Passed, but the lesson has required speaking practice still to do, so it was not marked complete. */
-  lessonBlocked?: boolean;
-  /** null = unlimited */
-  attemptsRemaining?: number | null;
-  /** Missed objectives that are now weak: offer "Go through these with <Teacher>" (P2-03). */
-  revision?: QuizRevisionOffer | null;
-}> {
+): Promise<GradedQuiz> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const supabase = createClient();
-
-  const { data: quiz } = await supabase
-    .from("quizzes")
-    .select("id, lesson_id, pass_threshold, max_attempts")
-    .eq("id", quizId)
-    .single();
-
-  if (!quiz) throw new Error("Quiz not found");
-
-  const access = await getLessonAccess(supabase, quiz.lesson_id, userId);
-  if (!access.allowed) {
-    throw new Error("Enrol in this course to take the knowledge check.");
-  }
-
-  const { data: priorAttempts } = await supabase
-    .from("quiz_attempts")
-    .select("passed")
-    .eq("quiz_id", quizId)
-    .eq("user_id", userId);
-  const attemptsUsed = priorAttempts?.length ?? 0;
-  const alreadyPassed = Boolean(priorAttempts?.some((a) => a.passed));
-  if (!alreadyPassed && quiz.max_attempts && quiz.max_attempts > 0 && attemptsUsed >= quiz.max_attempts) {
-    throw new Error("You have used all attempts for this knowledge check. Ask your instructor to reset it.");
-  }
-
-  // objective_id arrives with migration 20261125000202; before that, grade exactly as before.
-  let questions: Array<{ id: string; correct_indices: number[]; objective_id?: string | null }> | null = null;
-  const withObjectives = await loose(supabase)
-    .from("quiz_questions")
-    .select("id, correct_indices, objective_id")
-    .eq("quiz_id", quizId);
-  if (withObjectives.error && isSchemaUnavailableError(withObjectives.error)) {
-    const { data } = await supabase.from("quiz_questions").select("id, correct_indices").eq("quiz_id", quizId);
-    questions = data;
-  } else {
-    questions = (withObjectives.data as typeof questions) ?? null;
-  }
-
-  if (!questions || questions.length === 0) throw new Error("No questions found");
-
-  let correct = 0;
-  const correctAnswers: Record<string, number[]> = {};
-  for (const q of questions) {
-    correctAnswers[q.id] = q.correct_indices;
-    const given = answers[q.id] ?? [];
-    const expected = [...q.correct_indices].sort().join(",");
-    const actual = [...given].sort().join(",");
-    if (expected === actual) correct++;
-  }
-
-  const score = Math.round((correct / questions.length) * 100);
-  const passed = score >= quiz.pass_threshold;
-
-  // Practice retakes after a pass are graded but not recorded, so they never undo the pass.
-  if (alreadyPassed) {
-    return { score, passed, correctAnswers, lessonBlocked: false, attemptsRemaining: null };
-  }
-
-  await supabase.from("quiz_attempts").insert({
-    quiz_id: quizId,
-    user_id: userId,
-    answers: answers as Json,
-    score,
-    passed,
-  });
-
-  // P2-03: per question with an objective, server-verified quiz evidence (enrolled learners only; never
-  // for guests, previews or practice retakes after a pass, where the answer key is already known).
-  const revision = await recordQuizEvidence({
-    userId,
-    courseId: access.courseId,
-    questions: questions.map((q) => ({
-      id: q.id,
-      objectiveId: q.objective_id ?? null,
-      correct: isQuizAnswerCorrect(q.correct_indices, answers[q.id]),
-    })),
-  });
-
-  // If passed and lessonId is available, auto-mark lesson complete in lesson_progress
-  // Always trust the quiz's own lesson, never the caller-supplied one.
+  // The quiz's own lesson is what gets finished, never one named by the caller.
   void lessonId;
-  const targetLessonId = quiz.lesson_id;
-  // Same gate as the manual "Complete" action: required tutor_session blocks must be finished first.
-  const lessonBlocked =
-    passed && targetLessonId ? (await pendingRequiredTutorScenarios(supabase, targetLessonId, userId)).length > 0 : false;
-  if (passed && targetLessonId && !lessonBlocked) {
-    const { data: existingProgress } = await supabase
-      .from("lesson_progress")
-      .select("id, completed")
-      .eq("user_id", userId)
-      .eq("lesson_id", targetLessonId)
-      .maybeSingle();
-
-    if (existingProgress) {
-      if (!existingProgress.completed) {
-        await supabase
-          .from("lesson_progress")
-          .update({ completed: true, completed_at: new Date().toISOString() })
-          .eq("id", existingProgress.id);
-      }
-    } else {
-      await supabase.from("lesson_progress").insert({
-        user_id: userId,
-        lesson_id: targetLessonId,
-        completed: true,
-        completed_at: new Date().toISOString(),
-      });
-    }
-
-    if (courseSlug) {
-      revalidatePath(`/courses/${courseSlug}/learn`);
-    }
-  }
-
-  const attemptsRemaining =
-    quiz.max_attempts && quiz.max_attempts > 0 ? Math.max(0, quiz.max_attempts - attemptsUsed - 1) : null;
-  // Only reveal the answer key once the learner has passed or run out of attempts.
-  const reveal = passed || attemptsRemaining === 0;
-  return { score, passed, correctAnswers: reveal ? correctAnswers : {}, lessonBlocked, attemptsRemaining, revision };
+  const result = await gradeQuiz(serverDb(), userId, quizId, answers);
+  if (courseSlug && result.passed && !result.lessonBlocked) revalidatePath(`/courses/${courseSlug}/learn`);
+  return result;
 }

@@ -33,6 +33,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/ai/tutor',
   '/api/ai/practice-studio',
   '/api/webhooks/(.*)',
+  '/api/v1/(.*)', // answers signed-out apps with JSON, never a redirect (src/server/endpoint.ts)
   '/api/cron/(.*)', // authenticated by CRON_SECRET inside the route
   '/sign-in(.*)',
   '/sign-up(.*)',
@@ -80,6 +81,9 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
   const url = req.nextUrl;
   const hostname = req.headers.get('host') || '';
   const pathname = url.pathname;
+
+  // The apps' API has no tenants in its address, no cookies and no page redirects.
+  if (pathname.startsWith('/api/v1/')) return NextResponse.next();
 
   // Determine protocol dynamically (https in production, http in local development)
   const forwardedProto = req.headers.get('x-forwarded-proto');

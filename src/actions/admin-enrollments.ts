@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { ensureTenantMembership } from "@/actions/tenants";
+import { serverDb } from "@/server/db";
 import { canAccessTenantAdmin } from "@/lib/tenants/admin-helpers";
 
 async function requireEnrollmentAccess(companyId?: string | null) {
@@ -49,6 +50,18 @@ async function requireEnrollmentAccess(companyId?: string | null) {
   throw new Error("Not authorized");
 }
 
+/** Approving or refusing here also decides the payment, so it doesn't stay waiting in the academy app. */
+async function settleWaitingPayment(enrollmentId: string, by: string, decision: "confirm" | "not_found") {
+  const db = serverDb();
+  const { data: enrolment } = await db.from("enrollments").select("user_id, course_id").eq("id", enrollmentId).maybeSingle();
+  if (!enrolment) return;
+  const { data: order } = await db.from("orders").select("id").eq("user_id", enrolment.user_id).eq("course_id", enrolment.course_id)
+    .eq("status", "pending").eq("provider", "manual").maybeSingle();
+  if (!order) return;
+  const { error } = await db.rpc("decide_manual_payment", { p_order: order.id, p_by: by, p_decision: decision });
+  if (error) throw new Error(error.message);
+}
+
 async function requireAdmin() {
   return requireEnrollmentAccess(null);
 }
@@ -61,7 +74,8 @@ export async function activateEnrollment(enrollmentId: string) {
     .eq("id", enrollmentId)
     .maybeSingle();
 
-  const { supabase } = await requireEnrollmentAccess(existing?.company_id ?? null);
+  const { supabase, userId } = await requireEnrollmentAccess(existing?.company_id ?? null);
+  await settleWaitingPayment(enrollmentId, userId, "confirm");
 
   const { data, error } = await supabase
     .from("enrollments")
@@ -100,7 +114,8 @@ export async function revokeEnrollment(enrollmentId: string) {
     .eq("id", enrollmentId)
     .maybeSingle();
 
-  const { supabase } = await requireEnrollmentAccess(existing?.company_id ?? null);
+  const { supabase, userId } = await requireEnrollmentAccess(existing?.company_id ?? null);
+  await settleWaitingPayment(enrollmentId, userId, "not_found");
 
   const { data, error } = await supabase
     .from("enrollments")

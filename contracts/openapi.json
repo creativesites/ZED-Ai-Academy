@@ -1,0 +1,2355 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "CS Learn API",
+  "version": "1"
+ },
+ "servers": [
+  {
+   "url": "https://learn.creativesites.site/api/v1"
+  }
+ ],
+ "security": [
+  {
+   "session": []
+  }
+ ],
+ "paths": {
+  "/config": {
+   "get": {
+    "operationId": "getConfig",
+    "summary": "Version check and feature switches",
+    "security": [],
+    "parameters": [
+     {
+      "name": "channel",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AppConfig"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me": {
+   "get": {
+    "operationId": "getMe",
+    "summary": "The signed-in person and their academies",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Me"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/notices": {
+   "get": {
+    "operationId": "getNotices",
+    "summary": "Newest notifications",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoticeList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/notices/read": {
+   "post": {
+    "operationId": "readNotices",
+    "summary": "Mark all notifications as read",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/courses": {
+   "get": {
+    "operationId": "getMyCourses",
+    "summary": "Courses the student has, or is waiting for",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/catalogue": {
+   "get": {
+    "operationId": "browseCourses",
+    "summary": "Courses the student could take",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/courses/{courseId}": {
+   "get": {
+    "operationId": "getCourse",
+    "summary": "One course and its contents",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseDetail"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/courses/{courseId}/bundle": {
+   "get": {
+    "operationId": "downloadCourse",
+    "summary": "A course with every lesson the student may open",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseBundle"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/courses/{courseId}/start": {
+   "post": {
+    "operationId": "startFreeCourse",
+    "summary": "Start a free course",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseDetail"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/courses/{courseId}/payment": {
+   "get": {
+    "operationId": "getCheckout",
+    "summary": "The price, and where to send it",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Checkout"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "sendPayment",
+    "summary": "Tell the academy the money was sent",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PaymentRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payment"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/courses/{courseId}/certificate": {
+   "post": {
+    "operationId": "getCertificate",
+    "summary": "Get the certificate for a finished course",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Certificate"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/lessons/{lessonId}": {
+   "get": {
+    "operationId": "getLesson",
+    "summary": "One lesson",
+    "parameters": [
+     {
+      "name": "lessonId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Lesson"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/lessons/{lessonId}/done": {
+   "post": {
+    "operationId": "finishLesson",
+    "summary": "Mark a lesson as done",
+    "parameters": [
+     {
+      "name": "lessonId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/quizzes/{quizId}/attempts": {
+   "post": {
+    "operationId": "answerQuiz",
+    "summary": "Send quiz answers",
+    "parameters": [
+     {
+      "name": "quizId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuizAttempt"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuizResult"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/timetable": {
+   "get": {
+    "operationId": "getTimetable",
+    "summary": "The student's classes in the next 7 days",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/today": {
+   "get": {
+    "operationId": "getToday",
+    "summary": "What needs a decision, and today's classes",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Today"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/payments/{paymentId}/decision": {
+   "post": {
+    "operationId": "decidePayment",
+    "summary": "Confirm a payment, or say it didn't arrive",
+    "parameters": [
+     {
+      "name": "paymentId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PaymentDecision"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payment"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/courses": {
+   "get": {
+    "operationId": "getAcademyCourses",
+    "summary": "All courses of an academy",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AcademyCourseList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/people": {
+   "get": {
+    "operationId": "getPeople",
+    "summary": "People, 50 at a time",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "skip",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PeoplePage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/people/{personId}": {
+   "get": {
+    "operationId": "getPerson",
+    "summary": "One person and their courses",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "personId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonDetail"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/enrolments": {
+   "post": {
+    "operationId": "giveCourse",
+    "summary": "Give a member a course",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GiveCourse"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonDetail"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/payment-accounts": {
+   "get": {
+    "operationId": "getPaymentAccounts",
+    "summary": "Where the academy receives money",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentAccounts"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "setPaymentAccounts",
+    "summary": "Change where the academy receives money",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PaymentAccounts"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentAccounts"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "session": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "ApiErrorBody": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message"
+    ],
+    "additionalProperties": false
+   },
+   "Ok": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ok"
+    ],
+    "additionalProperties": false
+   },
+   "AppConfig": {
+    "type": "object",
+    "properties": {
+     "minVersion": {
+      "type": "string"
+     },
+     "selling": {
+      "type": "boolean"
+     },
+     "gateway": {
+      "type": "boolean"
+     },
+     "liveClass": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "minVersion",
+     "selling",
+     "gateway",
+     "liveClass"
+    ],
+    "additionalProperties": false
+   },
+   "AcademyRef": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "slug": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "logoUrl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tint": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "slug",
+     "name",
+     "logoUrl",
+     "tint"
+    ],
+    "additionalProperties": false
+   },
+   "Membership": {
+    "type": "object",
+    "properties": {
+     "academy": {
+      "$ref": "#/components/schemas/AcademyRef"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "owner",
+       "admin",
+       "teacher",
+       "student"
+      ]
+     }
+    },
+    "required": [
+     "academy",
+     "role"
+    ],
+    "additionalProperties": false
+   },
+   "Me": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "email": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "avatarUrl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "memberships": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Membership"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "email",
+     "avatarUrl",
+     "memberships"
+    ],
+    "additionalProperties": false
+   },
+   "Price": {
+    "type": "object",
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "currency": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "amount",
+     "currency"
+    ],
+    "additionalProperties": false
+   },
+   "LessonRef": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "CourseCard": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "slug": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "coverUrl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "level": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "academy": {
+      "$ref": "#/components/schemas/AcademyRef"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Price"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "access": {
+      "type": "string",
+      "enum": [
+       "open",
+       "waiting",
+       "none"
+      ]
+     },
+     "lessonCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "doneCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LessonRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "certificateId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "slug",
+     "title",
+     "description",
+     "coverUrl",
+     "level",
+     "academy",
+     "price",
+     "access",
+     "lessonCount",
+     "doneCount",
+     "next",
+     "certificateId"
+    ],
+    "additionalProperties": false
+   },
+   "Payment": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "courseId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "amount": {
+      "type": "number"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "mtn",
+         "airtel",
+         "zamtel",
+         "bank",
+         "cash"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "phone": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "reference": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "waiting",
+       "confirmed",
+       "notFound"
+      ]
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sentAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     }
+    },
+    "required": [
+     "id",
+     "courseId",
+     "amount",
+     "currency",
+     "method",
+     "phone",
+     "reference",
+     "status",
+     "note",
+     "sentAt"
+    ],
+    "additionalProperties": false
+   },
+   "LessonRow": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "done": {
+      "type": "boolean"
+     },
+     "locked": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "done",
+     "locked"
+    ],
+    "additionalProperties": false
+   },
+   "Chapter": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "lessons": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LessonRow"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "lessons"
+    ],
+    "additionalProperties": false
+   },
+   "CourseDetail": {
+    "type": "object",
+    "properties": {
+     "course": {
+      "$ref": "#/components/schemas/CourseCard"
+     },
+     "chapters": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Chapter"
+      }
+     },
+     "payment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Payment"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "course",
+     "chapters",
+     "payment"
+    ],
+    "additionalProperties": false
+   },
+   "Block": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "type": {
+      "type": "string"
+     },
+     "content": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "id",
+     "type",
+     "content"
+    ],
+    "additionalProperties": false
+   },
+   "Question": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "text": {
+      "type": "string"
+     },
+     "options": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "several": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "text",
+     "options",
+     "several"
+    ],
+    "additionalProperties": false
+   },
+   "Quiz": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "passMark": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "attemptsLeft": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "passed": {
+      "type": "boolean"
+     },
+     "bestScore": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "questions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Question"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "passMark",
+     "attemptsLeft",
+     "passed",
+     "bestScore",
+     "questions"
+    ],
+    "additionalProperties": false
+   },
+   "Lesson": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "courseId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "done": {
+      "type": "boolean"
+     },
+     "needsTutor": {
+      "type": "boolean"
+     },
+     "blocks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Block"
+      }
+     },
+     "quiz": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quiz"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "courseId",
+     "title",
+     "done",
+     "needsTutor",
+     "blocks",
+     "quiz"
+    ],
+    "additionalProperties": false
+   },
+   "CourseBundle": {
+    "type": "object",
+    "properties": {
+     "detail": {
+      "$ref": "#/components/schemas/CourseDetail"
+     },
+     "lessons": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Lesson"
+      }
+     }
+    },
+    "required": [
+     "detail",
+     "lessons"
+    ],
+    "additionalProperties": false
+   },
+   "QuizAnswer": {
+    "type": "object",
+    "properties": {
+     "questionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "right": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "questionId",
+     "right",
+     "why"
+    ],
+    "additionalProperties": false
+   },
+   "QuizResult": {
+    "type": "object",
+    "properties": {
+     "score": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "passed": {
+      "type": "boolean"
+     },
+     "attemptsLeft": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lessonDone": {
+      "type": "boolean"
+     },
+     "answers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/QuizAnswer"
+      }
+     }
+    },
+    "required": [
+     "score",
+     "passed",
+     "attemptsLeft",
+     "lessonDone",
+     "answers"
+    ],
+    "additionalProperties": false
+   },
+   "PaymentAccount": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "type": "string",
+      "enum": [
+       "mtn",
+       "airtel",
+       "zamtel",
+       "bank",
+       "cash"
+      ]
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "number": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     }
+    },
+    "required": [
+     "method",
+     "name",
+     "number"
+    ],
+    "additionalProperties": false
+   },
+   "Checkout": {
+    "type": "object",
+    "properties": {
+     "price": {
+      "$ref": "#/components/schemas/Price"
+     },
+     "accounts": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PaymentAccount"
+      }
+     },
+     "payment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Payment"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "price",
+     "accounts",
+     "payment"
+    ],
+    "additionalProperties": false
+   },
+   "PaymentRequest": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "type": "string",
+      "enum": [
+       "mtn",
+       "airtel",
+       "zamtel",
+       "bank",
+       "cash"
+      ]
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "method",
+     "phone",
+     "reference"
+    ],
+    "additionalProperties": false
+   },
+   "Certificate": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "courseId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "courseId",
+     "issuedAt",
+     "url"
+    ],
+    "additionalProperties": false
+   },
+   "ClassTime": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "academyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "group": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "topic": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "startsAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "endsAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "academyId",
+     "group",
+     "topic",
+     "startsAt",
+     "endsAt"
+    ],
+    "additionalProperties": false
+   },
+   "Notice": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "type": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "body": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "courseId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "read": {
+      "type": "boolean"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     }
+    },
+    "required": [
+     "id",
+     "type",
+     "title",
+     "body",
+     "courseId",
+     "read",
+     "at"
+    ],
+    "additionalProperties": false
+   },
+   "PersonRef": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "name": {
+      "type": "string"
+     },
+     "email": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "avatarUrl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "email",
+     "avatarUrl"
+    ],
+    "additionalProperties": false
+   },
+   "PaymentToDecide": {
+    "type": "object",
+    "properties": {
+     "payment": {
+      "$ref": "#/components/schemas/Payment"
+     },
+     "person": {
+      "$ref": "#/components/schemas/PersonRef"
+     },
+     "courseTitle": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "payment",
+     "person",
+     "courseTitle"
+    ],
+    "additionalProperties": false
+   },
+   "Today": {
+    "type": "object",
+    "properties": {
+     "payments": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PaymentToDecide"
+      }
+     },
+     "classes": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ClassTime"
+      }
+     }
+    },
+    "required": [
+     "payments",
+     "classes"
+    ],
+    "additionalProperties": false
+   },
+   "AcademyCourse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "published",
+       "archived"
+      ]
+     },
+     "price": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Price"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lessonCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "studentCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "waitingCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "status",
+     "price",
+     "lessonCount",
+     "studentCount",
+     "waitingCount"
+    ],
+    "additionalProperties": false
+   },
+   "PersonRow": {
+    "type": "object",
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonRef"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "owner",
+       "admin",
+       "teacher",
+       "student"
+      ]
+     },
+     "courseCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "person",
+     "role",
+     "courseCount"
+    ],
+    "additionalProperties": false
+   },
+   "PeoplePage": {
+    "type": "object",
+    "properties": {
+     "people": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PersonRow"
+      }
+     },
+     "total": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "people",
+     "total"
+    ],
+    "additionalProperties": false
+   },
+   "PersonCourse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "access": {
+      "type": "string",
+      "enum": [
+       "open",
+       "waiting",
+       "none"
+      ]
+     },
+     "lessonCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "doneCount": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "access",
+     "lessonCount",
+     "doneCount"
+    ],
+    "additionalProperties": false
+   },
+   "PersonDetail": {
+    "type": "object",
+    "properties": {
+     "row": {
+      "$ref": "#/components/schemas/PersonRow"
+     },
+     "courses": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PersonCourse"
+      }
+     }
+    },
+    "required": [
+     "row",
+     "courses"
+    ],
+    "additionalProperties": false
+   },
+   "CourseList": {
+    "type": "object",
+    "properties": {
+     "courses": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CourseCard"
+      }
+     }
+    },
+    "required": [
+     "courses"
+    ],
+    "additionalProperties": false
+   },
+   "AcademyCourseList": {
+    "type": "object",
+    "properties": {
+     "courses": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AcademyCourse"
+      }
+     }
+    },
+    "required": [
+     "courses"
+    ],
+    "additionalProperties": false
+   },
+   "NoticeList": {
+    "type": "object",
+    "properties": {
+     "notices": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Notice"
+      }
+     }
+    },
+    "required": [
+     "notices"
+    ],
+    "additionalProperties": false
+   },
+   "ClassList": {
+    "type": "object",
+    "properties": {
+     "classes": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ClassTime"
+      }
+     }
+    },
+    "required": [
+     "classes"
+    ],
+    "additionalProperties": false
+   },
+   "PaymentAccounts": {
+    "type": "object",
+    "properties": {
+     "accounts": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PaymentAccount"
+      }
+     }
+    },
+    "required": [
+     "accounts"
+    ],
+    "additionalProperties": false
+   },
+   "QuizAttempt": {
+    "type": "object",
+    "properties": {
+     "answers": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "maxItems": 20,
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 50
+       }
+      }
+     }
+    },
+    "required": [
+     "answers"
+    ],
+    "additionalProperties": false
+   },
+   "PaymentDecision": {
+    "type": "object",
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "confirm",
+       "notFound",
+       "reopen"
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "decision",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "GiveCourse": {
+    "type": "object",
+    "properties": {
+     "personId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "courseId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "required": [
+     "personId",
+     "courseId"
+    ],
+    "additionalProperties": false
+   }
+  }
+ }
+}

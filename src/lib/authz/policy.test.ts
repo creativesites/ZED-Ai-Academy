@@ -34,12 +34,13 @@ const TENANT_CALLERS: Record<string, TenantFacts> = {
 };
 
 const STAFF = ["superAdmin", "owner", "companyAdmin", "teacher", "instructor"];
+const MONEY = ["superAdmin", "owner", "companyAdmin"];
 
 describe("tenant role × action matrix", () => {
   const actions = Object.keys(TENANT_POLICY) as TenantAction[];
   for (const [name, facts] of Object.entries(TENANT_CALLERS)) {
     for (const action of actions) {
-      const expected = STAFF.includes(name);
+      const expected = (action === "tenant.money" ? MONEY : STAFF).includes(name);
       it(`${name} ${expected ? "may" : "may not"} ${action}`, () => {
         assert.equal(canOnTenant(action, facts), expected);
       });

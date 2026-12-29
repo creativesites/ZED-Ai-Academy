@@ -15,7 +15,7 @@ type Props = {
 };
 
 /**
- * Where PayChangu sends the buyer after checkout. We verify the payment with PayChangu
+ * Where a payment gateway sends the buyer after checkout. We verify the payment with the gateway
  * right here instead of waiting for the webhook, so paying learners land in their course.
  */
 export default async function CheckoutReturnPage({ params, searchParams }: Props) {

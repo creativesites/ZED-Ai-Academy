@@ -1,0 +1,61 @@
+-- Sample people, academies and courses for local development and the API tests. Never run this on a real database.
+begin;
+insert into companies(id,name,slug,primary_color,status) values
+ ('org_kapiri','Kapiri Business School','kapiri','#7c5c3c','active'),('org_ndola','Ndola Tech','ndola','#4a5a6a','active') on conflict do nothing;
+insert into profiles(id,full_name,email,role) values
+ ('user_owner','Mercy Phiri','mercy@example.com','company_admin'),('user_teacher','Joseph Zulu','joseph@example.com','teacher'),
+ ('user_chipo','Chipo Banda','chipo@example.com','learner'),('user_paul','Paul Mumba','paul@example.com','learner'),
+ ('user_grace','Grace Tembo','grace@example.com','learner'),('user_other','Ruth Sakala','ruth@example.com','company_admin') on conflict do nothing;
+update companies set admin_id='user_owner' where id='org_kapiri'; update companies set admin_id='user_other' where id='org_ndola';
+insert into company_members(company_id,profile_id,role,status,joined_at) values
+ ('org_kapiri','user_owner','company_admin','active',now()),('org_kapiri','user_teacher','teacher','active',now()),
+ ('org_kapiri','user_chipo','learner','active',now()),('org_kapiri','user_paul','learner','active',now()),
+ ('org_ndola','user_other','company_admin','active',now()) on conflict do nothing;
+insert into courses(id,slug,title,description,level,instructor_id,status,price_type,price_amount,company_id,is_public_marketplace) values
+ ('c0000000-0000-4000-8000-000000000001','pricing-with-confidence','Pricing with confidence','Set a price that pays you properly, and say it without apologising.','beginner','user_teacher','published','free',null,'org_kapiri',false),
+ ('c0000000-0000-4000-8000-000000000002','sell-on-whatsapp','Sell on WhatsApp','Turn chats into orders, and orders into regular customers.','beginner','user_teacher','published','one_time',250,'org_kapiri',true),
+ ('c0000000-0000-4000-8000-000000000003','cash-before-profit','Cash before profit','Why a busy shop can still run out of money.','intermediate','user_teacher','draft','one_time',180,'org_kapiri',false),
+ ('c0000000-0000-4000-8000-000000000004','first-website','Your first website','Put one clear page online this week.','beginner','user_other','published','one_time',300,'org_ndola',false);
+insert into modules(id,course_id,title,position) values
+ ('d0000000-0000-4000-8000-000000000011','c0000000-0000-4000-8000-000000000001','Know your costs',1),
+ ('d0000000-0000-4000-8000-000000000012','c0000000-0000-4000-8000-000000000001','Set the price',2),
+ ('d0000000-0000-4000-8000-000000000021','c0000000-0000-4000-8000-000000000002','Get ready',1),
+ ('d0000000-0000-4000-8000-000000000022','c0000000-0000-4000-8000-000000000002','Start selling',2),
+ ('d0000000-0000-4000-8000-000000000031','c0000000-0000-4000-8000-000000000003','Cash',1),
+ ('d0000000-0000-4000-8000-000000000041','c0000000-0000-4000-8000-000000000004','Plan',1);
+insert into lessons(id,module_id,title,position,is_preview) values
+ ('e0000000-0000-4000-8000-000000000111','d0000000-0000-4000-8000-000000000011','Costs that stay still',1,true),
+ ('e0000000-0000-4000-8000-000000000112','d0000000-0000-4000-8000-000000000011','The point where you break even',2,false),
+ ('e0000000-0000-4000-8000-000000000121','d0000000-0000-4000-8000-000000000012','Say the price out loud',1,false),
+ ('e0000000-0000-4000-8000-000000000211','d0000000-0000-4000-8000-000000000021','A profile people trust',1,true),
+ ('e0000000-0000-4000-8000-000000000221','d0000000-0000-4000-8000-000000000022','From hello to order',1,false),
+ ('e0000000-0000-4000-8000-000000000311','d0000000-0000-4000-8000-000000000031','Where the cash went',1,false),
+ ('e0000000-0000-4000-8000-000000000411','d0000000-0000-4000-8000-000000000041','One page, one job',1,false);
+insert into content_blocks(lesson_id,type,position,content) values
+ ('e0000000-0000-4000-8000-000000000111','learning_objectives',1,'{"title":"By the end you can","objectives":["Tell fixed costs from changing ones","Add up what you pay before you sell anything"]}'),
+ ('e0000000-0000-4000-8000-000000000111','text',2,'{"html":"<h2>Rent doesn''t care how busy you are</h2><p>Some costs are the same whether you sell one chitenge or a hundred. Rent is one. So is your <strong>shop licence</strong>. These are <em>fixed costs</em>.</p><p>Other costs grow with every sale:</p><ul><li>the cloth itself</li><li>the bag you pack it in</li><li>the mobile money fee</li></ul>"}'),
+ ('e0000000-0000-4000-8000-000000000111','callout',3,'{"variant":"tip","title":"Quick check","body":"If you closed for a week, which costs would still arrive? Those are fixed."}'),
+ ('e0000000-0000-4000-8000-000000000111','comparison_table',4,'{"title":"One month at Grace''s shop","headers":["Cost","Fixed","Changes"],"rows":[{"label":"Rent, K1,500","values":[true,false]},{"label":"Cloth, K60 a piece","values":[false,true]},{"label":"Licence, K100","values":[true,false]}]}'),
+ ('e0000000-0000-4000-8000-000000000111','checklist',5,'{"title":"Do this today","items":["Write down every cost from last month","Mark each one fixed or changing","Add up the fixed ones"]}'),
+ ('e0000000-0000-4000-8000-000000000112','text',1,'{"html":"<h2>The quiet line in the middle</h2><p>Below it, each month costs you money. Above it, each sale is yours to keep.</p>"}'),
+ ('e0000000-0000-4000-8000-000000000112','steps',2,'{"title":"Find your point","steps":[{"title":"Add your fixed costs","body":"Grace pays K1,600 a month."},{"title":"Work out what each sale leaves","body":"She sells for K100 and pays K60, so K40."},{"title":"Divide","body":"1,600 ÷ 40 = 40 sales."}]}'),
+ ('e0000000-0000-4000-8000-000000000112','key_takeaway',3,'{"title":"Remember","points":["Break-even is a number of sales, not a feeling","A lower price moves the line further away"]}'),
+ ('e0000000-0000-4000-8000-000000000121','text',1,'{"html":"<p>Say the number, then stop talking.</p>"}'),
+ ('e0000000-0000-4000-8000-000000000121','case_study',2,'{"title":"Grace raises her price","body":"She went from K90 to K100 and lost two customers out of thirty.","outcome":"She earned more with less work."}'),
+ ('e0000000-0000-4000-8000-000000000121','tutor_session',3,'{"scenarioId":"f0000000-0000-4000-8000-000000000001","title":"Practise with Dr Tembo"}'),
+ ('e0000000-0000-4000-8000-000000000211','text',1,'{"html":"<p>Your photo, your hours, and one line on what you sell.</p>"}'),
+ ('e0000000-0000-4000-8000-000000000221','text',1,'{"html":"<p>Answer within the hour, and end every message with a question.</p>"}'),
+ ('e0000000-0000-4000-8000-000000000311','text',1,'{"html":"<p>Draft.</p>"}'),('e0000000-0000-4000-8000-000000000411','text',1,'{"html":"<p>What should someone do on this page?</p>"}');
+insert into quizzes(id,lesson_id,title,pass_threshold,max_attempts) values
+ ('a0000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000112','Break-even',70,3);
+insert into quiz_questions(id,quiz_id,question,options,correct_indices,explanation,position) values
+ ('b0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000001','Fixed costs are K2,000. Each sale leaves K50. How many sales to break even?','["20","40","100"]','{1}','2,000 ÷ 50 = 40.',1),
+ ('b0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','Which of these are fixed?','["Rent","Packaging","Licence"]','{0,2}','Packaging grows with every sale.',2);
+insert into payment_accounts(company_id,method,account_name,account_number,position) values
+ ('org_kapiri','mtn','Kapiri Business School','096 555 0101',1),('org_kapiri','airtel','Mercy Phiri','097 555 0102',2);
+insert into enrollments(user_id,course_id,company_id,source,status) values ('user_chipo','c0000000-0000-4000-8000-000000000001','org_kapiri','individual_purchase','active');
+insert into classroom_groups(id,company_id,name) values ('91000000-0000-4000-8000-000000000001','org_kapiri','Evening group');
+insert into classroom_group_members(group_id,profile_id) values ('91000000-0000-4000-8000-000000000001','user_chipo');
+insert into class_schedules(id,company_id,title,topics_covered,starts_at,ends_at,is_recurring,day_of_week,start_time_only,end_time_only,group_id)
+ select ('92000000-0000-4000-8000-00000000000'||d)::uuid,'org_kapiri','Business 101','Pricing and break-even',now(),now()+interval '1 hour',true,d,'18:00','19:00','91000000-0000-4000-8000-000000000001' from generate_series(1,7) d;
+commit;

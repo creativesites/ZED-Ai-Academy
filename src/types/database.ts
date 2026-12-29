@@ -467,6 +467,12 @@ export interface Database {
           discount_amount?: number;
           created_at: string;
           paid_at: string | null;
+          provider: string;
+          payer_phone: string | null;
+          payer_reference: string | null;
+          decided_by: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
         };
         Insert: {
           user_id: string;
@@ -480,6 +486,9 @@ export interface Database {
           coupon_code?: string | null;
           discount_amount?: number;
           paid_at?: string | null;
+          provider?: string;
+          payer_phone?: string | null;
+          payer_reference?: string | null;
         };
         Update: {
           status?: OrderStatus;
