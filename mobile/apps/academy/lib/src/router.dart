@@ -13,6 +13,7 @@ import 'homework_form.dart';
 import 'marking.dart';
 import 'more.dart';
 import 'people.dart';
+import 'rooms.dart';
 import 'teach.dart';
 import 'teaching.dart';
 import 'today.dart';
@@ -36,6 +37,9 @@ GoRouter academyRouter() => GoRouter(
               routes: [GoRoute(path: '/teaching', builder: (_, _) => const TeachingPage())],
             ),
             StatefulShellBranch(
+              routes: [GoRoute(path: '/messages', builder: (_, _) => const RoomsPage())],
+            ),
+            StatefulShellBranch(
               routes: [GoRoute(path: '/people', builder: (_, _) => const PeoplePageView())],
             ),
             StatefulShellBranch(
@@ -52,6 +56,20 @@ GoRouter academyRouter() => GoRouter(
             academyId: s.uri.queryParameters['academy'] ?? '',
             path: '${s.uri}',
           ),
+        ),
+        GoRoute(path: '/messages/new', builder: (_, _) => const RoomFormPage()),
+        GoRoute(
+          path: '/messages/:id',
+          builder: (context, s) => RoomPage(
+            s.pathParameters['id']!,
+            actions: [SquareButton(Icons.edit_outlined, 'Change this room', () => context.push('/messages/${s.pathParameters['id']}/change'))],
+          ),
+          routes: [
+            GoRoute(
+              path: 'change',
+              builder: (_, s) => RoomFormPage(id: s.pathParameters['id']),
+            ),
+          ],
         ),
         GoRoute(path: '/courses', builder: (_, _) => const CoursesPage()),
         GoRoute(path: '/files', builder: (_, _) => const FilesPage()),
@@ -193,19 +211,23 @@ class _FrameState extends State<_Frame> {
   }
 
   @override
-  Widget build(BuildContext context) => StreamBuilder(
-    stream: _today,
-    builder: (context, s) => Shell(
-      name: context.academy.name,
-      places: [
-        Place('Today', Icons.wb_sunny_outlined, count: (s.data?.payments.length ?? 0) + (s.data?.toFinish.length ?? 0) + (s.data?.toMark ?? 0)),
-        const Place('Teaching', Icons.school_outlined),
-        const Place('People', Icons.people_outline_rounded),
-        const Place('Academy', Icons.storefront_outlined),
-      ],
-      current: widget.shell.currentIndex,
-      onGo: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
-      child: widget.shell,
+  Widget build(BuildContext context) => UnreadCount(
+    academy: context.academy.id,
+    builder: (context, unread) => StreamBuilder(
+      stream: _today,
+      builder: (context, s) => Shell(
+        name: context.academy.name,
+        places: [
+          Place('Today', Icons.wb_sunny_outlined, count: (s.data?.payments.length ?? 0) + (s.data?.toFinish.length ?? 0) + (s.data?.toMark ?? 0)),
+          const Place('Teaching', Icons.school_outlined),
+          Place('Messages', Icons.chat_bubble_outline_rounded, count: unread),
+          const Place('People', Icons.people_outline_rounded),
+          const Place('Academy', Icons.storefront_outlined),
+        ],
+        current: widget.shell.currentIndex,
+        onGo: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
+        child: widget.shell,
+      ),
     ),
   );
 }

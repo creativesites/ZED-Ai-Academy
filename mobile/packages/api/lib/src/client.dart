@@ -48,7 +48,8 @@ class Api extends ApiMethods {
     // One key for all tries of this write.
     final writeKey = method == 'GET' ? null : key ?? _uuid.v4();
     final isPublic = path == '/config';
-    for (var fresh = false; ; fresh = true) {
+    var fresh = false, dropped = false;
+    while (true) {
       final String? token;
       try {
         token = isPublic ? null : await auth.token(fresh: fresh);
@@ -77,7 +78,11 @@ class Api extends ApiMethods {
       } on SocketException {
         throw const ApiOffline();
       } on http.ClientException {
-        throw const ApiOffline();
+        // Servers close connections nobody has used for a while, and that only shows when the next request is sent.
+        // The write key makes a second try safe.
+        if (dropped) throw const ApiOffline();
+        dropped = true;
+        continue;
       } on FormatException {
         // Not our server: a Wi-Fi sign-in page, or a gateway error.
         throw const ApiOffline();
@@ -86,8 +91,9 @@ class Api extends ApiMethods {
       if (response.statusCode == 200 && json is Map<String, dynamic>) return json;
       if (response.statusCode == 401) {
         // The token may have just run out. Get a new one, once.
-        if (!fresh) continue;
-        throw const SignedOut();
+        if (fresh) throw const SignedOut();
+        fresh = true;
+        continue;
       }
       final said = json is Map<String, dynamic> ? json : const <String, dynamic>{};
       throw ApiRefused(response.statusCode, '${said['code'] ?? 'unknown'}', '${said['message'] ?? 'Something went wrong. Try again in a moment.'}');

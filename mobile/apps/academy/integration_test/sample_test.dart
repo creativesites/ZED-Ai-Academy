@@ -36,6 +36,16 @@ void main() {
     await s.see(find.text('7 / 10'));
     await s.tap(find.byTooltip('Back'));
     await s.tap(find.byTooltip('Back'));
+    await s.tap('Messages');
+    await s.tap('Homework & Assignment Help');
+    await s.tap('Is transport part of the cost if I walk to the market?');
+    await s.tap('Reply');
+    await s.type('message', 'Your time is. Count it.');
+    await s.tap(find.byTooltip('Send'));
+    await s.see(find.text('Thank you. That helps.'));
+    await s.shot('y1c-room');
+    await s.tap(find.byTooltip('Back'));
+    await s.tap('Today');
     await s.tap('Get ready to teach');
     await s.see(find.text('Add a part'));
     await s.shot('y2-plan');

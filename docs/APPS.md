@@ -91,13 +91,20 @@ In the apps it is all in `mobile/packages/live`: `Classroom` follows one class, 
 - Several photos of one answer are joined into one PDF on the phone.
 - What a student writes is kept on the device until it is sent. Sending needs a connection.
 
+## Messages
+
+- Rooms are the website's `classroom_channels`, messages its `classroom_messages`. A room is for the whole academy or for one group, and teachers can always read it. Code is in `src/server/rooms/`.
+- `classroom_channel_reads` remembers how far each person has read. It is new, from `20261231000000_messages.sql`. That migration also stops students reading and writing in the rooms of groups they aren't in, which the older rules allowed.
+- An open room asks for a small `stamp` every 5 seconds and fetches messages only when it changed.
+- Words written with no connection are kept and sent later, once. Files need a connection.
+
 ## Payments
 
 There is no payment company yet. A student sends the money, enters how, and the order waits as `pending`. The owner or an admin confirms it in Today, which opens the course, or says it can't be found. Both can be undone. Teachers never see payments. To add a company later, implement `Gateway` in `src/lib/payments/gateway.ts`.
 
 ## Before the live site can serve the apps
 
-1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql` and `20261230000000_live_classes.sql` first, then deploy. The website's own checkout needs the first one too.
+1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql`, `20261230000000_live_classes.sql` and `20261231000000_messages.sql` first, then deploy. The website's own checkout needs the first one too.
 2. Turn on Clerk's Native API, and email codes.
 3. Set each academy's payment numbers, in the academy app under Academy.
 4. Set the three `LIVEKIT_` values. Without them classes run with no sound or pictures.

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireTenantMember, requireTenantTeacher, isTeachingRole } from "@/lib/tenants/access";
+import { DEFAULT_CHANNELS } from "@/lib/classroom/default-channels";
 import {
   signClassroomStorageUrls,
   uploadFileToClassroomBucket,
@@ -51,37 +52,6 @@ export interface ClassroomMessage {
     role?: string;
   } | null;
 }
-
-const DEFAULT_CHANNELS = [
-  {
-    name: "general",
-    display_name: "General Discussion",
-    description: "Open lounge for all cohort members, questions and casual chat.",
-    icon: "message-square",
-    is_default: true,
-  },
-  {
-    name: "homework-help",
-    display_name: "Homework & Assignment Help",
-    description: "Ask questions, share blockers, and collaborate on assignments.",
-    icon: "help-circle",
-    is_default: true,
-  },
-  {
-    name: "project-showcase",
-    display_name: "Project Showcase",
-    description: "Share what you've built, show demos, and receive peer feedback.",
-    icon: "sparkles",
-    is_default: true,
-  },
-  {
-    name: "resources",
-    display_name: "Study Resources",
-    description: "Useful articles, repositories, documentation, and cheat sheets.",
-    icon: "book-open",
-    is_default: true,
-  },
-];
 
 async function verifyChannelAccess(
   supabase: ReturnType<typeof createServiceClient>,
@@ -257,7 +227,8 @@ export async function getClassroomMessages(
     `)
     .eq("channel_id", channelId)
     .eq("company_id", companyId)
-    .order("created_at", { ascending: true })
+    // The newest ones, then put back in the order they were said.
+    .order("created_at", { ascending: false })
     .limit(limit);
 
   if (error) {
@@ -265,7 +236,7 @@ export async function getClassroomMessages(
     return [];
   }
 
-  const rows = (data ?? []).map((msg: any) => ({
+  const rows = (data ?? []).reverse().map((msg: any) => ({
     ...msg,
     attachments: Array.isArray(msg.attachments) ? msg.attachments : [],
   }));

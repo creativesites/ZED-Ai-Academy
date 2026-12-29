@@ -39,6 +39,14 @@ void main() {
     await s.tap('Pricing worksheet');
     await s.see(find.textContaining('On this device'));
     await s.shot('x1c-files');
+    await s.tap('Messages');
+    await s.shot('x1d-rooms');
+    await s.tap('General Discussion');
+    await s.type('message', 'I will try that with my bags.');
+    await s.tap(find.byTooltip('Send'));
+    await s.see(find.text('Good point. Let’s look at it in class.'));
+    await s.shot('x1e-room');
+    await s.tap(find.byTooltip('Back'));
     await s.tap('Timetable');
     await s.tap('Wait for it to start');
     await s.see(find.byType(ClassStage));

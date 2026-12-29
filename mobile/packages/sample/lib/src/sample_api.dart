@@ -6,6 +6,7 @@ import 'package:cs_api/cs_api.dart';
 
 import 'content.dart';
 import 'sample_class.dart';
+import 'sample_rooms.dart';
 import 'sample_work.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -52,6 +53,7 @@ class SampleApi extends Api {
   final DateTime Function() now;
   late final List<SampleClass> classes;
   late final desk = SampleDesk(this);
+  late final _talk = SampleRooms(this);
 
   final _has = <String, Set<String>>{
     'chipo': {'pricing'},
@@ -220,7 +222,7 @@ class SampleApi extends Api {
         final c = classes.where((c) => c.id == key).firstOrNull ?? refuse(404, 'not_found', 'That couldn’t be found.');
         return c.answer(what, body);
     }
-    return desk.answer(method, path, body) ?? refuse(404, 'not_found', 'This isn’t in the sample version.');
+    return desk.answer(method, path, body) ?? _talk.answer(method, path, body) ?? refuse(404, 'not_found', 'This isn’t in the sample version.');
   }
 
   // ---- courses ----
@@ -363,6 +365,7 @@ class SampleApi extends Api {
     'at': at(now()),
     'classKey': classKey,
     'homeworkId': homeworkId,
+    'roomId': null,
   });
 
   Json _row(String id) => {'person': person(id), 'role': people[id]!.$2, 'courseCount': _has[id]?.length ?? 0};

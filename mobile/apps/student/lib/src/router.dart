@@ -34,9 +34,21 @@ GoRouter studentRouter() => GoRouter(
           routes: [GoRoute(path: '/homework', builder: (_, _) => const HomeworkListPage())],
         ),
         StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/messages',
+              builder: (context, _) => RoomsView(onOpen: (r) => context.push('/messages/${r.id}')),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
           routes: [GoRoute(path: '/you', builder: (_, _) => const YouPage())],
         ),
       ],
+    ),
+    GoRoute(
+      path: '/messages/:id',
+      builder: (_, s) => RoomPage(s.pathParameters['id']!, key: ValueKey(s.pathParameters['id'])),
     ),
     GoRoute(path: '/homework/:id', builder: (_, s) => HomeworkDetailPage(s.pathParameters['id']!)),
     GoRoute(
@@ -88,19 +100,22 @@ class _FrameState extends State<_Frame> {
   }
 
   @override
-  Widget build(BuildContext context) => StreamBuilder(
-    stream: _homework,
-    builder: (context, s) => Shell(
-      name: 'CS Learn',
-      places: [
-        const Place('Library', Icons.auto_stories_outlined),
-        const Place('Timetable', Icons.calendar_today_outlined),
-        Place('Homework', Icons.edit_note_rounded, count: s.data?.homework.where(isToDo).length ?? 0),
-        const Place('You', Icons.person_outline_rounded),
-      ],
-      current: widget.shell.currentIndex,
-      onGo: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
-      child: widget.shell,
+  Widget build(BuildContext context) => UnreadCount(
+    builder: (context, unread) => StreamBuilder(
+      stream: _homework,
+      builder: (context, s) => Shell(
+        name: 'CS Learn',
+        places: [
+          const Place('Library', Icons.auto_stories_outlined),
+          const Place('Timetable', Icons.calendar_today_outlined),
+          Place('Homework', Icons.edit_note_rounded, count: s.data?.homework.where(isToDo).length ?? 0),
+          Place('Messages', Icons.chat_bubble_outline_rounded, count: unread),
+          const Place('You', Icons.person_outline_rounded),
+        ],
+        current: widget.shell.currentIndex,
+        onGo: (i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
+        child: widget.shell,
+      ),
     ),
   );
 }

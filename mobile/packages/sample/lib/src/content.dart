@@ -384,3 +384,36 @@ String samplePdf(String words) {
   out.write('trailer<</Size 6/Root 1 0 R>>\nstartxref\n$start\n%%EOF\n');
   return '$out';
 }
+
+typedef SampleMessage = ({String by, String text, int minutesAgo, int? answers});
+typedef SampleRoom = ({String id, String name, String? about, String? group, List<SampleMessage> messages});
+
+const rooms = <SampleRoom>[
+  (
+    id: 'general',
+    name: 'General Discussion',
+    about: 'Questions and news for everyone.',
+    group: null,
+    messages: [
+      (by: 'mercy', text: 'Welcome, everyone. Evening classes start at 18:00 this month.', minutesAgo: 4300, answers: null),
+      (by: 'paul', text: 'Will the notes be shared after class?', minutesAgo: 1560, answers: null),
+      (by: 'joseph', text: 'Yes, the same evening. You’ll find them in Files.', minutesAgo: 1500, answers: 1),
+      (by: 'natasha', text: 'I raised my price for hemming to K45 and nobody complained.', minutesAgo: 95, answers: null),
+      (by: 'joseph', text: 'Well done. Tell us how you said it in tomorrow’s class.', minutesAgo: 90, answers: 3),
+    ],
+  ),
+  (
+    id: 'help',
+    name: 'Homework & Assignment Help',
+    about: 'Stuck on something? Ask here.',
+    group: null,
+    messages: [(by: 'kelvin', text: 'Is transport part of the cost if I walk to the market?', minutesAgo: 40, answers: null)],
+  ),
+  (
+    id: 'evening',
+    name: 'Evening group',
+    about: 'Just for us.',
+    group: 'Evening group',
+    messages: [(by: 'joseph', text: 'Bring one thing you sell tomorrow.', minutesAgo: 1000, answers: null)],
+  ),
+];

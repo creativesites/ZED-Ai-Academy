@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import 'docs.dart';
 import 'files.dart';
+import 'messages.dart';
 import 'store.dart';
 
 /// Everything one signed-in person sees and does. Screens read saved copies; [refresh] updates them.
@@ -181,12 +182,25 @@ class Library {
           final body = jsonDecode(next.body) as Map<String, dynamic>;
           final result = await api.answerQuiz(next.target, QuizAttempt.fromJson(body), key: next.key);
           await _marked(next.courseId, body['lessonId'] as String, next.target, result);
+        } else if (next.kind == 'message') {
+          final said = await api.sendMessage(next.target, MessageDraft.fromJson(jsonDecode(next.body) as Map<String, dynamic>), key: next.key);
+          await store.transaction(() async {
+            await _said(next.target, said);
+            await store.sent(next.id);
+          });
+          continue;
         } else {
           await api.finishLesson(next.target, key: next.key);
         }
       } on Exception catch (e) {
         if (_later(e)) break;
         // The server won't ever take it: the course closed, or no attempts are left. The refresh below shows what is true.
+        if (next.kind == 'message') {
+          // Someone's words are never thrown away. They go back where they were typed.
+          await store.writeDoc(userId, '$_returned${next.target}', {'text': (jsonDecode(next.body) as Map)['text'], 'why': '$e'});
+          await store.sent(next.id);
+          continue;
+        }
       }
       courses.add(next.courseId);
       await store.sent(next.id);
@@ -200,6 +214,78 @@ class Library {
     } on Exception catch (_) {
       // The saved copies are already right. The next refresh will do.
     }
+  }
+
+  // ---- Messages ----
+
+  static const _returned = 'returned:';
+
+  /// Shows at once. Sent now, or when there is a connection again.
+  Future<void> say(String room, String text, {Message? replyTo}) async {
+    final row = OutboxCompanion.insert(userId: userId, kind: 'message', target: room, courseId: '', key: _uuid.v4()).copyWith(
+      body: Value(jsonEncode(MessageDraft(text: text, replyTo: replyTo?.id, uploads: const []).toJson())),
+    );
+    await store.queue(row);
+    await send();
+    // It may have been written just as an earlier round of sending was ending.
+    if ((await store.waiting(userId)).any((w) => w.key == row.key.value)) await send();
+  }
+
+  /// Files need a connection, so these are sent while the person waits.
+  Future<void> sayWithFiles(String room, String text, List<Uploaded> files, {Message? replyTo, required String key}) async => _said(
+    room,
+    await api.sendMessage(
+      room,
+      MessageDraft(text: text, replyTo: replyTo?.id, uploads: files),
+      key: key,
+    ),
+  );
+
+  Future<void> _said(String room, Message m) async {
+    final page = await read(Docs.room(room));
+    if (page == null || page.messages.any((x) => x.id == m.id)) return;
+    await store.writeDoc(userId, 'room:$room', {
+      ...page.toJson(),
+      'messages': [for (final x in page.messages) x.toJson(), m.toJson()],
+    });
+  }
+
+  /// Written here, and not sent yet.
+  Stream<List<Unsent>> watchUnsent(String room) => store
+      .watchWaiting(userId)
+      .map(
+        (all) => [
+          for (final w in all)
+            if (w.kind == 'message' && w.target == room) Unsent(w.key, (jsonDecode(w.body) as Map)['text'] as String),
+        ],
+      );
+
+  /// Words the server wouldn't take, with the reason. They are handed over once.
+  Stream<({String text, String why})?> watchReturned(String room) =>
+      store.watchDoc(userId, '$_returned$room').map((j) => j == null ? null : (text: j['text'] as String, why: j['why'] as String));
+  Future<void> takeReturned(String room) => store.removeDocs(userId, ['$_returned$room']);
+
+  /// Everything shown in a room has been seen.
+  Future<void> seen(MessagePage page) async {
+    final id = page.room.id, last = page.messages.lastOrNull;
+    if (last == null || page.room.unread == 0) return;
+    await api.readRoom(id, ReadUpTo(messageId: last.id));
+    await store.transaction(() async {
+      final now = await store.readDoc(userId, 'room:$id'), rooms = await store.readDoc(userId, 'rooms');
+      if (now != null) {
+        await store.writeDoc(userId, 'room:$id', {
+          ...now,
+          'room': {...now['room'] as Map, 'unread': 0},
+        });
+      }
+      if (rooms != null) {
+        await store.writeDoc(userId, 'rooms', {
+          'rooms': [
+            for (final r in rooms['rooms'] as List) (r as Map)['id'] == id ? {...r, 'unread': 0} : r,
+          ],
+        });
+      }
+    });
   }
 
   // ---- Keeping a course on this device ----

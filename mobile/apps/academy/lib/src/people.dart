@@ -183,26 +183,6 @@ class _Row extends StatelessWidget {
   );
 }
 
-class Initials extends StatelessWidget {
-  const Initials(this.name, {this.size = 42, super.key});
-  final String name;
-  final double size;
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: context.tones.soft, shape: BoxShape.circle),
-      child: Text(
-        name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w.characters.first.toUpperCase()).join(),
-        textScaler: TextScaler.noScaling,
-        style: context.text.labelLarge!.copyWith(fontSize: size * .34),
-      ),
-    ),
-  );
-}
-
 class PersonPage extends StatelessWidget {
   const PersonPage(this.id, {super.key});
   final String id;

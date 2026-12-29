@@ -158,6 +158,8 @@ export const Notice = z.object({
   classKey: z.string().nullable(),
   /** Opens this homework. */
   homeworkId: z.string().nullable(),
+  /** Opens this room. */
+  roomId: z.string().nullable(),
 }).meta({ id: "Notice" });
 
 export const PersonRef = z.object({
@@ -223,8 +225,8 @@ export const FileRef = z.object({
 
 export const UploadRequest = z.object({
   academyId: id,
-  /** answer: a student's homework. The others are for staff. */
-  use: z.enum(["answer", "homework", "file"]),
+  /** answer: a student's homework. message: anyone in the academy. The others are for staff. */
+  use: z.enum(["answer", "homework", "file", "message"]),
   name: text(200), size: z.int().min(1).max(50 * 1024 * 1024),
 }).meta({ id: "UploadRequest" });
 /** Where to PUT the bytes, with this content type. Then send `path` with whatever the file belongs to. */
@@ -257,6 +259,39 @@ export const ClassFileDraft = z.object({
   /** A new file or link. Both null keeps what is there. */
   upload: Uploaded.nullable(), link: link.nullable(),
 }).meta({ id: "ClassFileDraft" });
+
+/** A place in an academy where people write to each other. */
+export const Room = z.object({
+  id, academyId: id, academy: z.string(), name: z.string(), about: z.string().nullable(),
+  /** Null when it is for everyone in the academy. */
+  group: z.string().nullable(), groupId: z.string().nullable(),
+  /** 100 means 100 or more. */
+  unread: z.int(),
+  last: z.object({ by: z.string(), mine: z.boolean(), text: z.string(), at: when }).meta({ id: "LastSaid" }).nullable(),
+}).meta({ id: "Room" });
+export const RoomList = z.object({ rooms: z.array(Room) }).meta({ id: "RoomList" });
+export const RoomDraft = z.object({ name: text(60), about: z.string().trim().max(300).nullable(), groupId: uuid.nullable() }).meta({ id: "RoomDraft" });
+
+/** No email here: students see each other's messages. */
+export const Author = z.object({ id, name: z.string(), avatarUrl: z.string().nullable(), staff: z.boolean() }).meta({ id: "Author" });
+export const Message = z.object({
+  id, by: Author, mine: z.boolean(), canRemove: z.boolean(), text: z.string(), files: z.array(FileRef),
+  replyTo: z.object({ id, by: z.string(), text: z.string() }).meta({ id: "Quoted" }).nullable(), at: when,
+}).meta({ id: "Message" });
+export const MessagePage = z.object({
+  room: Room,
+  /** Oldest first. */
+  messages: z.array(Message),
+  /** There are more before these. Ask with `before` set to the first one's id. */
+  more: z.boolean(),
+  /** Changes when anything in the room does. */
+  stamp: z.string(),
+}).meta({ id: "MessagePage" });
+export const RoomStamp = z.object({ stamp: z.string() }).meta({ id: "RoomStamp" });
+export const MessageDraft = z.object({
+  text: z.string().trim().max(4000), replyTo: uuid.nullable(), uploads: z.array(Uploaded).max(4),
+}).meta({ id: "MessageDraft" });
+export const ReadUpTo = z.object({ messageId: uuid }).meta({ id: "ReadUpTo" });
 
 export const HomeworkState = z.enum(["todo", "sent", "again", "marked"]);
 export const Homework = z.object({
@@ -498,6 +533,15 @@ export const endpoints = define({
   addFile: { method: "POST", path: "/academies/{academyId}/files", summary: "Add a file or link", body: ClassFileDraft, response: ClassFile },
   changeFile: { method: "PUT", path: "/files/{fileId}", summary: "Change a file, or replace it", body: ClassFileDraft, response: ClassFile },
   removeFile: { method: "DELETE", path: "/files/{fileId}", summary: "Remove a file", response: Ok },
+
+  getRooms: { method: "GET", path: "/rooms", summary: "Rooms the person can write in, with what is new", response: RoomList },
+  openRoom: { method: "GET", path: "/rooms/{roomId}/messages", summary: "The newest messages in a room, or the ones before a message", query: ["before"], response: MessagePage },
+  checkRoom: { method: "GET", path: "/rooms/{roomId}/stamp", summary: "Cheap: has anything changed in this room?", response: RoomStamp },
+  sendMessage: { method: "POST", path: "/rooms/{roomId}/messages", summary: "Say something", body: MessageDraft, response: Message },
+  readRoom: { method: "POST", path: "/rooms/{roomId}/read", summary: "Everything up to this message has been seen", body: ReadUpTo, response: Ok, repeatable: true },
+  removeMessage: { method: "DELETE", path: "/messages/{messageId}", summary: "Remove your own message, or any as staff", response: Ok },
+  addRoom: { method: "POST", path: "/academies/{academyId}/rooms", summary: "Make a room", body: RoomDraft, response: Room },
+  changeRoom: { method: "PUT", path: "/rooms/{roomId}", summary: "Rename a room, or change who it is for", body: RoomDraft, response: Room },
 
   getToday: { method: "GET", path: "/academies/{academyId}/today", summary: "What needs a decision, and today's classes", response: Today },
   decidePayment: { method: "POST", path: "/payments/{paymentId}/decision", summary: "Confirm a payment, or say it didn't arrive", body: PaymentDecision, response: Payment },

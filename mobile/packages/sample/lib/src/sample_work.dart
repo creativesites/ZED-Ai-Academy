@@ -92,7 +92,7 @@ class SampleDesk {
     await to.writeAsBytes(bytes);
   }
 
-  Json? _uploaded(Object? u) => u == null ? null : _put((u as Map)['path'] as String, u['name'] as String, _bytes[u['path']]!);
+  Json? sentFile(Object? u) => u == null ? null : _put((u as Map)['path'] as String, u['name'] as String, _bytes[u['path']]!);
 
   // ---- shapes ----
 
@@ -190,7 +190,7 @@ class SampleDesk {
             'homework': id,
             'text': body['text'],
             'link': body['link'],
-            'file': _uploaded(body['upload']) ?? (body['keepFile'] == true ? (before ?? const {})['file'] : null),
+            'file': sentFile(body['upload']) ?? (body['keepFile'] == true ? (before ?? const {})['file'] : null),
             'sentAt': api.at(api.now()),
             'late': before?['state'] != 'again' && api.now().isAfter(DateTime.parse(h['dueAt'] as String)),
             'state': 'sent',
@@ -261,14 +261,14 @@ class SampleDesk {
       'files': [
         for (final f in h['files'] as List)
           if ((body['keep'] as List).contains((f as Map)['key'])) f,
-        for (final u in body['uploads'] as List) _uploaded(u),
+        for (final u in body['uploads'] as List) sentFile(u),
       ],
     });
 
   Json _fileDraft(Json f, Json body) => f
     ..addAll({
       for (final k in ['title', 'note', 'folder', 'groupId', 'pinned', 'shared']) k: body[k],
-      if (body['upload'] != null) ...{'file': _uploaded(body['upload']), 'link': null},
+      if (body['upload'] != null) ...{'file': sentFile(body['upload']), 'link': null},
       if (body['link'] != null) ...{'link': body['link'], 'file': null},
     });
 }

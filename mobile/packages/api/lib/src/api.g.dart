@@ -86,6 +86,7 @@ enum UploadRequestUse {
   answer,
   homework,
   file,
+  message,
 
   /// A value added after this app was built.
   unknown;
@@ -943,6 +944,7 @@ class Notice {
     required this.at,
     this.classKey,
     this.homeworkId,
+    this.roomId,
   });
 
   factory Notice.fromJson(Map<String, dynamic> json) => Notice(
@@ -955,6 +957,7 @@ class Notice {
     at: DateTime.parse(json['at'] as String),
     classKey: json['classKey'] as String?,
     homeworkId: json['homeworkId'] as String?,
+    roomId: json['roomId'] as String?,
   );
 
   final String id;
@@ -966,6 +969,7 @@ class Notice {
   final DateTime at;
   final String? classKey;
   final String? homeworkId;
+  final String? roomId;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -977,6 +981,7 @@ class Notice {
     'at': at.toUtc().toIso8601String(),
     'classKey': classKey,
     'homeworkId': homeworkId,
+    'roomId': roomId,
   };
 }
 
@@ -1605,6 +1610,302 @@ class ClassFileDraft {
     'shared': shared,
     'upload': upload?.toJson(),
     'link': link,
+  };
+}
+
+class LastSaid {
+  const LastSaid({
+    required this.by,
+    required this.mine,
+    required this.text,
+    required this.at,
+  });
+
+  factory LastSaid.fromJson(Map<String, dynamic> json) => LastSaid(
+    by: json['by'] as String,
+    mine: json['mine'] as bool,
+    text: json['text'] as String,
+    at: DateTime.parse(json['at'] as String),
+  );
+
+  final String by;
+  final bool mine;
+  final String text;
+  final DateTime at;
+
+  Map<String, dynamic> toJson() => {
+    'by': by,
+    'mine': mine,
+    'text': text,
+    'at': at.toUtc().toIso8601String(),
+  };
+}
+
+class Room {
+  const Room({
+    required this.id,
+    required this.academyId,
+    required this.academy,
+    required this.name,
+    this.about,
+    this.group,
+    this.groupId,
+    required this.unread,
+    this.last,
+  });
+
+  factory Room.fromJson(Map<String, dynamic> json) => Room(
+    id: json['id'] as String,
+    academyId: json['academyId'] as String,
+    academy: json['academy'] as String,
+    name: json['name'] as String,
+    about: json['about'] as String?,
+    group: json['group'] as String?,
+    groupId: json['groupId'] as String?,
+    unread: json['unread'] as int,
+    last: json['last'] == null ? null : LastSaid.fromJson(json['last'] as Map<String, dynamic>),
+  );
+
+  final String id;
+  final String academyId;
+  final String academy;
+  final String name;
+  final String? about;
+  final String? group;
+  final String? groupId;
+  final int unread;
+  final LastSaid? last;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'academyId': academyId,
+    'academy': academy,
+    'name': name,
+    'about': about,
+    'group': group,
+    'groupId': groupId,
+    'unread': unread,
+    'last': last?.toJson(),
+  };
+}
+
+class RoomList {
+  const RoomList({
+    required this.rooms,
+  });
+
+  factory RoomList.fromJson(Map<String, dynamic> json) => RoomList(
+    rooms: [for (final e in json['rooms'] as List) Room.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<Room> rooms;
+
+  Map<String, dynamic> toJson() => {
+    'rooms': [for (final e in rooms) e.toJson()],
+  };
+}
+
+class RoomDraft {
+  const RoomDraft({
+    required this.name,
+    this.about,
+    this.groupId,
+  });
+
+  factory RoomDraft.fromJson(Map<String, dynamic> json) => RoomDraft(
+    name: json['name'] as String,
+    about: json['about'] as String?,
+    groupId: json['groupId'] as String?,
+  );
+
+  final String name;
+  final String? about;
+  final String? groupId;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'about': about,
+    'groupId': groupId,
+  };
+}
+
+class Author {
+  const Author({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    required this.staff,
+  });
+
+  factory Author.fromJson(Map<String, dynamic> json) => Author(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    avatarUrl: json['avatarUrl'] as String?,
+    staff: json['staff'] as bool,
+  );
+
+  final String id;
+  final String name;
+  final String? avatarUrl;
+  final bool staff;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'avatarUrl': avatarUrl,
+    'staff': staff,
+  };
+}
+
+class Quoted {
+  const Quoted({
+    required this.id,
+    required this.by,
+    required this.text,
+  });
+
+  factory Quoted.fromJson(Map<String, dynamic> json) => Quoted(
+    id: json['id'] as String,
+    by: json['by'] as String,
+    text: json['text'] as String,
+  );
+
+  final String id;
+  final String by;
+  final String text;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'by': by,
+    'text': text,
+  };
+}
+
+class Message {
+  const Message({
+    required this.id,
+    required this.by,
+    required this.mine,
+    required this.canRemove,
+    required this.text,
+    required this.files,
+    this.replyTo,
+    required this.at,
+  });
+
+  factory Message.fromJson(Map<String, dynamic> json) => Message(
+    id: json['id'] as String,
+    by: Author.fromJson(json['by'] as Map<String, dynamic>),
+    mine: json['mine'] as bool,
+    canRemove: json['canRemove'] as bool,
+    text: json['text'] as String,
+    files: [for (final e in json['files'] as List) FileRef.fromJson(e as Map<String, dynamic>)],
+    replyTo: json['replyTo'] == null ? null : Quoted.fromJson(json['replyTo'] as Map<String, dynamic>),
+    at: DateTime.parse(json['at'] as String),
+  );
+
+  final String id;
+  final Author by;
+  final bool mine;
+  final bool canRemove;
+  final String text;
+  final List<FileRef> files;
+  final Quoted? replyTo;
+  final DateTime at;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'by': by.toJson(),
+    'mine': mine,
+    'canRemove': canRemove,
+    'text': text,
+    'files': [for (final e in files) e.toJson()],
+    'replyTo': replyTo?.toJson(),
+    'at': at.toUtc().toIso8601String(),
+  };
+}
+
+class MessagePage {
+  const MessagePage({
+    required this.room,
+    required this.messages,
+    required this.more,
+    required this.stamp,
+  });
+
+  factory MessagePage.fromJson(Map<String, dynamic> json) => MessagePage(
+    room: Room.fromJson(json['room'] as Map<String, dynamic>),
+    messages: [for (final e in json['messages'] as List) Message.fromJson(e as Map<String, dynamic>)],
+    more: json['more'] as bool,
+    stamp: json['stamp'] as String,
+  );
+
+  final Room room;
+  final List<Message> messages;
+  final bool more;
+  final String stamp;
+
+  Map<String, dynamic> toJson() => {
+    'room': room.toJson(),
+    'messages': [for (final e in messages) e.toJson()],
+    'more': more,
+    'stamp': stamp,
+  };
+}
+
+class RoomStamp {
+  const RoomStamp({
+    required this.stamp,
+  });
+
+  factory RoomStamp.fromJson(Map<String, dynamic> json) => RoomStamp(
+    stamp: json['stamp'] as String,
+  );
+
+  final String stamp;
+
+  Map<String, dynamic> toJson() => {
+    'stamp': stamp,
+  };
+}
+
+class MessageDraft {
+  const MessageDraft({
+    required this.text,
+    this.replyTo,
+    required this.uploads,
+  });
+
+  factory MessageDraft.fromJson(Map<String, dynamic> json) => MessageDraft(
+    text: json['text'] as String,
+    replyTo: json['replyTo'] as String?,
+    uploads: [for (final e in json['uploads'] as List) Uploaded.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final String text;
+  final String? replyTo;
+  final List<Uploaded> uploads;
+
+  Map<String, dynamic> toJson() => {
+    'text': text,
+    'replyTo': replyTo,
+    'uploads': [for (final e in uploads) e.toJson()],
+  };
+}
+
+class ReadUpTo {
+  const ReadUpTo({
+    required this.messageId,
+  });
+
+  factory ReadUpTo.fromJson(Map<String, dynamic> json) => ReadUpTo(
+    messageId: json['messageId'] as String,
+  );
+
+  final String messageId;
+
+  Map<String, dynamic> toJson() => {
+    'messageId': messageId,
   };
 }
 
@@ -2887,6 +3188,38 @@ abstract class ApiMethods {
   /// Remove a file.
   Future<Ok> removeFile(String fileId, {String? key}) async =>
       Ok.fromJson(await send('DELETE', '/files/${Uri.encodeComponent(fileId)}', key: key));
+
+  /// Rooms the person can write in, with what is new.
+  Future<RoomList> getRooms() async =>
+      RoomList.fromJson(await send('GET', '/rooms'));
+
+  /// The newest messages in a room, or the ones before a message.
+  Future<MessagePage> openRoom(String roomId, {String? before}) async =>
+      MessagePage.fromJson(await send('GET', '/rooms/${Uri.encodeComponent(roomId)}/messages', query: {'before': ?before}));
+
+  /// Cheap: has anything changed in this room?.
+  Future<RoomStamp> checkRoom(String roomId) async =>
+      RoomStamp.fromJson(await send('GET', '/rooms/${Uri.encodeComponent(roomId)}/stamp'));
+
+  /// Say something.
+  Future<Message> sendMessage(String roomId, MessageDraft body, {String? key}) async =>
+      Message.fromJson(await send('POST', '/rooms/${Uri.encodeComponent(roomId)}/messages', body: body.toJson(), key: key));
+
+  /// Everything up to this message has been seen.
+  Future<Ok> readRoom(String roomId, ReadUpTo body, {String? key}) async =>
+      Ok.fromJson(await send('POST', '/rooms/${Uri.encodeComponent(roomId)}/read', body: body.toJson(), key: key));
+
+  /// Remove your own message, or any as staff.
+  Future<Ok> removeMessage(String messageId, {String? key}) async =>
+      Ok.fromJson(await send('DELETE', '/messages/${Uri.encodeComponent(messageId)}', key: key));
+
+  /// Make a room.
+  Future<Room> addRoom(String academyId, RoomDraft body, {String? key}) async =>
+      Room.fromJson(await send('POST', '/academies/${Uri.encodeComponent(academyId)}/rooms', body: body.toJson(), key: key));
+
+  /// Rename a room, or change who it is for.
+  Future<Room> changeRoom(String roomId, RoomDraft body, {String? key}) async =>
+      Room.fromJson(await send('PUT', '/rooms/${Uri.encodeComponent(roomId)}', body: body.toJson(), key: key));
 
   /// What needs a decision, and today's classes.
   Future<Today> getToday(String academyId) async =>

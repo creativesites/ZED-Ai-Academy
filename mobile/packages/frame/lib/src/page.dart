@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 
 /// A page above the main screens, with a way back that also works when it was opened directly.
 class SubPage extends StatelessWidget {
-  const SubPage({required this.back, required this.child, this.title = '', this.actions = const [], this.bottom, super.key});
+  const SubPage({required this.back, required this.child, this.title = '', this.heading, this.actions = const [], this.bottom, super.key});
   final String back, title;
+
+  /// In place of [title], for a page whose name must stay in view.
+  final Widget? heading;
   final Widget child;
   final List<Widget> actions;
   final Widget? bottom;
@@ -22,7 +25,7 @@ class SubPage extends StatelessWidget {
                 SquareButton(Icons.arrow_back_rounded, 'Back', () => context.canPop() ? context.pop() : context.go(back)),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(title, style: context.quiet, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: heading ?? Text(title, style: context.quiet, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 ...actions,
               ],
@@ -68,6 +71,26 @@ class SquareButton extends StatelessWidget {
       minimumSize: const Size(44, 44),
       backgroundColor: context.tones.soft,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+  );
+}
+
+class Initials extends StatelessWidget {
+  const Initials(this.name, {this.size = 42, super.key});
+  final String name;
+  final double size;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: context.tones.soft, shape: BoxShape.circle),
+      child: Text(
+        name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w.characters.first.toUpperCase()).join(),
+        textScaler: TextScaler.noScaling,
+        style: context.text.labelLarge!.copyWith(fontSize: size * .34),
+      ),
     ),
   );
 }

@@ -48,6 +48,16 @@ void main() {
 
   http.Response json(Object body, [int status = 200]) => http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
+  test('a dropped connection is tried once more, with the same write key', () async {
+    var n = 0;
+    final a = api((r) => n++ == 0 ? throw http.ClientException('Connection closed before full header was received') : json({'ok': true}));
+    await a.finishLesson('l1');
+    expect((seen.length, seen.map((r) => r.headers['Idempotency-Key']).toSet().length), (2, 1));
+    seen.clear();
+    await expectLater(api((r) => throw http.ClientException('off')).finishLesson('l1'), throwsA(isA<ApiOffline>()));
+    expect(seen.length, 2);
+  });
+
   test('an expired token is replaced once, with the same write key', () async {
     final a = api((r) => r.headers['Authorization'] == 'Bearer t1' ? json({'code': 'signed_out', 'message': ''}, 401) : json({'ok': true}));
     await a.finishLesson('l1');

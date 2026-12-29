@@ -7,7 +7,6 @@ import 'package:cs_frame/cs_frame.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import 'people.dart' show Initials;
 import 'router.dart';
 
 /// One piece of homework: who sent it, who hasn't, and what they got.

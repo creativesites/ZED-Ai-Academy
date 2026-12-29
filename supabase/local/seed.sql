@@ -81,4 +81,16 @@ insert into classroom_materials(id,company_id,cohort_id,folder_id,author_id,titl
  ('96000000-0000-4000-8000-000000000003','org_kapiri',null,null,'user_teacher','Break-even calculator','Type in your own numbers.','link','https://example.com/break-even',0,false,true,false,now()-interval '5 days'),
  ('96000000-0000-4000-8000-000000000004','org_kapiri','91000000-0000-4000-8000-000000000001',null,'user_teacher','Notes from Monday',null,'document','org_kapiri/notes.txt',31,false,true,false,now()-interval '1 day'),
  ('96000000-0000-4000-8000-000000000005','org_kapiri',null,null,'user_teacher','Next term plan','Only staff can see this.','document','org_kapiri/plan.txt',12,false,false,false,now());
+-- Messages. One room is only for the evening group.
+insert into classroom_channels(id,company_id,cohort_id,name,display_name,description,is_default,created_at) values
+ ('97000000-0000-4000-8000-000000000001','org_kapiri',null,'general','General Discussion','Questions and news for everyone.',true,now()-interval '30 days'),
+ ('97000000-0000-4000-8000-000000000002','org_kapiri',null,'homework-help','Homework & Assignment Help','Stuck on something? Ask here.',true,now()-interval '30 days'),
+ ('97000000-0000-4000-8000-000000000003','org_kapiri','91000000-0000-4000-8000-000000000001','evening','Evening group','Just for us.',false,now()-interval '9 days'),
+ ('97000000-0000-4000-8000-000000000004','org_ndola',null,'general','General Discussion',null,true,now()-interval '9 days');
+insert into classroom_messages(id,channel_id,company_id,user_id,content,attachments,reply_to_id,created_at) values
+ ('98000000-0000-4000-8000-000000000001','97000000-0000-4000-8000-000000000001','org_kapiri','user_owner','Welcome, everyone. Classes start at 18:00 this month.','[]',null,now()-interval '3 days'),
+ ('98000000-0000-4000-8000-000000000002','97000000-0000-4000-8000-000000000001','org_kapiri','user_paul','Will the notes be shared after class?','[]',null,now()-interval '26 hours'),
+ ('98000000-0000-4000-8000-000000000003','97000000-0000-4000-8000-000000000001','org_kapiri','user_teacher','Yes, the same evening. This is last week''s.','[{"name":"Notes from Monday.txt","url":"org_kapiri/notes.txt","size":31}]','98000000-0000-4000-8000-000000000002',now()-interval '25 hours'),
+ ('98000000-0000-4000-8000-000000000004','97000000-0000-4000-8000-000000000002','org_kapiri','user_kelvin','Is transport part of the cost if I walk to the market?','[]',null,now()-interval '2 hours'),
+ ('98000000-0000-4000-8000-000000000005','97000000-0000-4000-8000-000000000003','org_kapiri','user_teacher','Bring one thing you sell tomorrow.','[]',null,now()-interval '1 hour');
 commit;

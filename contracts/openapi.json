@@ -1404,6 +1404,386 @@
     }
    }
   },
+  "/rooms": {
+   "get": {
+    "operationId": "getRooms",
+    "summary": "Rooms the person can write in, with what is new",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoomList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rooms/{roomId}/messages": {
+   "get": {
+    "operationId": "openRoom",
+    "summary": "The newest messages in a room, or the ones before a message",
+    "parameters": [
+     {
+      "name": "roomId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "before",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessagePage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "sendMessage",
+    "summary": "Say something",
+    "parameters": [
+     {
+      "name": "roomId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MessageDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rooms/{roomId}/stamp": {
+   "get": {
+    "operationId": "checkRoom",
+    "summary": "Cheap: has anything changed in this room?",
+    "parameters": [
+     {
+      "name": "roomId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoomStamp"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rooms/{roomId}/read": {
+   "post": {
+    "operationId": "readRoom",
+    "summary": "Everything up to this message has been seen",
+    "parameters": [
+     {
+      "name": "roomId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReadUpTo"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/messages/{messageId}": {
+   "delete": {
+    "operationId": "removeMessage",
+    "summary": "Remove your own message, or any as staff",
+    "parameters": [
+     {
+      "name": "messageId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/academies/{academyId}/rooms": {
+   "post": {
+    "operationId": "addRoom",
+    "summary": "Make a room",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RoomDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Room"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rooms/{roomId}": {
+   "put": {
+    "operationId": "changeRoom",
+    "summary": "Rename a room, or change who it is for",
+    "parameters": [
+     {
+      "name": "roomId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RoomDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Room"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/academies/{academyId}/today": {
    "get": {
     "operationId": "getToday",
@@ -3187,6 +3567,12 @@
        "string",
        "null"
       ]
+     },
+     "roomId": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "required": [
@@ -3198,7 +3584,8 @@
      "read",
      "at",
      "classKey",
-     "homeworkId"
+     "homeworkId",
+     "roomId"
     ],
     "additionalProperties": false
    },
@@ -3647,7 +4034,8 @@
       "enum": [
        "answer",
        "homework",
-       "file"
+       "file",
+       "message"
       ]
      },
      "name": {
@@ -3949,6 +4337,344 @@
      "shared",
      "upload",
      "link"
+    ],
+    "additionalProperties": false
+   },
+   "LastSaid": {
+    "type": "object",
+    "properties": {
+     "by": {
+      "type": "string"
+     },
+     "mine": {
+      "type": "boolean"
+     },
+     "text": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     }
+    },
+    "required": [
+     "by",
+     "mine",
+     "text",
+     "at"
+    ],
+    "additionalProperties": false
+   },
+   "Room": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "academyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "academy": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "about": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "group": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "groupId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "unread": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LastSaid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "academyId",
+     "academy",
+     "name",
+     "about",
+     "group",
+     "groupId",
+     "unread",
+     "last"
+    ],
+    "additionalProperties": false
+   },
+   "RoomList": {
+    "type": "object",
+    "properties": {
+     "rooms": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Room"
+      }
+     }
+    },
+    "required": [
+     "rooms"
+    ],
+    "additionalProperties": false
+   },
+   "RoomDraft": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "about": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "groupId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "about",
+     "groupId"
+    ],
+    "additionalProperties": false
+   },
+   "Author": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "name": {
+      "type": "string"
+     },
+     "avatarUrl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "staff": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "avatarUrl",
+     "staff"
+    ],
+    "additionalProperties": false
+   },
+   "Quoted": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "by": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "by",
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "Message": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "by": {
+      "$ref": "#/components/schemas/Author"
+     },
+     "mine": {
+      "type": "boolean"
+     },
+     "canRemove": {
+      "type": "boolean"
+     },
+     "text": {
+      "type": "string"
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/FileRef"
+      }
+     },
+     "replyTo": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quoted"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     }
+    },
+    "required": [
+     "id",
+     "by",
+     "mine",
+     "canRemove",
+     "text",
+     "files",
+     "replyTo",
+     "at"
+    ],
+    "additionalProperties": false
+   },
+   "MessagePage": {
+    "type": "object",
+    "properties": {
+     "room": {
+      "$ref": "#/components/schemas/Room"
+     },
+     "messages": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Message"
+      }
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "stamp": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "room",
+     "messages",
+     "more",
+     "stamp"
+    ],
+    "additionalProperties": false
+   },
+   "RoomStamp": {
+    "type": "object",
+    "properties": {
+     "stamp": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "stamp"
+    ],
+    "additionalProperties": false
+   },
+   "MessageDraft": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4000
+     },
+     "replyTo": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "uploads": {
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Uploaded"
+      }
+     }
+    },
+    "required": [
+     "text",
+     "replyTo",
+     "uploads"
+    ],
+    "additionalProperties": false
+   },
+   "ReadUpTo": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "required": [
+     "messageId"
     ],
     "additionalProperties": false
    },

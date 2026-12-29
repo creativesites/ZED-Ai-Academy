@@ -273,8 +273,11 @@ class FileBadge extends StatelessWidget {
 
 /// A picture someone sent, shown where it is. Anything else is a [FileTile].
 class SentFile extends StatefulWidget {
-  const SentFile(this.file, {super.key});
+  const SentFile(this.file, {this.height, super.key});
   final FileRef file;
+
+  /// Always this tall, so nothing around it moves while it loads.
+  final double? height;
   @override
   State<SentFile> createState() => _SentFileState();
 }
@@ -312,12 +315,15 @@ class _SentFileState extends State<SentFile> {
         child: InkWell(
           onTap: picture == null ? null : () => _open(context, picture, widget.file.name),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 160, maxHeight: 460),
+            constraints: widget.height == null
+                ? const BoxConstraints(minHeight: 160, maxHeight: 460)
+                : BoxConstraints.tightFor(width: 240, height: widget.height),
             child: picture == null
                 ? const Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5)))
                 : Image.file(
                     picture,
-                    fit: BoxFit.contain,
+                    fit: widget.height == null ? BoxFit.contain : BoxFit.cover,
+                    alignment: Alignment.topCenter,
                     errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image_outlined)),
                   ),
           ),

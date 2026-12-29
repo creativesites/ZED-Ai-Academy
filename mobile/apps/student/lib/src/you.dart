@@ -40,7 +40,7 @@ class _YouPageState extends State<YouPage> {
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(bottom: 14),
-                  child: Panel(child: Text('${count(s.data!, 'thing')} you finished will be sent when you’re online.', style: context.text.bodyMedium)),
+                  child: Panel(child: Text('${count(s.data!, 'thing')} you did or wrote will be sent when you’re online.', style: context.text.bodyMedium)),
                 ),
         ),
         if (me.memberships.isNotEmpty) ...[
@@ -110,6 +110,8 @@ class _NewsState extends State<_News> {
                     ? () => context.push(recapPath(n.classKey!))
                     : n.homeworkId != null
                     ? () => context.push('/homework/${n.homeworkId}')
+                    : n.roomId != null
+                    ? () => context.push('/messages/${n.roomId}')
                     : n.courseId == null
                     ? null
                     : () => context.go('/course/${n.courseId}'),

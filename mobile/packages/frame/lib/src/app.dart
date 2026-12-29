@@ -254,7 +254,7 @@ Future<void> signOut(BuildContext context) async {
         backgroundColor: context.tones.panel,
         title: Text('Not everything is sent', style: context.text.titleLarge),
         content: Text(
-          '${left == 1 ? 'One finished lesson or quiz hasn’t' : '$left finished lessons or quizzes haven’t'} reached the academy. If you sign out now, that work is lost.',
+          '${left == 1 ? 'One thing you did or wrote hasn’t' : '$left things you did or wrote haven’t'} reached the academy. If you sign out now, ${left == 1 ? 'it is' : 'they are'} lost.',
           style: context.text.bodyMedium,
         ),
         actions: [

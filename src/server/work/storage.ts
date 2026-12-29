@@ -13,13 +13,14 @@ const LINK_SECONDS = 3 * 3600;
 type Use = T<typeof UploadRequest>["use"];
 /** The website puts files in the same places. Each person has a folder, so nobody can claim someone else's file. */
 const folderOf = (use: Use, academyId: string, userId: string) =>
-  `${academyId}/${use === "answer" ? "submissions" : use === "homework" ? "assignments" : "files"}/${userId}/`;
+  `${academyId}/${use === "answer" ? "submissions" : use === "homework" ? "assignments" : use === "message" ? "discussions" : "files"}/${userId}/`;
 
 /** Files go straight from the device to storage, never through our own server. */
 export async function startUpload(db: Db, userId: string, r: T<typeof UploadRequest>) {
-  if (r.use === "answer") {
-    if (!(await placesOf(db, userId)).ids.includes(r.academyId)) throw notAllowed("You're not in this academy.");
-  } else await requireStaff(r.academyId, userId);
+  const member = (r.use === "answer" || r.use === "message") && (await placesOf(db, userId)).ids.includes(r.academyId);
+  if (r.use === "answer" && !member) throw notAllowed("You're not in this academy.");
+  // An owner may not be on the list of members.
+  if (!member) await requireStaff(r.academyId, userId);
   const type = typeOf(r.name);
   if (!type) throw new ApiError(415, "file_type", "This kind of file can't be sent. Try a PDF, a document, a picture, sound or video.");
   const safe = r.name.normalize("NFKD").replace(/[^\w.-]+/g, "_").slice(-80);

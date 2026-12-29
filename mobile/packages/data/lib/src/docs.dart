@@ -31,6 +31,9 @@ abstract final class Docs {
   static Doc<HomeworkPage> homeworkPage(String id) => Doc('homework:$id', HomeworkPage.fromJson, (a) async => (await a.openHomework(id)).toJson());
   static final files = Doc('files', ClassFileList.fromJson, (a) async => (await a.getFiles()).toJson());
 
+  static final rooms = Doc('rooms', RoomList.fromJson, (a) async => (await a.getRooms()).toJson());
+  static Doc<MessagePage> room(String id) => Doc('room:$id', MessagePage.fromJson, (a) async => (await a.openRoom(id)).toJson());
+
   static Doc<GroupList> groups(String academy) => Doc('groups:$academy', GroupList.fromJson, (a) async => (await a.getGroups(academy)).toJson());
   static Doc<HomeworkRowList> academyHomework(String academy) =>
       Doc('academy-homework:$academy', HomeworkRowList.fromJson, (a) async => (await a.getHomeworkToMark(academy)).toJson());

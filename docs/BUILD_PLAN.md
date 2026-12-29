@@ -49,10 +49,10 @@ The class and the call are separate. Votes, slides and questions go through our 
 | Step | What | State |
 | --- | --- | --- |
 | a | Homework and files: set, answer with words, a link, a file or photos of paper, mark, ask for another try. Files stay on the phone once opened | Done |
-| b | Messages: the rooms the website already has, with replies, files and unread counts | Next |
-| c | Timetable editing, and every past register | |
+| b | Messages: the rooms the website already has, with replies, files and unread counts | Done |
+| c | Timetable editing, and every past register | Next |
 | d | Reminders made by the phone itself, and a class that keeps its sound when the phone is locked | |
 
 It uses the tables the website already uses, so homework set in one shows in the other.
 
-**Later, on purpose:** notifications sent to a phone that isn't using the app (they need a Firebase account), and private messages between two people.
+**Later, on purpose:** notifications sent to a phone that isn't using the app (they need a Firebase account), private messages between two people, and a way for students to report a message. Google and Apple ask for that last one, so it comes no later than part 7. Until then, teachers can remove any message.

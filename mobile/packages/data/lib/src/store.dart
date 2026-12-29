@@ -22,7 +22,7 @@ class Outbox extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get userId => text()();
 
-  /// `lesson` or `quiz`.
+  /// `lesson`, `quiz` or `message`.
   TextColumn get kind => text()();
   TextColumn get target => text()();
   TextColumn get courseId => text()();
