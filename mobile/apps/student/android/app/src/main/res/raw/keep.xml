@@ -1,0 +1,2 @@
+<!-- Named only from Dart, so a smaller build would drop it. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_notification"/>

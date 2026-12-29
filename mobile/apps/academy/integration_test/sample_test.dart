@@ -45,6 +45,12 @@ void main() {
     await s.see(find.text('Thank you. That helps.'));
     await s.shot('y1c-room');
     await s.tap(find.byTooltip('Back'));
+    await s.tap('Teaching');
+    await s.tap('Timetable');
+    await s.see(find.byTooltip('Back'));
+    await s.see(find.textContaining('Business 101'));
+    await s.shot('y1d-timetable');
+    await s.tap(find.byTooltip('Back'));
     await s.tap('Today');
     await s.tap('Get ready to teach');
     await s.see(find.text('Add a part'));

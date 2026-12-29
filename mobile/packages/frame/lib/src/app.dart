@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import 'phone.dart';
 import 'session.dart';
 
 /// Starts an app: opens what is saved, then shows sign-in or the app itself.
@@ -23,12 +24,21 @@ Future<void> runCsApp({
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Geist'], await rootBundle.loadString('packages/cs_design/fonts/LICENSE.txt'));
   });
+  final phone = RealPhone.works ? RealPhone() : const Phone();
+  try {
+    await phone.start();
+  } on Exception catch (e) {
+    // The app works without it.
+    debugPrint('Notifications did not start: $e');
+  }
   final auth = Env.sample ? SampleAuth(teaching ? 'mercy' : 'chipo') : Env.auth();
   final session = Session(
     auth: auth,
     store: Store.open(Env.sample ? '${storeName}_sample' : storeName),
     api: Env.sample ? SampleApi(teaching: teaching, auth: auth) : Api(base: Uri.parse(Env.api), auth: auth),
     version: version,
+    phone: phone,
+    teaching: teaching,
   );
   await session.open();
   runApp(
@@ -61,6 +71,27 @@ class CsApp extends StatefulWidget {
 class _CsAppState extends State<CsApp> {
   GoRouter? _router;
   String? _for;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.phone.opened?.addListener(_open);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  /// Goes where a notification leads. It waits for someone to be signed in.
+  void _open() {
+    final opened = widget.session.phone.opened, path = opened?.value;
+    if (path == null || _router == null) return;
+    opened!.value = null;
+    _router!.go(path);
+  }
+
+  @override
+  void dispose() {
+    widget.session.phone.opened?.removeListener(_open);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => SessionScope(

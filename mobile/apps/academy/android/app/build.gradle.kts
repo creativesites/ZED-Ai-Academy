@@ -9,12 +9,15 @@ val sample = System.getenv("CS_SAMPLE") == "true"
 
 android {
     namespace = "site.creativesites.cs_academy"
-    compileSdk = flutter.compileSdkVersion
+    // What the notifications package is built against. Not the version phones need.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // For reminders on older phones.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -57,4 +60,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

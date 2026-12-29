@@ -32,9 +32,31 @@ Api apiAs(String user) => Api(
   auth: LocalAuth(Uri.parse(_stack), userId: user),
 );
 
+/// A phone that remembers what it was asked to do.
+class TestPhone extends Phone {
+  bool can = false, allows = true;
+  List<Reminder> planned = const [];
+
+  /// What the "you're in class" note says, while there is one.
+  ({String title, bool mic})? kept;
+  @override
+  bool get canRemind => can;
+  @override
+  final ValueNotifier<String?> opened = ValueNotifier(null);
+  @override
+  Future<bool> allow() async => allows;
+  @override
+  Future<void> plan(List<Reminder> reminders) async => planned = reminders;
+  @override
+  Future<void> keep({required String title, required String body, required String path, required bool mic}) async => kept = (title: title, mic: mic);
+  @override
+  Future<void> letGo() async => kept = null;
+}
+
 class Stage {
   Stage(this.t);
   final WidgetTester t;
+  final phone = TestPhone();
   final wire = Wire();
   late Session session;
 
@@ -46,18 +68,22 @@ class Stage {
       store: Store.open('sample_${DateTime.now().millisecondsSinceEpoch}'),
       api: SampleApi(teaching: teaching, auth: auth),
       version: '0.1.0',
+      phone: phone,
+      teaching: teaching,
     );
     await session.open();
     await t.pumpWidget(RepaintBoundary(child: app(session)));
   }
 
-  Future<void> open(Widget Function(Session) app, {required String store}) async {
+  Future<void> open(Widget Function(Session) app, {required String store, bool teaching = false}) async {
     final auth = LocalAuth(Uri.parse(_stack));
     session = Session(
       auth: auth,
       store: Store.open('test_$store'),
       api: Api(base: Uri.parse(_api), auth: auth, client: wire),
       version: '0.1.0',
+      phone: phone,
+      teaching: teaching,
     )..config = const AppConfig(minVersion: '0.1.0', selling: true, gateway: false, liveClass: false);
     await session.open();
     await t.pumpWidget(RepaintBoundary(child: app(session)));

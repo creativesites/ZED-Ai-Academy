@@ -103,39 +103,6 @@ class _GroupFieldState extends State<GroupField> {
   );
 }
 
-/// A choice with a switch.
-class SwitchRow extends StatelessWidget {
-  const SwitchRow(this.title, this.note, {required this.value, required this.onChanged, super.key});
-  final String title, note;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: InkWell(
-      onTap: () => onChanged(!value),
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: context.text.labelLarge),
-                  Text(note, style: context.quiet),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Switch(value: value, onChanged: onChanged),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 /// Files already sent, and new ones chosen but not sent yet.
 class ChosenFile extends StatelessWidget {
   const ChosenFile(this.name, {required this.onRemove, super.key});

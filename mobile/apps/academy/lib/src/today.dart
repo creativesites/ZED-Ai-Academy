@@ -84,6 +84,7 @@ class TodayPage extends StatelessWidget {
               child: PaymentCard(p, onDecided: refresh),
             ),
           if (today.payments.isNotEmpty) const SizedBox(height: 14),
+          const RemindMe(),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Semantics(header: true, child: Text('Classes', style: context.text.titleMedium)),

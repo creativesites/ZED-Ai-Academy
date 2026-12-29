@@ -86,6 +86,7 @@ void main() {
     // The phone rings: look at something else and come back.
     await s.tap(find.byTooltip('Look at something else. The class carries on'));
     await s.see(find.text('You’re still teaching'));
+    expect(s.phone.kept?.title, 'Pricing workshop');
     await s.shot('t8-minimised');
     expect(room.call.state, CallState.on);
     await s.tap('Go back');
@@ -155,6 +156,7 @@ void main() {
     await s.reach(find.text('Questions left over'));
     await s.type(find.byType(TextField), 'Try a small bundle first, and keep your price.');
     await s.shot('t18-finish2');
+    expect(s.phone.kept, null);
     await s.tap('Save and send the recap');
     await s.see(find.text('Today'));
     expect((await chipo.getRecap(key)).board, ['Price = cost + time + profit']);

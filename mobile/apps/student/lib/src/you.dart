@@ -57,7 +57,7 @@ class _YouPageState extends State<YouPage> {
           const SizedBox(height: 14),
         ],
         const _News(),
-        const SizedBox(height: 14),
+        const RemindSwitch(),
         const KeptFiles(),
         Btn.quiet('Sign out', wide: true, onTap: () => signOut(context)),
         const SizedBox(height: 8),
@@ -97,47 +97,50 @@ class _NewsState extends State<_News> {
     builder: (context, s) {
       final notices = s.data?.notices ?? const <Notice>[];
       if (notices.isEmpty) return const SizedBox.shrink();
-      return Panel(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('News', style: context.text.titleMedium),
-            const SizedBox(height: 6),
-            for (final n in notices.take(12))
-              InkWell(
-                onTap: n.classKey != null
-                    ? () => context.push(recapPath(n.classKey!))
-                    : n.homeworkId != null
-                    ? () => context.push('/homework/${n.homeworkId}')
-                    : n.roomId != null
-                    ? () => context.push('/messages/${n.roomId}')
-                    : n.type == 'class_schedule'
-                    ? () => context.go('/timetable')
-                    : n.courseId == null
-                    ? null
-                    : () => context.go('/course/${n.courseId}'),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(n.title, style: context.text.labelLarge!.copyWith(fontWeight: n.read ? FontWeight.w500 : FontWeight.w600)),
-                            if (n.body != null) Text(n.body!, style: context.quiet),
-                          ],
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Panel(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('News', style: context.text.titleMedium),
+              const SizedBox(height: 6),
+              for (final n in notices.take(12))
+                InkWell(
+                  onTap: n.classKey != null
+                      ? () => context.push(recapPath(n.classKey!))
+                      : n.homeworkId != null
+                      ? () => context.push('/homework/${n.homeworkId}')
+                      : n.roomId != null
+                      ? () => context.push('/messages/${n.roomId}')
+                      : n.type == 'class_schedule'
+                      ? () => context.go('/timetable')
+                      : n.courseId == null
+                      ? null
+                      : () => context.go('/course/${n.courseId}'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(n.title, style: context.text.labelLarge!.copyWith(fontWeight: n.read ? FontWeight.w500 : FontWeight.w600)),
+                              if (n.body != null) Text(n.body!, style: context.quiet),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(day(n.at), style: context.text.bodySmall!.copyWith(color: context.tones.sub)),
-                    ],
+                        const SizedBox(width: 12),
+                        Text(day(n.at), style: context.text.bodySmall!.copyWith(color: context.tones.sub)),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
     },

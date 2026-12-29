@@ -76,6 +76,7 @@ class AcademyPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
         ],
+        const RemindSwitch(),
         Btn.quiet('Sign out', wide: true, onTap: () => signOut(context)),
         const SizedBox(height: 8),
         TextButton(

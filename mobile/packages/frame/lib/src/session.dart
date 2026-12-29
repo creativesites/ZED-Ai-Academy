@@ -4,6 +4,9 @@ import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:flutter/widgets.dart';
 
+import 'phone.dart';
+import 'reminders.dart';
+
 /// Where the app talks to. Set with `--dart-define`; see docs/APPS.md.
 abstract final class Env {
   static const api = String.fromEnvironment('CS_API', defaultValue: 'https://learn.creativesites.site/api/v1');
@@ -27,11 +30,16 @@ abstract final class Env {
 
 /// Who is using the app, and what they have.
 class Session extends ChangeNotifier with WidgetsBindingObserver {
-  Session({required this.auth, required this.store, required this.api, required this.version});
+  Session({required this.auth, required this.store, required this.api, required this.version, this.phone = const Phone(), this.teaching = false});
   final Auth auth;
   final Store store;
   final Api api;
   final String version;
+  final Phone phone;
+
+  /// The academy app.
+  final bool teaching;
+  late final Reminders reminders = Reminders(this, teaching: teaching);
 
   Library? _library;
   AppConfig? config;
@@ -46,6 +54,7 @@ class Session extends ChangeNotifier with WidgetsBindingObserver {
     if (saved != null) config = AppConfig.fromJson(saved);
     final last = await store.lastUser();
     if (last != null) _enter(last);
+    if (phone.canRemind) reminders;
     auth.changes.listen(_changed);
     unawaited(_settle());
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _library?.send());
@@ -125,6 +134,7 @@ class Session extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    if (phone.canRemind) reminders.dispose();
     woke.dispose();
     super.dispose();
   }

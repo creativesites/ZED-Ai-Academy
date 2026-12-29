@@ -38,6 +38,7 @@ class TimetablePage extends StatelessWidget {
         children: [
           Semantics(header: true, child: Text('Timetable', style: context.text.headlineMedium)),
           const SizedBox(height: 20),
+          if (days.isNotEmpty) const RemindMe(),
           if (days.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 40),

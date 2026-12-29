@@ -33,6 +33,7 @@ class LiveHost extends ChangeNotifier {
   }) {
     final now = _current;
     if (now != null && now.classKey == classKey) return now;
+    _letGo?.call();
     unawaited(now?.close());
     _path = path;
     final room = _current = Classroom(
@@ -45,6 +46,7 @@ class LiveHost extends ChangeNotifier {
       call: newCall?.call(),
     );
     _keepListsRight(room, context.library);
+    _keepGoing(room, context.session.phone);
     scheduleMicrotask(_tell);
     return room;
   }
@@ -63,8 +65,47 @@ class LiveHost extends ChangeNotifier {
     });
   }
 
+  /// While the class is on, its sound carries on with the phone locked or another app open.
+  void _keepGoing(Classroom room, Phone phone) {
+    // 0 is not kept, 1 is kept to listen, 2 is kept to speak too.
+    var kept = 0;
+    void look() {
+      final want = room != _current || !room.on || room.call.state == CallState.off
+          ? 0
+          : room.call.mic
+          ? 2
+          : 1;
+      // A microphone turned off again needs no change, and the phone may be locked, when changes aren't allowed.
+      if (want == kept || (want == 1 && kept == 2)) return;
+      // Android closes an app that asks for this from the background. Coming back looks again.
+      final app = WidgetsBinding.instance.lifecycleState;
+      if (want != 0 && (app == AppLifecycleState.paused || app == AppLifecycleState.hidden)) return;
+      kept = want;
+      final Future<void> done = want == 0
+          ? phone.letGo()
+          : phone.keep(
+              title: room.title,
+              body: room.teaching
+                  ? 'You’re teaching. The sound carries on when the phone is locked.'
+                  : 'You’re in class. The sound carries on when the phone is locked.',
+              path: _path,
+              mic: want == 2,
+            );
+      unawaited(done.catchError((Object e) => debugPrint('Could not keep the class going: $e')));
+    }
+
+    room.addListener(look);
+    _letGo = () {
+      if (kept != 0) unawaited(phone.letGo().catchError((Object _) {}));
+      kept = 0;
+    };
+  }
+
+  VoidCallback? _letGo;
+
   Future<void> leave() async {
     final room = _current;
+    _letGo?.call();
     _current = null;
     _tell();
     await room?.close();
@@ -128,6 +169,7 @@ class _LiveScopeState extends State<LiveScope> {
   @override
   void dispose() {
     _session?.woke.removeListener(_woke);
+    _host._letGo?.call();
     unawaited(_host._current?.close());
     _host.dispose();
     super.dispose();

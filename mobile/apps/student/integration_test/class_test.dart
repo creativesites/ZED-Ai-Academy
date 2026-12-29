@@ -74,6 +74,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(room.call.state, CallState.on);
+    expect(s.phone.kept, (title: 'Pricing workshop', mic: false));
     await s.shot('c3-in-class');
 
     await step(1);
@@ -175,6 +176,7 @@ void main() {
       ),
     );
     await room.refresh();
+    expect(s.phone.kept, null);
     await s.tap('See the recap');
     await s.see(find.text('On the board'));
     await s.shot('c18-recap');

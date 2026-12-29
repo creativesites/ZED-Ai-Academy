@@ -65,10 +65,10 @@ npm run test:api
 ```
 
 ```bash
-cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/lessons packages/live packages/sample; do (cd $p && flutter test) || break; done
+cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/frame packages/lessons packages/live packages/sample; do (cd $p && flutter test) || break; done
 ```
 
-`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart`, `work_test.dart` (homework and files) and `class_test.dart` (a whole live class), which drive the real app against it, and `sample_test.dart`, which needs no server. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
+`npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart`, `work_test.dart` (homework and files), `talk_test.dart` (messages), `remind_test.dart` and `class_test.dart` (a whole live class), which drive the real app against it, and `sample_test.dart`, which needs no server. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
 
 ## Live classes
 
@@ -107,6 +107,17 @@ PostgREST sees two links between `class_schedules` and `companies`, so write `co
 - When an entry moves, plans made for its next classes move with it. Students are told when a class is new, moved, off or stopped.
 - `20270101000000_timetable_and_registers.sql` keeps registers and recaps when an entry is deleted. Before it, deleting a class on the website deleted every register that came from it.
 
+## Reminders, and a class on a locked phone
+
+- `packages/frame/lib/src/reminders.dart` decides what to say and when: half an hour before a class, and at six the evening before homework is due (three hours before, if that has passed). `phone.dart` is the only place that knows about notifications.
+- The phone makes them itself from what the app has saved, up to 40 at a time, and sets them again whenever that changes. So they work with no connection. A change made since the app was last open is not known, and someone who doesn't open the app for a while stops getting them. Notifications sent by the server fix that later.
+- The app asks once, in the timetable or on Today, and there is a switch under You or Academy. The phone's own permission is asked for only after "Remind me". Signing out removes them all.
+- They may come a few minutes late. Exact times need a permission stores keep for clocks and calendars.
+- With nobody named as a class's teacher, it counts as yours only when you are the only teacher.
+- In a live class Android shows a note for as long as it is on, which keeps the sound going. It asks for the microphone only once the person speaks, and only with the app open: Android closes an app that does it from the background. Someone let in to speak while their phone is locked is heard once they open it.
+- An iPhone needs none of this: its `audio` background mode does it.
+- Google asks why an app has the two foreground service permissions, media playback and microphone, when it is sent to the store.
+
 ## Payments
 
 There is no payment company yet. A student sends the money, enters how, and the order waits as `pending`. The owner or an admin confirms it in Today, which opens the course, or says it can't be found. Both can be undone. Teachers never see payments. To add a company later, implement `Gateway` in `src/lib/payments/gateway.ts`.
@@ -120,8 +131,8 @@ There is no payment company yet. A student sends the money, enters how, and the 
 
 ## Not built yet
 
-- Files, register history, marking, Dr Tembo, the 3D worlds, course editing and iOS. Until then those parts open the website. `BUILD_PLAN.md` has the order.
+- Dr Tembo, the 3D worlds, course editing and iOS. Until then those parts open the website. `BUILD_PLAN.md` has the order.
 - Live classes have been tested on a computer and against a browser, not yet on a real phone or with many people at once.
-- Android may silence a class while the phone is locked or another app is open. It needs a service that shows "Class is on" in the notifications, which part 3 brings with reminders.
+- Reminders and the class note have been built for Android but not seen on a phone. The iOS, macOS and Windows apps haven't been built since they were added.
 - Clerk sign-in is written but has only been compiled, because it needs a real key.
 - Release builds are signed with the debug key. Make a real one before giving an Android file to anyone.
