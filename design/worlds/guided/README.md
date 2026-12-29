@@ -10,6 +10,7 @@ The Object direction, taken into seven separate worlds that a learner moves betw
 - `components.js`: the nine teaching components. Each one describes its own fields, checks its own data, draws itself and marks the answer. Nothing here calls AI.
 - `lesson.js`: the sample lesson, the three tutors and the runner that plays a lesson, including mistakes, hints, a second way in, questions and the closing report.
 - `setup.js`: the academy's lesson form. It edits the same data the runner plays.
+- `library.js`: courses, class files, search, enrolment and the reader. `book.js` draws them as books.
 - `live.js`: the timetable, the live class and the recap. `#meet` stands in for the Jitsi frame.
 - `v-*.jpg`: stills that stand in for people's cameras.
 - `gallery.js`, `s-*.jpg`, `p-*.jpg`, `*.jpg`: captured screens, portraits and place thumbnails.
@@ -56,3 +57,22 @@ The site already embeds Jitsi through JaaS (`@jitsi/react-sdk`, `src/components/
 | Present | `markAutoAttendance` |
 | Recap | `capsule_json` |
 | I'm lost, Catch me up, Save this, hands-on, small groups, how sure you feel, asking quietly | new |
+
+## The library
+
+One list (`COURSES`, `FILES` and what this student has) feeds the shelves, the drawers, the search page and the reader, so 3D and list views can't disagree. Every 3D object is also a real button of the same size and has a plain page behind it.
+
+| Here | Site today |
+| --- | --- |
+| Book on My courses | `enrollments.status = 'active'` |
+| Line under the cover | `lesson_progress` |
+| Band: Free, K450, With a plan | `courses.price_type` (`free`, `one_time`, `subscription_only`, `both`) and `price_amount` |
+| Band: Held for you | `enrollments.status = 'pending_payment'`. Today an admin confirms by hand; a payment webhook could set it to `active` |
+| Course given by the academy, hidden from others | `enrollments.source`, `courses.company_id`, `is_public_marketplace` |
+| Try it free | `lessons.is_preview` |
+| Code | `coupons` |
+| Drawers, To read, Saved, Updated | `classroom_folders`, `requires_acknowledgement`, document bookmarks and versions |
+| Certificate, spoken exam | `certificates`, `require_certificate_viva` |
+| Search across everything, Keep on this phone | new |
+
+Access has to be decided on the server: a list of courses sent to the app should already leave out the ones this student can't see. The shelf shows six; the rest are in the list view. The checkout is a sample and takes no details.
