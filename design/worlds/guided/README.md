@@ -11,7 +11,8 @@ The Object direction, taken into seven separate worlds that a learner moves betw
 - `lesson.js`: the sample lesson, the three tutors and the runner that plays a lesson, including mistakes, hints, a second way in, questions and the closing report.
 - `setup.js`: the academy's lesson form. It edits the same data the runner plays.
 - `library.js`: courses, class files, search, enrolment and the reader. `book.js` draws them as books.
-- `live.js`: the timetable, the live class and the recap. `#meet` stands in for the Jitsi frame.
+- `live.js`: the timetable, the live class and the recap. `#meet` stands in for the Jitsi frame. `LIVE.lead()` hands the class to a teacher's screen (see `../academy`).
+- `slides.js`: the slides, shared with the academy app.
 - `v-*.jpg`: stills that stand in for people's cameras.
 - `gallery.js`, `s-*.jpg`, `p-*.jpg`, `*.jpg`: captured screens, portraits and place thumbnails.
 - `kit.js`, `people.js`, `worlds.js`, `mark.*` are links to `../refined/`, which holds the materials, the adult characters and their licence notes.

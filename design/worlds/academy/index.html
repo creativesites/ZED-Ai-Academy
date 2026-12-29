@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>CS Learn Academy</title>
 <meta name="claude:search" content="Interactive prototype of the CS Learn academy app for owners and teachers, on computer and phone: today's decisions, making a course as a real book, price and access, class files in drawers, register, timetable, students and payments, with a live preview of the student's library.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="live.css"></head>
 <body>
 <header class="top"><h1>CS Learn Academy</h1><div class="seg" role="group" aria-label="Screen size"><button data-top data-a="size:desk">Computer</button><button data-top data-a="size:phone">Phone</button></div><div class="seg" role="group" aria-label="Signed in as"><button data-top data-a="role:owner">Owner</button><button data-top data-a="role:teacher">Teacher</button></div><button class="tx" data-a="reset">Start again</button></header>
 <div id="win" data-s="desk"><div id="app">
@@ -11,6 +11,7 @@
  <aside id="side" aria-label="Preview"><header><div class="seg" id="sv" role="group" aria-label="Preview"></div><button class="rd" data-a="unsheet" aria-label="Close preview"></button></header>
   <div class="stage"><canvas id="book" role="img" aria-label="The book you’re making, in 3D"></canvas><div id="nb"></div><button class="b2" id="trn" data-a="turn">Turn it over</button></div>
   <div class="ph"><div class="seg" id="sw" role="group" aria-label="Which student"></div><div class="dev"><iframe id="fr" src="student.html" title="A student’s phone"></iframe></div></div><p id="cap"></p></aside>
+ <section id="lvv" aria-label="Live class" hidden></section><button id="lpill" data-a="t:max" hidden></button>
  <div id="toast" role="status"></div>
 </div></div>
 <section class="map"><h2>What you change here, your students see there</h2><table><thead><tr><th>In the academy app</th><th>In the student app</th><th>On your site today</th></tr></thead><tbody>
@@ -20,6 +21,8 @@
 <tr><td>Give it to a class</td><td>Already on their shelf, nothing to pay</td><td>Course and class links</td></tr>
 <tr><td>Open the book on a payment</td><td>“Held for you” comes off</td><td>Pending enrolments</td></tr>
 <tr><td>Add a file to a drawer</td><td>The same drawer in their library</td><td>Class materials. Sorting by file type is new</td></tr>
+<tr><td>Next, in a live class</td><td>The slide, poll or task changes on every phone</td><td>The live studio has the call, polls, questions and board. Running them from a plan is new</td></tr>
+<tr><td>End a live class</td><td>The recap, and a lesson if they weren’t sure</td><td>Roll call and session history. Sending a lesson is new</td></tr>
 <tr><td>Draft from notes</td><td>Nothing, until you publish</td><td>The course creator’s outline</td></tr>
 </tbody></table><p>This is a sample academy. Changes stay in this browser, and no payment or message is real.</p></section>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="kit.js"></script><script src="library.js"></script><script src="book.js"></script><script src="desk.js"></script><script src="data.js"></script><script src="app.js"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="slides.js"></script><script src="kit.js"></script><script src="library.js"></script><script src="book.js"></script><script src="desk.js"></script><script src="data.js"></script><script src="app.js"></script><script src="teach.js"></script></body></html>

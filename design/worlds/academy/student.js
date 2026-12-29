@@ -1,5 +1,5 @@
 /* The student's library, fed by the academy app next to it. Same pages, same code as the student app. */
-const LIVE={slide:n=>`<div class="sld s${n}">${['<small>Business 101, week 4</small><b>Pricing and<br>break-even</b>','<b>Two kinds of cost</b><div class="cols"><div><i>Stays the same</i><p>Rent<span>K8,000</span></p><p>Salaries<span>K4,000</span></p></div><div><i>Comes with each cake</i><p>Flour, eggs<span>K75</span></p><p>Box<span>K15</span></p></div></div>','<b>150 cakes at K170</b>','<small>Your turn</small><b>Find the price where 150 cakes cover the month</b>','<small>Questions</small><b>What’s still on<br>your mind?</b>'][n]}</div>`};
+const LIVE={slide:SLIDE};
 {const $=(s,r=document)=>r.querySelector(s),hud=$('#hud'),pages=[],read={},I={back:'M14.500 5.500L8 12l6.500 6.500',down:'M5.500 9l6.500 6.500L18.500 9'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]||I.back}"/></svg>`,top_=()=>pages[pages.length-1];
 function fill(g,keep){const[k,a]=g.k.split(':');let d;try{d=LIB.PG[k](a);}catch(e){return;}const el=g.el,sc=$('.scr',el),y=sc?sc.scrollTop:0;
