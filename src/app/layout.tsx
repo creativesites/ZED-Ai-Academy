@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Inter, Manrope, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import NextTopLoader from "nextjs-toploader";
 import { NetworkStatusProvider } from "@/components/providers/NetworkStatusProvider";
 import { SWRProvider } from "@/components/providers/SWRProvider";
@@ -9,23 +9,25 @@ import "./globals.css";
 import "./app-surface-reset.css";
 import { BRAND, BRAND_COLORS, appUrl } from "@/lib/brand";
 
-const inter = Inter({
-  subsets: ["latin"],
+// Kept here, not fetched from Google, so a build never depends on their servers. See src/fonts/README.md.
+const inter = localFont({
+  src: "../fonts/inter.woff2",
+  weight: "100 900",
   variable: "--font-inter",
   display: "swap",
 });
 
 // Display font for headings, course titles and large statistics.
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+const manrope = localFont({
+  src: "../fonts/manrope.woff2",
+  weight: "200 800",
   variable: "--font-manrope",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const jetbrainsMono = localFont({
+  src: "../fonts/jetbrains-mono.woff2",
+  weight: "100 800",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
