@@ -43,7 +43,7 @@ export function endpoint<N extends EndpointName>(name: N, handler: (ctx: Context
       }));
 
       const raw = def.method === "GET" ? "" : await req.text();
-      if (raw.length > MAX_BODY) throw new ApiError(413, "too_large", "That's too much to send at once.");
+      if (raw.length > (def.maxBody ?? MAX_BODY)) throw new ApiError(413, "too_large", "That's too much to send at once.");
       let body: unknown;
       if (def.body) {
         let json: unknown;

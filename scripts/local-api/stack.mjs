@@ -75,6 +75,30 @@ async function storage(req, res, url, json) {
   json({ message: "not allowed" }, 403);
 }
 
+// Gemini: a stand-in tutor that always teaches the same short lesson. The Google SDK is pointed here.
+async function gemini(req, res, url, json) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}"), sent = JSON.stringify(body.contents ?? []), config = body.generationConfig ?? {};
+  if (url.pathname.endsWith("cachedContents")) return json({ name: "cachedContents/local" });
+  const answer = (part) => {
+    const out = { candidates: [{ content: { role: "model", parts: [part] }, finishReason: "STOP" }], usageMetadata: { totalTokenCount: 10 } };
+    if (!url.pathname.includes("streamGenerateContent")) return json(out);
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.end(`data: ${JSON.stringify(out)}\n\n`);
+  };
+  // Half a second of quiet, as 24 kHz 16-bit sound.
+  if (config.responseModalities?.includes("AUDIO")) return answer({ inlineData: { mimeType: "audio/L16;rate=24000", data: Buffer.alloc(24000).toString("base64") } });
+  if (JSON.stringify(config.responseJsonSchema ?? {}).includes("nextStep")) {
+    return answer({ text: JSON.stringify({ scores: { task: 80, accuracy: 70 }, strengths: ["You said the price without apologising."], mistakes: [{ said: "maybe K50?", correct: "It is K50.", category: "politeness" }], nextStep: "Say one price out loud to a real customer." }) });
+  }
+  const first = (body.contents ?? []).length <= 1 && !sent.includes("inlineData");
+  const events = first
+    ? [{ type: "say", text: "Hello. Let us practise saying your price." }, { type: "show_board", kind: "steps", title: "Say a price", items: ["Name the number", "Stop talking"] }, { type: "ask_choice", question: "A customer says it is too much. What do you do first?", options: ["Drop the price", "Ask what they compared it with"], answer: ["Ask what they compared it with"] }]
+    : [{ type: "say", text: "Good. Now tell me your price as you would tell a customer." }, { type: "show_card", item: { text: "K50", meaning: "One bag, delivered" } }, { type: "ask_fill", prompt: "My price is ___ kwacha.", answer: ["50|fifty"] }];
+  answer({ text: JSON.stringify({ ...(sent.includes("inlineData") ? { learnerText: "My price is fifty kwacha." } : {}), events }) });
+}
+
 http.createServer((req, res) => {
   const url = new URL(req.url, `http://${HOST}`);
   const json = (body, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -84,6 +108,7 @@ http.createServer((req, res) => {
     return void req.pipe(up);
   }
   if (url.pathname.startsWith("/storage/v1/")) return void storage(req, res, url, json);
+  if (url.pathname.startsWith("/gemini/")) return void gemini(req, res, url, json).catch((e) => json({ error: { message: e.message } }, 500));
   if (url.pathname === "/v1/jwks") return json({ keys: [jwk] });
   if (url.pathname.startsWith("/v1/users/")) {
     const id = url.pathname.slice(10);
@@ -100,7 +125,8 @@ if (!process.argv.includes("--no-next")) {
       ...env, NEXT_TELEMETRY_DISABLED: "1",
       NEXT_PUBLIC_SUPABASE_URL: `http://${HOST}:${PORT}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: hs({ role: "anon" }), SUPABASE_SERVICE_ROLE_KEY: hs({ role: "service_role" }),
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from("local.clerk.accounts.dev$").toString("base64")}`, CLERK_SECRET_KEY: "sk_test_local", CLERK_API_URL: `http://${HOST}:${PORT}`,
-      NEXT_PUBLIC_APP_URL: `http://localhost:${NEXT}`, CLERK_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_CLERK_TELEMETRY_DISABLED: "1",
+      NEXT_PUBLIC_APP_URL: `http://localhost:${NEXT}`,
+      GOOGLE_GEMINI_BASE_URL: `http://${HOST}:${PORT}/gemini`, GEMINI_API_KEY: "local", CLERK_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_CLERK_TELEMETRY_DISABLED: "1",
     },
   }));
 }

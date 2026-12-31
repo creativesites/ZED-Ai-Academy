@@ -196,6 +196,17 @@ enum LiveLeadWhat {
   static LiveLeadWhat parse(String value) => values.asNameMap()[value] ?? unknown;
 }
 
+enum TutorStartOrigin {
+  lesson,
+  practice,
+  revision,
+
+  /// A value added after this app was built.
+  unknown;
+
+  static TutorStartOrigin parse(String value) => values.asNameMap()[value] ?? unknown;
+}
+
 
 class ApiErrorBody {
   const ApiErrorBody({
@@ -3113,6 +3124,562 @@ class ClassRecap {
   };
 }
 
+class TutorEvent {
+  const TutorEvent({
+    required this.type,
+    this.text,
+    this.title,
+    this.kind,
+    this.items,
+    this.rows,
+    this.options,
+    this.checkId,
+    this.detail,
+    this.revealed,
+  });
+
+  factory TutorEvent.fromJson(Map<String, dynamic> json) => TutorEvent(
+    type: json['type'] as String,
+    text: json['text'] as String?,
+    title: json['title'] as String?,
+    kind: json['kind'] as String?,
+    items: json['items'] == null ? null : [for (final e in json['items'] as List) e as String],
+    rows: json['rows'] == null ? null : [for (final e in json['rows'] as List) [for (final e in e as List) e as String]],
+    options: json['options'] == null ? null : [for (final e in json['options'] as List) e as String],
+    checkId: json['checkId'] as String?,
+    detail: json['detail'] as String?,
+    revealed: json['revealed'] as int?,
+  );
+
+  final String type;
+  final String? text;
+  final String? title;
+  final String? kind;
+  final List<String>? items;
+  final List<List<String>>? rows;
+  final List<String>? options;
+  final String? checkId;
+  final String? detail;
+  final int? revealed;
+
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'text': text,
+    'title': title,
+    'kind': kind,
+    'items': items == null ? null : items,
+    'rows': rows == null ? null : [for (final e in rows) e],
+    'options': options == null ? null : options,
+    'checkId': checkId,
+    'detail': detail,
+    'revealed': revealed,
+  };
+}
+
+class TutorPractice {
+  const TutorPractice({
+    required this.scenarioId,
+    required this.title,
+    required this.goal,
+    required this.minutes,
+    required this.teacher,
+    this.lessonId,
+    this.courseTitle,
+    required this.required,
+    required this.done,
+  });
+
+  factory TutorPractice.fromJson(Map<String, dynamic> json) => TutorPractice(
+    scenarioId: json['scenarioId'] as String,
+    title: json['title'] as String,
+    goal: json['goal'] as String,
+    minutes: json['minutes'] as int,
+    teacher: json['teacher'] as String,
+    lessonId: json['lessonId'] as String?,
+    courseTitle: json['courseTitle'] as String?,
+    required: json['required'] as bool,
+    done: json['done'] as bool,
+  );
+
+  final String scenarioId;
+  final String title;
+  final String goal;
+  final int minutes;
+  final String teacher;
+  final String? lessonId;
+  final String? courseTitle;
+  final bool required;
+  final bool done;
+
+  Map<String, dynamic> toJson() => {
+    'scenarioId': scenarioId,
+    'title': title,
+    'goal': goal,
+    'minutes': minutes,
+    'teacher': teacher,
+    'lessonId': lessonId,
+    'courseTitle': courseTitle,
+    'required': required,
+    'done': done,
+  };
+}
+
+class TutorCourse {
+  const TutorCourse({
+    required this.courseId,
+    required this.title,
+    this.tint,
+  });
+
+  factory TutorCourse.fromJson(Map<String, dynamic> json) => TutorCourse(
+    courseId: json['courseId'] as String,
+    title: json['title'] as String,
+    tint: json['tint'] as String?,
+  );
+
+  final String courseId;
+  final String title;
+  final String? tint;
+
+  Map<String, dynamic> toJson() => {
+    'courseId': courseId,
+    'title': title,
+    'tint': tint,
+  };
+}
+
+class TutorPast {
+  const TutorPast({
+    required this.sessionId,
+    required this.title,
+    required this.at,
+    required this.finished,
+  });
+
+  factory TutorPast.fromJson(Map<String, dynamic> json) => TutorPast(
+    sessionId: json['sessionId'] as String,
+    title: json['title'] as String,
+    at: DateTime.parse(json['at'] as String),
+    finished: json['finished'] as bool,
+  );
+
+  final String sessionId;
+  final String title;
+  final DateTime at;
+  final bool finished;
+
+  Map<String, dynamic> toJson() => {
+    'sessionId': sessionId,
+    'title': title,
+    'at': at.toUtc().toIso8601String(),
+    'finished': finished,
+  };
+}
+
+class TutorHome {
+  const TutorHome({
+    required this.available,
+    required this.practice,
+    required this.courses,
+    required this.past,
+  });
+
+  factory TutorHome.fromJson(Map<String, dynamic> json) => TutorHome(
+    available: json['available'] as bool,
+    practice: [for (final e in json['practice'] as List) TutorPractice.fromJson(e as Map<String, dynamic>)],
+    courses: [for (final e in json['courses'] as List) TutorCourse.fromJson(e as Map<String, dynamic>)],
+    past: [for (final e in json['past'] as List) TutorPast.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final bool available;
+  final List<TutorPractice> practice;
+  final List<TutorCourse> courses;
+  final List<TutorPast> past;
+
+  Map<String, dynamic> toJson() => {
+    'available': available,
+    'practice': [for (final e in practice) e.toJson()],
+    'courses': [for (final e in courses) e.toJson()],
+    'past': [for (final e in past) e.toJson()],
+  };
+}
+
+class TutorStart {
+  const TutorStart({
+    required this.origin,
+    this.scenarioId,
+    this.lessonId,
+    this.courseId,
+    required this.voice,
+  });
+
+  factory TutorStart.fromJson(Map<String, dynamic> json) => TutorStart(
+    origin: TutorStartOrigin.parse(json['origin'] as String),
+    scenarioId: json['scenarioId'] as String?,
+    lessonId: json['lessonId'] as String?,
+    courseId: json['courseId'] as String?,
+    voice: json['voice'] as bool,
+  );
+
+  final TutorStartOrigin origin;
+  final String? scenarioId;
+  final String? lessonId;
+  final String? courseId;
+  final bool voice;
+
+  Map<String, dynamic> toJson() => {
+    'origin': origin.name,
+    'scenarioId': scenarioId,
+    'lessonId': lessonId,
+    'courseId': courseId,
+    'voice': voice,
+  };
+}
+
+class TutorSession {
+  const TutorSession({
+    required this.sessionId,
+    required this.title,
+    required this.goal,
+    required this.teacher,
+    required this.maxMinutes,
+    required this.startedAt,
+    required this.events,
+    required this.ended,
+  });
+
+  factory TutorSession.fromJson(Map<String, dynamic> json) => TutorSession(
+    sessionId: json['sessionId'] as String,
+    title: json['title'] as String,
+    goal: json['goal'] as String,
+    teacher: json['teacher'] as String,
+    maxMinutes: json['maxMinutes'] as int,
+    startedAt: DateTime.parse(json['startedAt'] as String),
+    events: [for (final e in json['events'] as List) TutorEvent.fromJson(e as Map<String, dynamic>)],
+    ended: json['ended'] as bool,
+  );
+
+  final String sessionId;
+  final String title;
+  final String goal;
+  final String teacher;
+  final int maxMinutes;
+  final DateTime startedAt;
+  final List<TutorEvent> events;
+  final bool ended;
+
+  Map<String, dynamic> toJson() => {
+    'sessionId': sessionId,
+    'title': title,
+    'goal': goal,
+    'teacher': teacher,
+    'maxMinutes': maxMinutes,
+    'startedAt': startedAt.toUtc().toIso8601String(),
+    'events': [for (final e in events) e.toJson()],
+    'ended': ended,
+  };
+}
+
+class TutorAnswer {
+  const TutorAnswer({
+    required this.checkId,
+    required this.values,
+  });
+
+  factory TutorAnswer.fromJson(Map<String, dynamic> json) => TutorAnswer(
+    checkId: json['checkId'] as String,
+    values: [for (final e in json['values'] as List) e as String],
+  );
+
+  final String checkId;
+  final List<String> values;
+
+  Map<String, dynamic> toJson() => {
+    'checkId': checkId,
+    'values': values,
+  };
+}
+
+class TutorSay {
+  const TutorSay({
+    this.text,
+    this.audio,
+    this.answer,
+  });
+
+  factory TutorSay.fromJson(Map<String, dynamic> json) => TutorSay(
+    text: json['text'] as String?,
+    audio: json['audio'] as String?,
+    answer: json['answer'] == null ? null : TutorAnswer.fromJson(json['answer'] as Map<String, dynamic>),
+  );
+
+  final String? text;
+  final String? audio;
+  final TutorAnswer? answer;
+
+  Map<String, dynamic> toJson() => {
+    'text': text,
+    'audio': audio,
+    'answer': answer?.toJson(),
+  };
+}
+
+class TutorTurn {
+  const TutorTurn({
+    this.heard,
+    required this.events,
+    required this.ended,
+  });
+
+  factory TutorTurn.fromJson(Map<String, dynamic> json) => TutorTurn(
+    heard: json['heard'] as String?,
+    events: [for (final e in json['events'] as List) TutorEvent.fromJson(e as Map<String, dynamic>)],
+    ended: json['ended'] as bool,
+  );
+
+  final String? heard;
+  final List<TutorEvent> events;
+  final bool ended;
+
+  Map<String, dynamic> toJson() => {
+    'heard': heard,
+    'events': [for (final e in events) e.toJson()],
+    'ended': ended,
+  };
+}
+
+class TutorTime {
+  const TutorTime({
+    required this.studentMs,
+    required this.teacherMs,
+  });
+
+  factory TutorTime.fromJson(Map<String, dynamic> json) => TutorTime(
+    studentMs: json['studentMs'] as int,
+    teacherMs: json['teacherMs'] as int,
+  );
+
+  final int studentMs;
+  final int teacherMs;
+
+  Map<String, dynamic> toJson() => {
+    'studentMs': studentMs,
+    'teacherMs': teacherMs,
+  };
+}
+
+class TutorScore {
+  const TutorScore({
+    required this.name,
+    required this.score,
+  });
+
+  factory TutorScore.fromJson(Map<String, dynamic> json) => TutorScore(
+    name: json['name'] as String,
+    score: json['score'] as int,
+  );
+
+  final String name;
+  final int score;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'score': score,
+  };
+}
+
+class TutorFix {
+  const TutorFix({
+    required this.said,
+    required this.correct,
+    this.note,
+  });
+
+  factory TutorFix.fromJson(Map<String, dynamic> json) => TutorFix(
+    said: json['said'] as String,
+    correct: json['correct'] as String,
+    note: json['note'] as String?,
+  );
+
+  final String said;
+  final String correct;
+  final String? note;
+
+  Map<String, dynamic> toJson() => {
+    'said': said,
+    'correct': correct,
+    'note': note,
+  };
+}
+
+class TutorReport {
+  const TutorReport({
+    required this.title,
+    required this.scores,
+    required this.strengths,
+    required this.fixes,
+    required this.next,
+  });
+
+  factory TutorReport.fromJson(Map<String, dynamic> json) => TutorReport(
+    title: json['title'] as String,
+    scores: [for (final e in json['scores'] as List) TutorScore.fromJson(e as Map<String, dynamic>)],
+    strengths: [for (final e in json['strengths'] as List) e as String],
+    fixes: [for (final e in json['fixes'] as List) TutorFix.fromJson(e as Map<String, dynamic>)],
+    next: json['next'] as String,
+  );
+
+  final String title;
+  final List<TutorScore> scores;
+  final List<String> strengths;
+  final List<TutorFix> fixes;
+  final String next;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'scores': [for (final e in scores) e.toJson()],
+    'strengths': strengths,
+    'fixes': [for (final e in fixes) e.toJson()],
+    'next': next,
+  };
+}
+
+class TutorLine {
+  const TutorLine({
+    required this.text,
+  });
+
+  factory TutorLine.fromJson(Map<String, dynamic> json) => TutorLine(
+    text: json['text'] as String,
+  );
+
+  final String text;
+
+  Map<String, dynamic> toJson() => {
+    'text': text,
+  };
+}
+
+class TutorVoice {
+  const TutorVoice({
+    this.url,
+    this.audio,
+  });
+
+  factory TutorVoice.fromJson(Map<String, dynamic> json) => TutorVoice(
+    url: json['url'] as String?,
+    audio: json['audio'] as String?,
+  );
+
+  final String? url;
+  final String? audio;
+
+  Map<String, dynamic> toJson() => {
+    'url': url,
+    'audio': audio,
+  };
+}
+
+class TutorSettings {
+  const TutorSettings({
+    required this.practiceOn,
+    required this.minutesPerMonth,
+  });
+
+  factory TutorSettings.fromJson(Map<String, dynamic> json) => TutorSettings(
+    practiceOn: json['practiceOn'] as bool,
+    minutesPerMonth: json['minutesPerMonth'] as int,
+  );
+
+  final bool practiceOn;
+  final int minutesPerMonth;
+
+  Map<String, dynamic> toJson() => {
+    'practiceOn': practiceOn,
+    'minutesPerMonth': minutesPerMonth,
+  };
+}
+
+class TutorStuck {
+  const TutorStuck({
+    required this.what,
+    required this.students,
+    this.example,
+  });
+
+  factory TutorStuck.fromJson(Map<String, dynamic> json) => TutorStuck(
+    what: json['what'] as String,
+    students: json['students'] as int,
+    example: json['example'] as String?,
+  );
+
+  final String what;
+  final int students;
+  final String? example;
+
+  Map<String, dynamic> toJson() => {
+    'what': what,
+    'students': students,
+    'example': example,
+  };
+}
+
+class TutorStruggling {
+  const TutorStruggling({
+    required this.person,
+    required this.about,
+  });
+
+  factory TutorStruggling.fromJson(Map<String, dynamic> json) => TutorStruggling(
+    person: PersonRef.fromJson(json['person'] as Map<String, dynamic>),
+    about: [for (final e in json['about'] as List) e as String],
+  );
+
+  final PersonRef person;
+  final List<String> about;
+
+  Map<String, dynamic> toJson() => {
+    'person': person.toJson(),
+    'about': about,
+  };
+}
+
+class TutorOverview {
+  const TutorOverview({
+    required this.settings,
+    required this.sessions,
+    required this.students,
+    required this.minutes,
+    required this.stuck,
+    required this.struggling,
+  });
+
+  factory TutorOverview.fromJson(Map<String, dynamic> json) => TutorOverview(
+    settings: TutorSettings.fromJson(json['settings'] as Map<String, dynamic>),
+    sessions: json['sessions'] as int,
+    students: json['students'] as int,
+    minutes: json['minutes'] as int,
+    stuck: [for (final e in json['stuck'] as List) TutorStuck.fromJson(e as Map<String, dynamic>)],
+    struggling: [for (final e in json['struggling'] as List) TutorStruggling.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final TutorSettings settings;
+  final int sessions;
+  final int students;
+  final int minutes;
+  final List<TutorStuck> stuck;
+  final List<TutorStruggling> struggling;
+
+  Map<String, dynamic> toJson() => {
+    'settings': settings.toJson(),
+    'sessions': sessions,
+    'students': students,
+    'minutes': minutes,
+    'stuck': [for (final e in stuck) e.toJson()],
+    'struggling': [for (final e in struggling) e.toJson()],
+  };
+}
+
 class TimetableEntry {
   const TimetableEntry({
     required this.id,
@@ -3576,6 +4143,38 @@ abstract class ApiMethods {
   /// Rename a room, or change who it is for.
   Future<Room> changeRoom(String roomId, RoomDraft body, {String? key}) async =>
       Room.fromJson(await send('PUT', '/rooms/${Uri.encodeComponent(roomId)}', body: body.toJson(), key: key));
+
+  /// What this person can practise with the tutor.
+  Future<TutorHome> getTutor() async =>
+      TutorHome.fromJson(await send('GET', '/tutor'));
+
+  /// Start a session with the tutor.
+  Future<TutorSession> startTutor(TutorStart body, {String? key}) async =>
+      TutorSession.fromJson(await send('POST', '/tutor/sessions', body: body.toJson(), key: key));
+
+  /// Say, type or answer something.
+  Future<TutorTurn> sayToTutor(String sessionId, TutorSay body, {String? key}) async =>
+      TutorTurn.fromJson(await send('POST', '/tutor/sessions/${Uri.encodeComponent(sessionId)}/turns', body: body.toJson(), key: key));
+
+  /// End the session and get the report.
+  Future<TutorReport> finishTutor(String sessionId, TutorTime body, {String? key}) async =>
+      TutorReport.fromJson(await send('POST', '/tutor/sessions/${Uri.encodeComponent(sessionId)}/finish', body: body.toJson(), key: key));
+
+  /// The report of a finished session.
+  Future<TutorReport> getTutorReport(String sessionId) async =>
+      TutorReport.fromJson(await send('GET', '/tutor/sessions/${Uri.encodeComponent(sessionId)}/report'));
+
+  /// The teacher's voice for one line.
+  Future<TutorVoice> voiceTutor(String sessionId, TutorLine body, {String? key}) async =>
+      TutorVoice.fromJson(await send('POST', '/tutor/sessions/${Uri.encodeComponent(sessionId)}/voice', body: body.toJson(), key: key));
+
+  /// What students are stuck on, and the limits on use.
+  Future<TutorOverview> getTutorOverview(String academyId) async =>
+      TutorOverview.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/tutor'));
+
+  /// Change the limits on the tutor.
+  Future<TutorOverview> setTutorSettings(String academyId, TutorSettings body, {String? key}) async =>
+      TutorOverview.fromJson(await send('PUT', '/academies/${Uri.encodeComponent(academyId)}/tutor', body: body.toJson(), key: key));
 
   /// What needs a decision, and today's classes.
   Future<Today> getToday(String academyId) async =>

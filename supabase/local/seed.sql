@@ -43,7 +43,7 @@ insert into content_blocks(lesson_id,type,position,content) values
  ('e0000000-0000-4000-8000-000000000112','key_takeaway',3,'{"title":"Remember","points":["Break-even is a number of sales, not a feeling","A lower price moves the line further away"]}'),
  ('e0000000-0000-4000-8000-000000000121','text',1,'{"html":"<p>Say the number, then stop talking.</p>"}'),
  ('e0000000-0000-4000-8000-000000000121','case_study',2,'{"title":"Grace raises her price","body":"She went from K90 to K100 and lost two customers out of thirty.","outcome":"She earned more with less work."}'),
- ('e0000000-0000-4000-8000-000000000121','tutor_session',3,'{"scenarioId":"f0000000-0000-4000-8000-000000000001","title":"Practise with Dr Tembo"}'),
+ ('e0000000-0000-4000-8000-000000000121','tutor_session',3,'{"scenarioId":"f0000000-0000-4000-8000-000000000001","title":"Practise with Dr Tembo","style":"scene","required":false}'),
  ('e0000000-0000-4000-8000-000000000211','text',1,'{"html":"<p>Your photo, your hours, and one line on what you sell.</p>"}'),
  ('e0000000-0000-4000-8000-000000000221','text',1,'{"html":"<p>Answer within the hour, and end every message with a question.</p>"}'),
  ('e0000000-0000-4000-8000-000000000311','text',1,'{"html":"<p>Draft.</p>"}'),('e0000000-0000-4000-8000-000000000411','text',1,'{"html":"<p>What should someone do on this page?</p>"}');
@@ -105,4 +105,9 @@ insert into student_attendance(company_id,schedule_id,session_id,profile_id,stat
  ('org_kapiri','92000000-0000-4000-8000-000000000020','99000000-0000-4000-8000-000000000001','user_paul','absent',(now()-interval '6 days')::date),
  ('org_kapiri','92000000-0000-4000-8000-000000000020','99000000-0000-4000-8000-000000000001','user_kelvin','late',(now()-interval '6 days')::date),
  ('org_kapiri','92000000-0000-4000-8000-000000000001','99000000-0000-4000-8000-000000000002','user_chipo','late',(now()-interval '4 days')::date);
+-- The academy's tutor, and one practice the pricing lesson offers.
+insert into ai_personas(id,company_id,name,display_name,languages,personality_prompt) values
+ ('f1000000-0000-4000-8000-000000000001','org_kapiri','Dr Tembo','Dr Tembo',array['en'],'A calm, plain-spoken business mentor.');
+insert into practice_scenarios(id,company_id,course_id,lesson_id,skill_pack,persona_id,title,goal,beats,max_minutes,allowed_modes,visibility,status) values
+ ('f0000000-0000-4000-8000-000000000001','org_kapiri','c0000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000121','business-case','f1000000-0000-4000-8000-000000000001','Say your price','Tell a customer your price and keep to it.','[{"id":"b1","goal":"Say the price"}]',8,array['voice','text'],'tenant_library','published');
 commit;

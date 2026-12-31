@@ -492,6 +492,112 @@ export const ClassRecap = z.object({
   questions: z.array(LiveQuestion), notes: z.string(),
 }).meta({ id: "ClassRecap" });
 
+// ---- the tutor ----
+
+/** One thing the teacher does: speaks, writes on the board, or asks. */
+export const TutorEvent = z.object({
+  /** say, show_text, show_card, show_board, reveal_step, ask_choice, ask_order, ask_fill, ask_numeric, ask_confidence, listen, award, end_session. */
+  type: z.string(),
+  /** say and show_text: the words. show_board: an equation, code or a note. show_card: the word on the card. */
+  text: z.string().nullable(),
+  /** A heading, a question or a prompt. */
+  title: z.string().nullable(),
+  /** show_board: bullets, steps, equation, code, table, note and so on. */
+  kind: z.string().nullable(),
+  /** show_board: the lines. ask_order: what to put in order, shuffled. */
+  items: z.array(z.string()).nullable(),
+  /** show_board tables. The first row is the header. */
+  rows: z.array(z.array(z.string())).nullable(),
+  /** ask_choice: the answers. ask_fill: the words to choose from, if any. */
+  options: z.array(z.string()).nullable(),
+  /** Set on a question the server marks. Send it back with the answer. */
+  checkId: z.string().nullable(),
+  /** Meaning, translation, unit or a short detail, whichever fits the type. */
+  detail: z.string().nullable(),
+  /** show_board: how many lines to show at first. */
+  revealed: z.int().nullable(),
+}).meta({ id: "TutorEvent" });
+
+export const TutorPractice = z.object({
+  scenarioId: uuid, title: z.string(), goal: z.string(), minutes: z.int(), teacher: z.string(),
+  /** Set when a lesson asks for this practice. */
+  lessonId: uuid.nullable(), courseTitle: z.string().nullable(),
+  /** The lesson can't be finished without it. */
+  required: z.boolean(), done: z.boolean(),
+}).meta({ id: "TutorPractice" });
+export const TutorCourse = z.object({ courseId: uuid, title: z.string(), tint: z.string().nullable() }).meta({ id: "TutorCourse" });
+export const TutorPast = z.object({ sessionId: uuid, title: z.string(), at: when, finished: z.boolean() }).meta({ id: "TutorPast" });
+export const TutorHome = z.object({
+  /** False when nothing is set up for this person yet. */
+  available: z.boolean(),
+  practice: z.array(TutorPractice), courses: z.array(TutorCourse), past: z.array(TutorPast),
+}).meta({ id: "TutorHome" });
+
+export const TutorStart = z.object({
+  /** lesson needs lessonId. practice needs scenarioId. revision needs courseId. */
+  origin: z.enum(["lesson", "practice", "revision"]),
+  scenarioId: uuid.nullish(), lessonId: uuid.nullish(), courseId: uuid.nullish(),
+  /** True when the student will speak. False for typing only. */
+  voice: z.boolean(),
+}).meta({ id: "TutorStart" });
+export const TutorSession = z.object({
+  sessionId: uuid, title: z.string(), goal: z.string(), teacher: z.string(), maxMinutes: z.int(), startedAt: when,
+  events: z.array(TutorEvent), ended: z.boolean(),
+}).meta({ id: "TutorSession" });
+
+export const TutorAnswer = z.object({
+  checkId: z.string().max(64),
+  /** The chosen answers or the items in order (as text), the words in the blanks, or the number. */
+  values: z.array(z.string().max(400)).min(1).max(8),
+}).meta({ id: "TutorAnswer" });
+export const TutorSay = z.object({
+  /** One of text, audio or answer. */
+  text: z.string().trim().max(1000).nullish(),
+  /** A WAV recording, base64, at most about a minute. */
+  audio: z.string().max(2_800_000).nullish(),
+  answer: TutorAnswer.nullish(),
+}).meta({ id: "TutorSay" });
+export const TutorTurn = z.object({
+  /** What the teacher heard, or what was typed. */
+  heard: z.string().nullable(),
+  events: z.array(TutorEvent), ended: z.boolean(),
+}).meta({ id: "TutorTurn" });
+
+export const TutorTime = z.object({ studentMs: z.int().min(0).max(21_600_000), teacherMs: z.int().min(0).max(21_600_000) }).meta({ id: "TutorTime" });
+export const TutorScore = z.object({ name: z.string(), score: z.int() }).meta({ id: "TutorScore" });
+export const TutorFix = z.object({ said: z.string(), correct: z.string(), note: z.string().nullable() }).meta({ id: "TutorFix" });
+export const TutorReport = z.object({
+  title: z.string(),
+  /** Guidance only, out of 100. */
+  scores: z.array(TutorScore),
+  strengths: z.array(z.string()), fixes: z.array(TutorFix),
+  /** One thing to do next. Empty when the session was too short to say. */
+  next: z.string(),
+}).meta({ id: "TutorReport" });
+
+export const TutorLine = z.object({ text: z.string().trim().min(1).max(900) }).meta({ id: "TutorLine" });
+/** Both null when a voice can't be made right now: show the words and carry on. */
+export const TutorVoice = z.object({ url: z.string().nullable(), audio: z.string().nullable() }).meta({ id: "TutorVoice" });
+
+export const TutorSettings = z.object({
+  /** Whether students can practise on their own. */
+  practiceOn: z.boolean(),
+  /** Minutes of free practice for each student in a month. */
+  minutesPerMonth: z.int().min(0).max(100_000),
+}).meta({ id: "TutorSettings" });
+export const TutorStuck = z.object({
+  what: z.string(), students: z.int(),
+  /** Something a student actually got wrong. */
+  example: z.string().nullable(),
+}).meta({ id: "TutorStuck" });
+export const TutorStruggling = z.object({ person: PersonRef, about: z.array(z.string()) }).meta({ id: "TutorStruggling" });
+export const TutorOverview = z.object({
+  settings: TutorSettings,
+  /** The last 30 days. */
+  sessions: z.int(), students: z.int(), minutes: z.int(),
+  stuck: z.array(TutorStuck), struggling: z.array(TutorStruggling),
+}).meta({ id: "TutorOverview" });
+
 // ---- the timetable, for the academy ----
 
 /** Clock times are Zambian, as people say them: "18:00". */
@@ -543,6 +649,8 @@ export type EndpointDef = {
   public?: boolean;
   /** Harmless to run twice, and sent often. The answer isn't kept for retries. */
   repeatable?: boolean;
+  /** Only for bodies that carry a recording. */
+  maxBody?: number;
   /** Query parameters. All are optional strings. */
   query?: readonly string[];
   body?: z.ZodType;
@@ -597,6 +705,14 @@ export const endpoints = define({
   addRoom: { method: "POST", path: "/academies/{academyId}/rooms", summary: "Make a room", body: RoomDraft, response: Room },
   changeRoom: { method: "PUT", path: "/rooms/{roomId}", summary: "Rename a room, or change who it is for", body: RoomDraft, response: Room },
 
+  getTutor: { method: "GET", path: "/tutor", summary: "What this person can practise with the tutor", response: TutorHome },
+  startTutor: { method: "POST", path: "/tutor/sessions", summary: "Start a session with the tutor", body: TutorStart, response: TutorSession },
+  sayToTutor: { method: "POST", path: "/tutor/sessions/{sessionId}/turns", summary: "Say, type or answer something", maxBody: 3_000_000, body: TutorSay, response: TutorTurn },
+  finishTutor: { method: "POST", path: "/tutor/sessions/{sessionId}/finish", summary: "End the session and get the report", body: TutorTime, response: TutorReport },
+  getTutorReport: { method: "GET", path: "/tutor/sessions/{sessionId}/report", summary: "The report of a finished session", response: TutorReport },
+  voiceTutor: { method: "POST", path: "/tutor/sessions/{sessionId}/voice", summary: "The teacher's voice for one line", repeatable: true, body: TutorLine, response: TutorVoice },
+  getTutorOverview: { method: "GET", path: "/academies/{academyId}/tutor", summary: "What students are stuck on, and the limits on use", response: TutorOverview },
+  setTutorSettings: { method: "PUT", path: "/academies/{academyId}/tutor", summary: "Change the limits on the tutor", body: TutorSettings, response: TutorOverview },
   getToday: { method: "GET", path: "/academies/{academyId}/today", summary: "What needs a decision, and today's classes", response: Today },
   decidePayment: { method: "POST", path: "/payments/{paymentId}/decision", summary: "Confirm a payment, or say it didn't arrive", body: PaymentDecision, response: Payment },
   getAcademyCourses: { method: "GET", path: "/academies/{academyId}/courses", summary: "All courses of an academy", response: AcademyCourseList },
