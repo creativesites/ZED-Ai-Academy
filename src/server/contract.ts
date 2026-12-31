@@ -658,6 +658,89 @@ export type EndpointDef = {
 };
 const define = <T extends Record<string, EndpointDef>>(e: T) => e;
 
+// ── Making courses ─────────────────────────────────────────────────────────────
+
+export const StudioLessonRow = z.object({
+  id, title: z.string(),
+  /** How many parts it has, counting the quiz. */
+  parts: z.int(),
+}).meta({ id: "StudioLessonRow" });
+export const StudioChapter = z.object({ id, title: z.string(), lessons: z.array(StudioLessonRow) }).meta({ id: "StudioChapter" });
+export const Practice = z.object({ id, title: z.string() }).meta({ id: "Practice" });
+export const StudioCourse = z.object({
+  id, title: z.string(), description: z.string().nullable(),
+  status: z.enum(["draft", "published", "archived"]),
+  /** Null means free. */
+  price: Price.nullable(),
+  /** Sold in a way only the website can change, such as by subscription. */
+  priceLocked: z.boolean(),
+  chapters: z.array(StudioChapter),
+  /** Sessions with the tutor that a lesson here can ask for. */
+  practices: z.array(Practice),
+}).meta({ id: "StudioCourse" });
+export const CourseDraft = z.object({ title: z.string().trim().min(1).max(160) }).meta({ id: "CourseDraft" });
+export const CourseEdit = z.object({
+  title: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(4000).nullable(),
+  /** In kwacha. Null or 0 means free. */
+  amount: z.number().min(0).max(1_000_000).nullable(),
+}).meta({ id: "CourseEdit" });
+export const OutlineLesson = z.object({
+  /** Missing for a new lesson. */
+  id: id.nullable(), title: z.string().trim().min(1).max(160),
+}).meta({ id: "OutlineLesson" });
+export const OutlineChapter = z.object({
+  id: id.nullable(), title: z.string().trim().min(1).max(160), lessons: z.array(OutlineLesson).max(100),
+}).meta({ id: "OutlineChapter" });
+export const Outline = z.object({
+  chapters: z.array(OutlineChapter).max(50),
+  /** Chapters and lessons to delete. Anything left out of both lists stops the save. */
+  removed: z.array(id).max(500),
+}).meta({ id: "Outline" });
+export const Publishing = z.object({ published: z.boolean() }).meta({ id: "Publishing" });
+
+export const StudioBlock = z.object({
+  id, type: z.string(),
+  /** False when it holds something the app can't change without losing part of it. */
+  editable: z.boolean(),
+  /** As stored, except that a `text` block has `text` in the app's plain marks. */
+  content: z.record(z.string(), z.unknown()),
+}).meta({ id: "StudioBlock" });
+export const StudioQuestion = z.object({
+  /** Missing for a new question. */
+  id: id.nullable(),
+  text: z.string().trim().min(1).max(600),
+  options: z.array(z.string().trim().min(1).max(300)).min(2).max(8),
+  right: z.array(z.int().min(0).max(7)).min(1),
+  why: z.string().trim().max(1000).nullable(),
+}).meta({ id: "StudioQuestion" });
+export const StudioQuiz = z.object({ passMark: z.int().min(1).max(100), questions: z.array(StudioQuestion).min(1).max(50) }).meta({ id: "StudioQuiz" });
+export const StudioLesson = z.object({
+  id, courseId: id, title: z.string(),
+  /** Anyone may read it before paying. */
+  preview: z.boolean(),
+  blocks: z.array(StudioBlock),
+  quiz: StudioQuiz.nullable(),
+  /** Send back when saving, so one person's changes don't wipe out another's. */
+  rev: z.string(),
+}).meta({ id: "StudioLesson" });
+export const BlockEdit = z.object({
+  id: id.nullable(), type: z.string().max(40),
+  /** Left out to keep an existing block as it is. */
+  content: z.record(z.string(), z.unknown()).nullable(),
+}).meta({ id: "BlockEdit" });
+export const LessonEdit = z.object({
+  title: z.string().trim().min(1).max(160), preview: z.boolean(), rev: z.string().max(64),
+  blocks: z.array(BlockEdit).max(60), quiz: StudioQuiz.nullable(),
+}).meta({ id: "LessonEdit" });
+export const PracticeDraft = z.object({
+  title: z.string().trim().min(1).max(120),
+  /** What the student should be able to do by the end. */
+  goal: z.string().trim().min(1).max(600),
+  minutes: z.int().min(1).max(30),
+}).meta({ id: "PracticeDraft" });
+
+
 export const endpoints = define({
   getConfig: { method: "GET", path: "/config", summary: "Version check and feature switches", public: true, query: ["channel"], response: AppConfig },
   getMe: { method: "GET", path: "/me", summary: "The signed-in person and their academies", response: Me },
@@ -715,6 +798,14 @@ export const endpoints = define({
   setTutorSettings: { method: "PUT", path: "/academies/{academyId}/tutor", summary: "Change the limits on the tutor", body: TutorSettings, response: TutorOverview },
   getToday: { method: "GET", path: "/academies/{academyId}/today", summary: "What needs a decision, and today's classes", response: Today },
   decidePayment: { method: "POST", path: "/payments/{paymentId}/decision", summary: "Confirm a payment, or say it didn't arrive", body: PaymentDecision, response: Payment },
+  createCourse: { method: "POST", path: "/academies/{academyId}/courses", summary: "Start a new course", body: CourseDraft, response: StudioCourse },
+  getStudioCourse: { method: "GET", path: "/studio/courses/{courseId}", summary: "A course as its makers see it", response: StudioCourse },
+  saveStudioCourse: { method: "PUT", path: "/studio/courses/{courseId}", summary: "Change a course's name, words and price", body: CourseEdit, response: StudioCourse },
+  saveOutline: { method: "PUT", path: "/studio/courses/{courseId}/outline", summary: "Change the chapters and lessons", body: Outline, response: StudioCourse },
+  setPublished: { method: "PUT", path: "/studio/courses/{courseId}/status", summary: "Publish a course, or take it back", body: Publishing, response: StudioCourse },
+  addPractice: { method: "POST", path: "/studio/courses/{courseId}/practices", summary: "Write a new session with the tutor", body: PracticeDraft, response: StudioCourse },
+  getStudioLesson: { method: "GET", path: "/studio/lessons/{lessonId}", summary: "A lesson, to change it", response: StudioLesson },
+  saveStudioLesson: { method: "PUT", path: "/studio/lessons/{lessonId}", summary: "Save a lesson", body: LessonEdit, response: StudioLesson },
   getAcademyCourses: { method: "GET", path: "/academies/{academyId}/courses", summary: "All courses of an academy", response: AcademyCourseList },
   getPeople: { method: "GET", path: "/academies/{academyId}/people", summary: "People, 50 at a time", query: ["q", "skip"], response: PeoplePage },
   getPerson: { method: "GET", path: "/academies/{academyId}/people/{personId}", summary: "One person and their courses", response: PersonDetail },

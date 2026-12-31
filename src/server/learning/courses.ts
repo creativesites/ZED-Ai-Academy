@@ -14,7 +14,7 @@ type ModuleRow = { id: string; title: string; position: number; lessons: LessonR
 type Row = Record<string, any> & { id: string; modules: ModuleRow[] }; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Access = T<typeof CourseCard>["access"];
 
-const inOrder = <X extends { position: number }>(xs: X[] | null) => [...(xs ?? [])].sort((a, b) => a.position - b.position);
+export const inOrder = <X extends { position: number }>(xs: X[] | null) => [...(xs ?? [])].sort((a, b) => a.position - b.position);
 const chaptersOf = (c: Row) => inOrder(c.modules).map((m) => ({ ...m, lessons: inOrder(m.lessons) }));
 
 const accessOf = (status?: string | null): Access => (status === "active" ? "open" : status === "pending_payment" ? "waiting" : "none");

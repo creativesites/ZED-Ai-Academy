@@ -3976,6 +3976,438 @@ class RegisterMarks {
   };
 }
 
+class StudioLessonRow {
+  const StudioLessonRow({
+    required this.id,
+    required this.title,
+    required this.parts,
+  });
+
+  factory StudioLessonRow.fromJson(Map<String, dynamic> json) => StudioLessonRow(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    parts: json['parts'] as int,
+  );
+
+  final String id;
+  final String title;
+  final int parts;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'parts': parts,
+  };
+}
+
+class StudioChapter {
+  const StudioChapter({
+    required this.id,
+    required this.title,
+    required this.lessons,
+  });
+
+  factory StudioChapter.fromJson(Map<String, dynamic> json) => StudioChapter(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    lessons: [for (final e in json['lessons'] as List) StudioLessonRow.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final String id;
+  final String title;
+  final List<StudioLessonRow> lessons;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'lessons': [for (final e in lessons) e.toJson()],
+  };
+}
+
+class Practice {
+  const Practice({
+    required this.id,
+    required this.title,
+  });
+
+  factory Practice.fromJson(Map<String, dynamic> json) => Practice(
+    id: json['id'] as String,
+    title: json['title'] as String,
+  );
+
+  final String id;
+  final String title;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+  };
+}
+
+class StudioCourse {
+  const StudioCourse({
+    required this.id,
+    required this.title,
+    this.description,
+    required this.status,
+    this.price,
+    required this.priceLocked,
+    required this.chapters,
+    required this.practices,
+  });
+
+  factory StudioCourse.fromJson(Map<String, dynamic> json) => StudioCourse(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String?,
+    status: AcademyCourseStatus.parse(json['status'] as String),
+    price: json['price'] == null ? null : Price.fromJson(json['price'] as Map<String, dynamic>),
+    priceLocked: json['priceLocked'] as bool,
+    chapters: [for (final e in json['chapters'] as List) StudioChapter.fromJson(e as Map<String, dynamic>)],
+    practices: [for (final e in json['practices'] as List) Practice.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final String id;
+  final String title;
+  final String? description;
+  final AcademyCourseStatus status;
+  final Price? price;
+  final bool priceLocked;
+  final List<StudioChapter> chapters;
+  final List<Practice> practices;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'status': status.name,
+    'price': price?.toJson(),
+    'priceLocked': priceLocked,
+    'chapters': [for (final e in chapters) e.toJson()],
+    'practices': [for (final e in practices) e.toJson()],
+  };
+}
+
+class CourseDraft {
+  const CourseDraft({
+    required this.title,
+  });
+
+  factory CourseDraft.fromJson(Map<String, dynamic> json) => CourseDraft(
+    title: json['title'] as String,
+  );
+
+  final String title;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+  };
+}
+
+class CourseEdit {
+  const CourseEdit({
+    required this.title,
+    this.description,
+    this.amount,
+  });
+
+  factory CourseEdit.fromJson(Map<String, dynamic> json) => CourseEdit(
+    title: json['title'] as String,
+    description: json['description'] as String?,
+    amount: json['amount'] as num?,
+  );
+
+  final String title;
+  final String? description;
+  final num? amount;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'description': description,
+    'amount': amount,
+  };
+}
+
+class OutlineLesson {
+  const OutlineLesson({
+    this.id,
+    required this.title,
+  });
+
+  factory OutlineLesson.fromJson(Map<String, dynamic> json) => OutlineLesson(
+    id: json['id'] as String?,
+    title: json['title'] as String,
+  );
+
+  final String? id;
+  final String title;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+  };
+}
+
+class OutlineChapter {
+  const OutlineChapter({
+    this.id,
+    required this.title,
+    required this.lessons,
+  });
+
+  factory OutlineChapter.fromJson(Map<String, dynamic> json) => OutlineChapter(
+    id: json['id'] as String?,
+    title: json['title'] as String,
+    lessons: [for (final e in json['lessons'] as List) OutlineLesson.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final String? id;
+  final String title;
+  final List<OutlineLesson> lessons;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'lessons': [for (final e in lessons) e.toJson()],
+  };
+}
+
+class Outline {
+  const Outline({
+    required this.chapters,
+    required this.removed,
+  });
+
+  factory Outline.fromJson(Map<String, dynamic> json) => Outline(
+    chapters: [for (final e in json['chapters'] as List) OutlineChapter.fromJson(e as Map<String, dynamic>)],
+    removed: [for (final e in json['removed'] as List) e as String],
+  );
+
+  final List<OutlineChapter> chapters;
+  final List<String> removed;
+
+  Map<String, dynamic> toJson() => {
+    'chapters': [for (final e in chapters) e.toJson()],
+    'removed': removed,
+  };
+}
+
+class Publishing {
+  const Publishing({
+    required this.published,
+  });
+
+  factory Publishing.fromJson(Map<String, dynamic> json) => Publishing(
+    published: json['published'] as bool,
+  );
+
+  final bool published;
+
+  Map<String, dynamic> toJson() => {
+    'published': published,
+  };
+}
+
+class StudioBlock {
+  const StudioBlock({
+    required this.id,
+    required this.type,
+    required this.editable,
+    required this.content,
+  });
+
+  factory StudioBlock.fromJson(Map<String, dynamic> json) => StudioBlock(
+    id: json['id'] as String,
+    type: json['type'] as String,
+    editable: json['editable'] as bool,
+    content: json['content'] as Map<String, dynamic>,
+  );
+
+  final String id;
+  final String type;
+  final bool editable;
+  final Map<String, dynamic> content;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'type': type,
+    'editable': editable,
+    'content': content,
+  };
+}
+
+class StudioQuestion {
+  const StudioQuestion({
+    this.id,
+    required this.text,
+    required this.options,
+    required this.right,
+    this.why,
+  });
+
+  factory StudioQuestion.fromJson(Map<String, dynamic> json) => StudioQuestion(
+    id: json['id'] as String?,
+    text: json['text'] as String,
+    options: [for (final e in json['options'] as List) e as String],
+    right: [for (final e in json['right'] as List) e as int],
+    why: json['why'] as String?,
+  );
+
+  final String? id;
+  final String text;
+  final List<String> options;
+  final List<int> right;
+  final String? why;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text': text,
+    'options': options,
+    'right': right,
+    'why': why,
+  };
+}
+
+class StudioQuiz {
+  const StudioQuiz({
+    required this.passMark,
+    required this.questions,
+  });
+
+  factory StudioQuiz.fromJson(Map<String, dynamic> json) => StudioQuiz(
+    passMark: json['passMark'] as int,
+    questions: [for (final e in json['questions'] as List) StudioQuestion.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final int passMark;
+  final List<StudioQuestion> questions;
+
+  Map<String, dynamic> toJson() => {
+    'passMark': passMark,
+    'questions': [for (final e in questions) e.toJson()],
+  };
+}
+
+class StudioLesson {
+  const StudioLesson({
+    required this.id,
+    required this.courseId,
+    required this.title,
+    required this.preview,
+    required this.blocks,
+    this.quiz,
+    required this.rev,
+  });
+
+  factory StudioLesson.fromJson(Map<String, dynamic> json) => StudioLesson(
+    id: json['id'] as String,
+    courseId: json['courseId'] as String,
+    title: json['title'] as String,
+    preview: json['preview'] as bool,
+    blocks: [for (final e in json['blocks'] as List) StudioBlock.fromJson(e as Map<String, dynamic>)],
+    quiz: json['quiz'] == null ? null : StudioQuiz.fromJson(json['quiz'] as Map<String, dynamic>),
+    rev: json['rev'] as String,
+  );
+
+  final String id;
+  final String courseId;
+  final String title;
+  final bool preview;
+  final List<StudioBlock> blocks;
+  final StudioQuiz? quiz;
+  final String rev;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'courseId': courseId,
+    'title': title,
+    'preview': preview,
+    'blocks': [for (final e in blocks) e.toJson()],
+    'quiz': quiz?.toJson(),
+    'rev': rev,
+  };
+}
+
+class BlockEdit {
+  const BlockEdit({
+    this.id,
+    required this.type,
+    this.content,
+  });
+
+  factory BlockEdit.fromJson(Map<String, dynamic> json) => BlockEdit(
+    id: json['id'] as String?,
+    type: json['type'] as String,
+    content: json['content'] as Map<String, dynamic>?,
+  );
+
+  final String? id;
+  final String type;
+  final Map<String, dynamic>? content;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'type': type,
+    'content': content,
+  };
+}
+
+class LessonEdit {
+  const LessonEdit({
+    required this.title,
+    required this.preview,
+    required this.rev,
+    required this.blocks,
+    this.quiz,
+  });
+
+  factory LessonEdit.fromJson(Map<String, dynamic> json) => LessonEdit(
+    title: json['title'] as String,
+    preview: json['preview'] as bool,
+    rev: json['rev'] as String,
+    blocks: [for (final e in json['blocks'] as List) BlockEdit.fromJson(e as Map<String, dynamic>)],
+    quiz: json['quiz'] == null ? null : StudioQuiz.fromJson(json['quiz'] as Map<String, dynamic>),
+  );
+
+  final String title;
+  final bool preview;
+  final String rev;
+  final List<BlockEdit> blocks;
+  final StudioQuiz? quiz;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'preview': preview,
+    'rev': rev,
+    'blocks': [for (final e in blocks) e.toJson()],
+    'quiz': quiz?.toJson(),
+  };
+}
+
+class PracticeDraft {
+  const PracticeDraft({
+    required this.title,
+    required this.goal,
+    required this.minutes,
+  });
+
+  factory PracticeDraft.fromJson(Map<String, dynamic> json) => PracticeDraft(
+    title: json['title'] as String,
+    goal: json['goal'] as String,
+    minutes: json['minutes'] as int,
+  );
+
+  final String title;
+  final String goal;
+  final int minutes;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'goal': goal,
+    'minutes': minutes,
+  };
+}
+
 /// Every request the apps can make.
 abstract class ApiMethods {
   Future<Map<String, dynamic>> send(String method, String path, {Map<String, String>? query, Map<String, dynamic>? body, String? key});
@@ -4183,6 +4615,38 @@ abstract class ApiMethods {
   /// Confirm a payment, or say it didn't arrive.
   Future<Payment> decidePayment(String paymentId, PaymentDecision body, {String? key}) async =>
       Payment.fromJson(await send('POST', '/payments/${Uri.encodeComponent(paymentId)}/decision', body: body.toJson(), key: key));
+
+  /// Start a new course.
+  Future<StudioCourse> createCourse(String academyId, CourseDraft body, {String? key}) async =>
+      StudioCourse.fromJson(await send('POST', '/academies/${Uri.encodeComponent(academyId)}/courses', body: body.toJson(), key: key));
+
+  /// A course as its makers see it.
+  Future<StudioCourse> getStudioCourse(String courseId) async =>
+      StudioCourse.fromJson(await send('GET', '/studio/courses/${Uri.encodeComponent(courseId)}'));
+
+  /// Change a course's name, words and price.
+  Future<StudioCourse> saveStudioCourse(String courseId, CourseEdit body, {String? key}) async =>
+      StudioCourse.fromJson(await send('PUT', '/studio/courses/${Uri.encodeComponent(courseId)}', body: body.toJson(), key: key));
+
+  /// Change the chapters and lessons.
+  Future<StudioCourse> saveOutline(String courseId, Outline body, {String? key}) async =>
+      StudioCourse.fromJson(await send('PUT', '/studio/courses/${Uri.encodeComponent(courseId)}/outline', body: body.toJson(), key: key));
+
+  /// Publish a course, or take it back.
+  Future<StudioCourse> setPublished(String courseId, Publishing body, {String? key}) async =>
+      StudioCourse.fromJson(await send('PUT', '/studio/courses/${Uri.encodeComponent(courseId)}/status', body: body.toJson(), key: key));
+
+  /// Write a new session with the tutor.
+  Future<StudioCourse> addPractice(String courseId, PracticeDraft body, {String? key}) async =>
+      StudioCourse.fromJson(await send('POST', '/studio/courses/${Uri.encodeComponent(courseId)}/practices', body: body.toJson(), key: key));
+
+  /// A lesson, to change it.
+  Future<StudioLesson> getStudioLesson(String lessonId) async =>
+      StudioLesson.fromJson(await send('GET', '/studio/lessons/${Uri.encodeComponent(lessonId)}'));
+
+  /// Save a lesson.
+  Future<StudioLesson> saveStudioLesson(String lessonId, LessonEdit body, {String? key}) async =>
+      StudioLesson.fromJson(await send('PUT', '/studio/lessons/${Uri.encodeComponent(lessonId)}', body: body.toJson(), key: key));
 
   /// All courses of an academy.
   Future<AcademyCourseList> getAcademyCourses(String academyId) async =>

@@ -2254,6 +2254,60 @@
    }
   },
   "/academies/{academyId}/courses": {
+   "post": {
+    "operationId": "createCourse",
+    "summary": "Start a new course",
+    "parameters": [
+     {
+      "name": "academyId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CourseDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioCourse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
    "get": {
     "operationId": "getAcademyCourses",
     "summary": "All courses of an academy",
@@ -2274,6 +2328,358 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/AcademyCourseList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/studio/courses/{courseId}": {
+   "get": {
+    "operationId": "getStudioCourse",
+    "summary": "A course as its makers see it",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioCourse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "saveStudioCourse",
+    "summary": "Change a course's name, words and price",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CourseEdit"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioCourse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/studio/courses/{courseId}/outline": {
+   "put": {
+    "operationId": "saveOutline",
+    "summary": "Change the chapters and lessons",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Outline"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioCourse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/studio/courses/{courseId}/status": {
+   "put": {
+    "operationId": "setPublished",
+    "summary": "Publish a course, or take it back",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Publishing"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioCourse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/studio/courses/{courseId}/practices": {
+   "post": {
+    "operationId": "addPractice",
+    "summary": "Write a new session with the tutor",
+    "parameters": [
+     {
+      "name": "courseId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PracticeDraft"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioCourse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/studio/lessons/{lessonId}": {
+   "get": {
+    "operationId": "getStudioLesson",
+    "summary": "A lesson, to change it",
+    "parameters": [
+     {
+      "name": "lessonId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioLesson"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Refused. The message can be shown as it is.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiErrorBody"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "saveStudioLesson",
+    "summary": "Save a lesson",
+    "parameters": [
+     {
+      "name": "lessonId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Send the same key when retrying.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LessonEdit"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudioLesson"
         }
        }
       }
@@ -8221,6 +8627,561 @@
     },
     "required": [
      "marks"
+    ],
+    "additionalProperties": false
+   },
+   "StudioLessonRow": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "parts": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "parts"
+    ],
+    "additionalProperties": false
+   },
+   "StudioChapter": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "lessons": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StudioLessonRow"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "lessons"
+    ],
+    "additionalProperties": false
+   },
+   "Practice": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "StudioCourse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "published",
+       "archived"
+      ]
+     },
+     "price": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Price"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "priceLocked": {
+      "type": "boolean"
+     },
+     "chapters": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StudioChapter"
+      }
+     },
+     "practices": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Practice"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "description",
+     "status",
+     "price",
+     "priceLocked",
+     "chapters",
+     "practices"
+    ],
+    "additionalProperties": false
+   },
+   "CourseDraft": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "CourseEdit": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1000000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "description",
+     "amount"
+    ],
+    "additionalProperties": false
+   },
+   "OutlineLesson": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+     }
+    },
+    "required": [
+     "id",
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "OutlineChapter": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+     },
+     "lessons": {
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/OutlineLesson"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "lessons"
+    ],
+    "additionalProperties": false
+   },
+   "Outline": {
+    "type": "object",
+    "properties": {
+     "chapters": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/OutlineChapter"
+      }
+     },
+     "removed": {
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     }
+    },
+    "required": [
+     "chapters",
+     "removed"
+    ],
+    "additionalProperties": false
+   },
+   "Publishing": {
+    "type": "object",
+    "properties": {
+     "published": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "published"
+    ],
+    "additionalProperties": false
+   },
+   "StudioBlock": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "type": {
+      "type": "string"
+     },
+     "editable": {
+      "type": "boolean"
+     },
+     "content": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "id",
+     "type",
+     "editable",
+     "content"
+    ],
+    "additionalProperties": false
+   },
+   "StudioQuestion": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+     },
+     "options": {
+      "minItems": 2,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      }
+     },
+     "right": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 7
+      }
+     },
+     "why": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "text",
+     "options",
+     "right",
+     "why"
+    ],
+    "additionalProperties": false
+   },
+   "StudioQuiz": {
+    "type": "object",
+    "properties": {
+     "passMark": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "questions": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StudioQuestion"
+      }
+     }
+    },
+    "required": [
+     "passMark",
+     "questions"
+    ],
+    "additionalProperties": false
+   },
+   "StudioLesson": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "courseId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "title": {
+      "type": "string"
+     },
+     "preview": {
+      "type": "boolean"
+     },
+     "blocks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StudioBlock"
+      }
+     },
+     "quiz": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StudioQuiz"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rev": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "courseId",
+     "title",
+     "preview",
+     "blocks",
+     "quiz",
+     "rev"
+    ],
+    "additionalProperties": false
+   },
+   "BlockEdit": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "content": {
+      "anyOf": [
+       {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "type",
+     "content"
+    ],
+    "additionalProperties": false
+   },
+   "LessonEdit": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+     },
+     "preview": {
+      "type": "boolean"
+     },
+     "rev": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "blocks": {
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/BlockEdit"
+      }
+     },
+     "quiz": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StudioQuiz"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "preview",
+     "rev",
+     "blocks",
+     "quiz"
+    ],
+    "additionalProperties": false
+   },
+   "PracticeDraft": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "goal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+     },
+     "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+     }
+    },
+    "required": [
+     "title",
+     "goal",
+     "minutes"
     ],
     "additionalProperties": false
    }
