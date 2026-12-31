@@ -134,7 +134,7 @@ There is no payment company yet. A student sends the money, enters how, and the 
 
 ## Before the live site can serve the apps
 
-1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql`, `20261230000000_live_classes.sql`, `20261231000000_messages.sql` and `20270101000000_timetable_and_registers.sql` first, then deploy. The website's own checkout needs the first one too.
+1. Apply `supabase/migrations/20261229000000_app_api_and_manual_payments.sql`, `20261230000000_live_classes.sql`, `20261231000000_messages.sql`, `20270101000000_timetable_and_registers.sql` and `20270102000000_reporting_blocking_and_deletion.sql` first, then deploy. The website's own checkout needs the first one too.
 2. Turn on Clerk's Native API, and email codes.
 3. Set each academy's payment numbers, in the academy app under Academy.
 4. Set the three `LIVEKIT_` values. Without them classes run with no sound or pictures.
@@ -150,6 +150,12 @@ The local stack points Google's SDK at a stand-in model, so none of this needs a
 The academy app starts courses, arranges chapters and lessons, sets the price, publishes, and writes lessons: text, YouTube video, steps, checklist, key points, a note, a session with the tutor, and a quiz. Other parts (images, tables, files and so on) are shown as they look and can be moved or removed, but their words are changed on the website. So is text holding links, tables or pictures, so nothing is lost by opening it on a phone.
 
 The server refuses a save made against an old copy, and won't delete a lesson that students have started.
+
+## Reporting, blocking and deleting an account
+
+Stores require all three. Anyone can report another person's message; staff are told once, and remove it or leave it under Academy, Reported messages. Blocking hides what a person writes from the one who blocked them, on the server. "Delete my account" records a request in `account_deletion_requests`. **Nothing is deleted by itself: the platform owner has to act on each request within the 30 days the app promises.**
+
+The stores also want a privacy policy at a public address and terms that ban abuse. The website has neither page yet.
 
 ## Not built yet
 

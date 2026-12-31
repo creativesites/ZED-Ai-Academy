@@ -1878,6 +1878,7 @@ class Message {
     required this.by,
     required this.mine,
     required this.canRemove,
+    required this.blocked,
     required this.text,
     required this.files,
     this.replyTo,
@@ -1889,6 +1890,7 @@ class Message {
     by: Author.fromJson(json['by'] as Map<String, dynamic>),
     mine: json['mine'] as bool,
     canRemove: json['canRemove'] as bool,
+    blocked: json['blocked'] as bool,
     text: json['text'] as String,
     files: [for (final e in json['files'] as List) FileRef.fromJson(e as Map<String, dynamic>)],
     replyTo: json['replyTo'] == null ? null : Quoted.fromJson(json['replyTo'] as Map<String, dynamic>),
@@ -1899,6 +1901,7 @@ class Message {
   final Author by;
   final bool mine;
   final bool canRemove;
+  final bool blocked;
   final String text;
   final List<FileRef> files;
   final Quoted? replyTo;
@@ -1909,6 +1912,7 @@ class Message {
     'by': by.toJson(),
     'mine': mine,
     'canRemove': canRemove,
+    'blocked': blocked,
     'text': text,
     'files': [for (final e in files) e.toJson()],
     'replyTo': replyTo?.toJson(),
@@ -4408,6 +4412,82 @@ class PracticeDraft {
   };
 }
 
+class ReportDraft {
+  const ReportDraft({
+    this.reason,
+  });
+
+  factory ReportDraft.fromJson(Map<String, dynamic> json) => ReportDraft(
+    reason: json['reason'] as String?,
+  );
+
+  final String? reason;
+
+  Map<String, dynamic> toJson() => {
+    'reason': reason,
+  };
+}
+
+class Reported {
+  const Reported({
+    required this.messageId,
+    required this.roomId,
+    required this.room,
+    required this.text,
+    required this.by,
+    required this.reporters,
+    required this.reasons,
+    required this.at,
+  });
+
+  factory Reported.fromJson(Map<String, dynamic> json) => Reported(
+    messageId: json['messageId'] as String,
+    roomId: json['roomId'] as String,
+    room: json['room'] as String,
+    text: json['text'] as String,
+    by: json['by'] as String,
+    reporters: [for (final e in json['reporters'] as List) e as String],
+    reasons: [for (final e in json['reasons'] as List) e as String],
+    at: DateTime.parse(json['at'] as String),
+  );
+
+  final String messageId;
+  final String roomId;
+  final String room;
+  final String text;
+  final String by;
+  final List<String> reporters;
+  final List<String> reasons;
+  final DateTime at;
+
+  Map<String, dynamic> toJson() => {
+    'messageId': messageId,
+    'roomId': roomId,
+    'room': room,
+    'text': text,
+    'by': by,
+    'reporters': reporters,
+    'reasons': reasons,
+    'at': at.toUtc().toIso8601String(),
+  };
+}
+
+class ReportedList {
+  const ReportedList({
+    required this.messages,
+  });
+
+  factory ReportedList.fromJson(Map<String, dynamic> json) => ReportedList(
+    messages: [for (final e in json['messages'] as List) Reported.fromJson(e as Map<String, dynamic>)],
+  );
+
+  final List<Reported> messages;
+
+  Map<String, dynamic> toJson() => {
+    'messages': [for (final e in messages) e.toJson()],
+  };
+}
+
 /// Every request the apps can make.
 abstract class ApiMethods {
   Future<Map<String, dynamic>> send(String method, String path, {Map<String, String>? query, Map<String, dynamic>? body, String? key});
@@ -4567,6 +4647,30 @@ abstract class ApiMethods {
   /// Remove your own message, or any as staff.
   Future<Ok> removeMessage(String messageId, {String? key}) async =>
       Ok.fromJson(await send('DELETE', '/messages/${Uri.encodeComponent(messageId)}', key: key));
+
+  /// Tell the academy about a message.
+  Future<Ok> reportMessage(String messageId, ReportDraft body, {String? key}) async =>
+      Ok.fromJson(await send('POST', '/messages/${Uri.encodeComponent(messageId)}/report', body: body.toJson(), key: key));
+
+  /// Reported messages waiting for staff.
+  Future<ReportedList> getReports(String academyId) async =>
+      ReportedList.fromJson(await send('GET', '/academies/${Uri.encodeComponent(academyId)}/reports'));
+
+  /// Leave a reported message where it is.
+  Future<Ok> dismissReport(String messageId, {String? key}) async =>
+      Ok.fromJson(await send('POST', '/messages/${Uri.encodeComponent(messageId)}/report/dismiss', key: key));
+
+  /// Stop seeing what someone writes.
+  Future<Ok> blockPerson(String personId, {String? key}) async =>
+      Ok.fromJson(await send('POST', '/people/${Uri.encodeComponent(personId)}/block', key: key));
+
+  /// See what they write again.
+  Future<Ok> unblockPerson(String personId, {String? key}) async =>
+      Ok.fromJson(await send('DELETE', '/people/${Uri.encodeComponent(personId)}/block', key: key));
+
+  /// Ask for this account to be deleted.
+  Future<Ok> askToDeleteAccount({String? key}) async =>
+      Ok.fromJson(await send('POST', '/account/deletion', key: key));
 
   /// Make a room.
   Future<Room> addRoom(String academyId, RoomDraft body, {String? key}) async =>

@@ -1,7 +1,7 @@
 import "server-only";
-import type { MessageDraft, MessagePage, Message, Room, RoomDraft, T } from "../contract";
+import type { MessageDraft, MessagePage, Message, ReportDraft, Reported, ReportedList, Room, RoomDraft, T } from "../contract";
 import { must, type Db } from "../db";
-import { ApiError, conflict, notFound } from "../errors";
+import { ApiError, conflict, notAllowed, notFound } from "../errors";
 import { iso } from "../shapes";
 import { DEFAULT_CHANNELS } from "@/lib/classroom/default-channels";
 import { getMe } from "../account/me";
@@ -98,20 +98,25 @@ export async function checkRoom(db: Db, userId: string, roomId: string) {
 async function shape(db: Db, userId: string, channel: Channel, staff: boolean, rows: Row[]): Promise<T<typeof Message>[]> {
   const files = rows.flatMap((r) => attached(r.attachments)), toFile = (a: Attached) => ({ url: a.url ?? null, name: a.name ?? null, size: a.size ?? 0 });
   const replies = [...new Set(rows.flatMap((r) => r.reply_to_id ?? []))], people = [...new Set(rows.map((r) => r.user_id))];
-  const [ref, said, members, academy] = await Promise.all([
+  const [ref, said, members, academy, blocks] = await Promise.all([
     fileRefs(db, files.map(toFile)),
     replies.length ? (must(db.from("classroom_messages").select(ROW).eq("channel_id", channel.id).in("id", replies)) as unknown as Promise<Row[]>) : [],
     people.length ? must(db.from("company_members").select("profile_id, role").eq("company_id", channel.company_id).eq("status", "active").in("profile_id", people)) : [],
     must(db.from("companies").select("admin_id").eq("id", channel.company_id).single()),
+    must(db.from("blocked_people").select("blocked_id").eq("blocker_id", userId)),
   ]);
+  const hidden = new Set((blocks ?? []).map((b) => b.blocked_id as string));
   const teaches = new Set([academy!.admin_id as string, ...(members ?? []).filter((m) => m.role !== "learner").map((m) => m.profile_id as string)]);
   const before = new Map((said ?? []).map((r) => [r.id, r]));
   return rows.map((r) => {
     const at = attached(r.attachments), reply = r.reply_to_id ? before.get(r.reply_to_id) : null, mine = r.user_id === userId;
+    const blocked = hidden.has(r.user_id);
+    const quoted = reply && !hidden.has(reply.user_id) ? reply : null;
     return {
+      blocked,
       id: r.id, by: { id: r.user_id, name: nameOf(r.profiles?.full_name), avatarUrl: r.profiles?.avatar_url ?? null, staff: teaches.has(r.user_id) },
-      mine, canRemove: mine || staff, text: words(r.content, at), files: at.flatMap((a) => ref(toFile(a)) ?? []), at: iso(r.created_at),
-      replyTo: reply ? { id: reply.id, by: nameOf(reply.profiles?.full_name), text: (words(reply.content, attached(reply.attachments)) || attached(reply.attachments)[0]?.name || "").slice(0, 140) } : null,
+      mine, canRemove: mine || staff, text: blocked ? "" : words(r.content, at), files: blocked ? [] : at.flatMap((a) => ref(toFile(a)) ?? []), at: iso(r.created_at),
+      replyTo: quoted && !blocked ? { id: quoted.id, by: nameOf(quoted.profiles?.full_name), text: (words(quoted.content, attached(quoted.attachments)) || attached(quoted.attachments)[0]?.name || "").slice(0, 140) } : null,
     };
   });
 }
@@ -190,4 +195,78 @@ export const addRoom = (db: Db, userId: string, academyId: string, d: T<typeof R
 export async function changeRoom(db: Db, userId: string, roomId: string, d: T<typeof RoomDraft>) {
   const { channel } = await enter(db, userId, roomId);
   return save(db, userId, channel.company_id, d, roomId);
+}
+
+/** The message, its room and this person's standing there. */
+async function messageIn(db: Db, userId: string, messageId: string) {
+  const m = await must(db.from("classroom_messages").select("id, channel_id, user_id").eq("id", messageId).maybeSingle());
+  if (!m) throw notFound("That message");
+  const at = await enter(db, userId, m.channel_id);
+  return { message: m as { id: string; channel_id: string; user_id: string }, ...at };
+}
+
+export async function reportMessage(db: Db, userId: string, messageId: string, d: T<typeof ReportDraft>) {
+  const { message, channel } = await messageIn(db, userId, messageId);
+  if (message.user_id === userId) throw new ApiError(400, "bad_request", "That's your own message. You can remove it.");
+  const before = await must(db.from("message_reports").select("message_id").eq("message_id", messageId).limit(1));
+  await must(db.from("message_reports").upsert(
+    { message_id: messageId, reporter_id: userId, company_id: channel.company_id, reason: d.reason || null },
+    { onConflict: "message_id,reporter_id", ignoreDuplicates: true },
+  ));
+  // Staff hear about a message once, however many report it.
+  if (!before?.length) {
+    const [company, staff] = await Promise.all([
+      must(db.from("companies").select("slug, admin_id").eq("id", channel.company_id).single()),
+      must(db.from("company_members").select("profile_id").eq("company_id", channel.company_id).eq("status", "active").neq("role", "learner")),
+    ]);
+    const people = [...new Set([company!.admin_id as string, ...(staff ?? []).map((m) => m.profile_id as string)])].filter((p) => p && p !== userId && p !== message.user_id);
+    await tellPeople(db, people, { type: "message", title: "A message was reported", body: `In ${channel.display_name}. Open Academy in the app to look at it.`,
+      data: { channel_id: channel.id, company_id: channel.company_id, company_slug: company!.slug, url: `/academy/${company!.slug}/classroom` } });
+  }
+  return { ok: true };
+}
+
+export async function getReports(db: Db, userId: string, academyId: string): Promise<T<typeof ReportedList>> {
+  await requireStaff(academyId, userId);
+  const rows = (await must(db.from("message_reports")
+    .select("message_id, reason, created_at, profiles!message_reports_reporter_id_fkey(full_name), classroom_messages!inner(content, attachments, created_at, channel_id, classroom_channels!inner(display_name), profiles!classroom_messages_user_id_fkey(full_name))")
+    .eq("company_id", academyId).is("dismissed_at", null).order("created_at", { ascending: false }).limit(200))) as unknown as {
+    message_id: string; reason: string | null; profiles: { full_name: string | null } | null;
+    classroom_messages: { content: string; attachments: Attached[] | null; created_at: string; channel_id: string; classroom_channels: { display_name: string }; profiles: { full_name: string | null } | null };
+  }[];
+  const by = new Map<string, T<typeof Reported>>();
+  for (const r of rows ?? []) {
+    const m = r.classroom_messages, files = attached(m.attachments);
+    const one = by.get(r.message_id) ?? {
+      messageId: r.message_id, roomId: m.channel_id, room: m.classroom_channels.display_name, by: nameOf(m.profiles?.full_name),
+      text: words(m.content, files) || files[0]?.name || "", reporters: [], reasons: [], at: iso(m.created_at),
+    };
+    one.reporters.push(nameOf(r.profiles?.full_name));
+    if (r.reason) one.reasons.push(r.reason);
+    by.set(r.message_id, one);
+  }
+  return { messages: [...by.values()] };
+}
+
+export async function dismissReport(db: Db, userId: string, messageId: string) {
+  const { channel, staff } = await messageIn(db, userId, messageId);
+  if (!staff) throw notAllowed("Only the academy's staff can do that.");
+  await must(db.from("message_reports").update({ dismissed_at: new Date().toISOString() }).eq("message_id", messageId).eq("company_id", channel.company_id));
+  return { ok: true };
+}
+
+export async function blockPerson(db: Db, userId: string, personId: string) {
+  if (personId === userId) throw new ApiError(400, "bad_request", "You can't block yourself.");
+  const me = await getMe(db, userId);
+  const theirs = await must(db.from("company_members").select("company_id").eq("profile_id", personId).in("company_id", me.memberships.map((m) => m.academy.id)));
+  const owned = await must(db.from("companies").select("id").eq("admin_id", personId).in("id", me.memberships.map((m) => m.academy.id)));
+  const shared = theirs?.[0]?.company_id ?? owned?.[0]?.id;
+  if (!shared) throw notFound("That person");
+  await must(db.from("blocked_people").upsert({ blocker_id: userId, blocked_id: personId, company_id: shared }, { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true }));
+  return { ok: true };
+}
+
+export async function unblockPerson(db: Db, userId: string, personId: string) {
+  await must(db.from("blocked_people").delete().eq("blocker_id", userId).eq("blocked_id", personId));
+  return { ok: true };
 }

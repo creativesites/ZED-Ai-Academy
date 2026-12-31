@@ -15,6 +15,7 @@ import 'more.dart';
 import 'people.dart';
 import 'registers.dart';
 import 'lesson_editor.dart';
+import 'reports.dart';
 import 'rooms.dart';
 import 'studio.dart';
 import 'teach.dart';
@@ -145,6 +146,7 @@ GoRouter academyRouter() => GoRouter(
           ],
         ),
         GoRoute(path: '/person/:id', builder: (_, s) => PersonPage(s.pathParameters['id']!)),
+        GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
         GoRoute(path: '/tutor', builder: (_, _) => const TutorOverviewPage()),
         GoRoute(path: '/payment-accounts', builder: (_, _) => const AccountsPage()),
       ],

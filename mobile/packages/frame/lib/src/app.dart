@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import 'doc_view.dart';
 import 'phone.dart';
 import 'session.dart';
 
@@ -270,6 +271,19 @@ class _SignInState extends State<SignIn> {
       ),
     ),
   );
+}
+
+/// Stores require that an account can be asked away from inside the app.
+Future<void> deleteAccount(BuildContext context) async {
+  final sure = await askFirst(
+    context,
+    'Delete your account?',
+    'Your account and personal details are removed within 30 days, along with your courses and certificates. This can’t be undone once done.',
+    yes: 'Ask to delete',
+  );
+  if (!sure || !context.mounted) return;
+  final api = context.library.api;
+  if (await attempt(context, () => api.askToDeleteAccount()) && context.mounted) say(context, 'We have your request. We’ll email you when it’s done.');
 }
 
 /// Asks first when something here hasn't reached the server.

@@ -19,6 +19,8 @@ class SampleRooms {
   final SampleApi api;
   final _said = <String, List<Json>>{}, _read = <String, int>{}, _made = <SampleRoom>[], _changed = <String, Json>{}, _answered = <String>{};
   var _count = 0;
+  final _blocked = <String>{};
+  final _reports = <String, List<String?>>{};
 
   Json _add(String room, String by, String text, DateTime at, {Json? replyTo, List<Object?> files = const []}) {
     final m = {
@@ -26,6 +28,7 @@ class SampleRooms {
       'by': {'id': by, 'name': people[by]!.$1, 'avatarUrl': null, 'staff': people[by]!.$2 != 'student'},
       'mine': by == api.me,
       'canRemove': api.teaching || by == api.me,
+      'blocked': false,
       'text': text,
       'files': files,
       'replyTo': replyTo == null ? null : {'id': replyTo['id'], 'by': (replyTo['by'] as Json)['name'], 'text': replyTo['text']},
@@ -68,7 +71,15 @@ class SampleRooms {
       case ('GET', ['rooms', final id, 'messages']):
         return {
           'room': _room(_find(id)),
-          'messages': [..._said[id]!],
+          'messages': [
+            for (final m in _said[id]!)
+              if (_blocked.contains((m['by'] as Json)['id']))
+                {...m, 'blocked': true, 'text': '', 'files': <Object?>[], 'replyTo': null}
+              else if (_said[id]!.any((q) => q['id'] == (m['replyTo'] as Json?)?['id'] && _blocked.contains((q['by'] as Json)['id'])))
+                {...m, 'replyTo': null}
+              else
+                m,
+          ],
           'more': false,
           'stamp': _stamp(id),
         };
@@ -109,6 +120,38 @@ class SampleRooms {
             if ((m['replyTo'] as Json?)?['id'] == id) m['replyTo'] = null;
           }
         }
+        return {'ok': true};
+      case ('POST', ['messages', final id, 'report']):
+        _reports.putIfAbsent(id, () => []).add(body['reason'] as String?);
+        return {'ok': true};
+      case ('POST', ['messages', final id, 'report', 'dismiss']):
+        _reports.remove(id);
+        return {'ok': true};
+      case ('GET', ['academies', _, 'reports']):
+        return {
+          'messages': [
+            for (final MapEntry(key: id, value: reasons) in _reports.entries)
+              for (final MapEntry(key: room, value: said) in _said.entries)
+                for (final m in said.where((m) => m['id'] == id))
+                  {
+                    'messageId': id,
+                    'roomId': room,
+                    'room': _changed[room]?['name'] ?? _find(room).name,
+                    'text': m['text'],
+                    'by': (m['by'] as Json)['name'],
+                    'reporters': [for (final _ in reasons) people[api.me]!.$1],
+                    'reasons': [for (final r in reasons) ?r],
+                    'at': m['at'],
+                  },
+          ],
+        };
+      case ('POST', ['people', final id, 'block']):
+        _blocked.add(id);
+        return {'ok': true};
+      case ('DELETE', ['people', final id, 'block']):
+        _blocked.remove(id);
+        return {'ok': true};
+      case ('POST', ['account', 'deletion']):
         return {'ok': true};
       case ('POST', ['academies', _, 'rooms']):
         final r = (id: 'r${_count++}', name: body['name'] as String, about: body['about'] as String?, group: null, messages: const <SampleMessage>[]);

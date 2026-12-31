@@ -40,6 +40,12 @@ class Thread {
     more = p.more;
   }
 
+  /// Throws away what is here, for when what may be seen has changed.
+  void restart(MessagePage p) {
+    messages = p.messages;
+    more = p.more;
+  }
+
   void remove(String id) => messages = [
     for (final m in messages)
       if (m.id != id) m,

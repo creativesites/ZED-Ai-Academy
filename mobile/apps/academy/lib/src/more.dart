@@ -27,6 +27,24 @@ class AcademyPage extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Panel(
+          onTap: () => context.push('/reports'),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Reported messages', style: context.text.titleMedium),
+                    Text('What people have asked you to look at', style: context.quiet),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: context.tones.sub),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Panel(
           onTap: () => context.push('/tutor'),
           child: Row(
             children: [
@@ -96,6 +114,13 @@ class AcademyPage extends StatelessWidget {
         ],
         const RemindSwitch(),
         Btn.quiet('Sign out', wide: true, onTap: () => signOut(context)),
+        const SizedBox(height: 10),
+        Center(
+          child: TextButton(
+            onPressed: () => deleteAccount(context),
+            child: Text('Delete my account', style: context.quiet),
+          ),
+        ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => showLicensePage(context: context, applicationName: 'CS Learn Academy', applicationVersion: context.session.version),

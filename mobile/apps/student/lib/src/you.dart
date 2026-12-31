@@ -63,6 +63,13 @@ class _YouPageState extends State<YouPage> {
         const RemindSwitch(),
         const KeptFiles(),
         Btn.quiet('Sign out', wide: true, onTap: () => signOut(context)),
+        const SizedBox(height: 10),
+        Center(
+          child: TextButton(
+            onPressed: () => deleteAccount(context),
+            child: Text('Delete my account', style: context.quiet),
+          ),
+        ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => showLicensePage(context: context, applicationName: 'CS Learn', applicationVersion: context.session.version),

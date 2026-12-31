@@ -12,7 +12,7 @@ The order the apps get built in, and why. `APPS_ARCHITECTURE.md` says how they a
 | Built, needs the real model | **4. Dr Tembo** | Text, voice, the board, practice after a class | What students are stuck on, limits on use | The tutor's server side exists, so this is mostly screens |
 | Built | **5. Making courses** | | Course studio with the book, lesson editor, tutor lesson setup | The last thing that still needs the website |
 | Started early | **6. The worlds** | Campus, library, classroom, hallway, garden and your page are in. The tutor studio opens a session, and library books come off the shelf. Other people in the rooms, hands-on models and live video on the classroom wall wait for presence and 3D course content, which don't exist yet | | They sit on finished screens, so every room has something real in it |
-| | **7. Stores and iPhone** | Google Play, Windows, iPhone | The same | Needs accounts, a signing key and a Mac build service |
+| Now | **7. Stores and iPhone** | Google Play, Windows, iPhone | The same | Needs accounts, a signing key and a Mac build service |
 | | **8. The website** | Redesigned to match | The same | Last, as agreed |
 
 ## Inside every part
@@ -55,4 +55,4 @@ The class and the call are separate. Votes, slides and questions go through our 
 
 It uses the tables the website already uses, so homework set in one shows in the other.
 
-**Later, on purpose:** notifications sent to a phone that isn't using the app (they need a Firebase account), private messages between two people, and a way for students to report a message. Google and Apple ask for that last one, so it comes no later than part 7. Until then, teachers can remove any message.
+**Later, on purpose:** notifications sent to a phone that isn't using the app (they need a Firebase account), and private messages between two people. Reporting a message and blocking a person are in.

@@ -64,3 +64,13 @@ export async function readNotices(db: Db, userId: string) {
   await must(db.from("notifications").update({ read: true }).eq("user_id", userId).eq("read", false));
   return { ok: true };
 }
+
+/** Kept for a person to act on: certificates and payment records need judgement, so nothing is deleted by itself. */
+export async function askToDeleteAccount(db: Db, userId: string) {
+  const me = await getMe(db, userId);
+  await must(db.from("account_deletion_requests").upsert(
+    { profile_id: userId, company_id: me.memberships[0]?.academy.id ?? null },
+    { onConflict: "profile_id", ignoreDuplicates: true },
+  ));
+  return { ok: true };
+}

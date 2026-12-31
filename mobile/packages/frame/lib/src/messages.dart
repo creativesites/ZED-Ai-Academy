@@ -333,6 +333,25 @@ class _TalkState extends State<_Talk> {
     if (mounted && _scroll.offset > 0) _scroll.jumpTo(0);
   }
 
+  Future<void> _report(Message m) async {
+    final reason = await showDialog<String>(context: context, builder: (_) => const _ReportDialog());
+    if (reason == null || !mounted) return;
+    final done = await attempt(context, () => _library.api.reportMessage(m.id, ReportDraft(reason: reason.isEmpty ? null : reason)));
+    if (done && mounted) say(context, 'Sent to the academy. Thank you.');
+  }
+
+  Future<void> _block(Message m, {required bool block}) async {
+    if (block && !await askFirst(context, 'Block ${m.by.name}?', 'You won’t see what they write. They aren’t told.', yes: 'Block')) return;
+    if (!mounted) return;
+    final done = await attempt(context, () async {
+      await (block ? _library.api.blockPerson(m.by.id) : _library.api.unblockPerson(m.by.id));
+      // Earlier pages were fetched before this, so start again from the newest.
+      final now = await _library.api.openRoom(_id);
+      if (mounted) setState(() => _thread.restart(now));
+    });
+    if (done && mounted) await widget.refresh();
+  }
+
   Future<void> _options(Message m) async {
     final what = await showModalBottomSheet<String>(
       context: context,
@@ -345,9 +364,11 @@ class _TalkState extends State<_Talk> {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final (what, icon) in [
-                ('Reply', Icons.reply_rounded),
+                if (!m.blocked) ('Reply', Icons.reply_rounded),
                 if (m.text.isNotEmpty) ('Copy', Icons.copy_rounded),
                 if (m.canRemove) ('Remove', Icons.delete_outline_rounded),
+                if (!m.mine && !m.blocked) ('Report', Icons.flag_outlined),
+                if (!m.mine) (m.blocked ? 'Unblock' : 'Block', Icons.block_rounded),
               ])
                 ListTile(
                   leading: Icon(icon),
@@ -362,6 +383,10 @@ class _TalkState extends State<_Talk> {
     );
     if (!mounted) return;
     switch (what) {
+      case 'Report':
+        await _report(m);
+      case 'Block' || 'Unblock':
+        await _block(m, block: what == 'Block');
       case 'Reply':
         setState(() => _replyTo = m);
         _composer.currentState?.focus();
@@ -553,6 +578,7 @@ class _Said extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
+          if (m.blocked) Text('You blocked this person.', style: context.quiet),
           if (m.replyTo != null) _Quote(m.replyTo!.by, m.replyTo!.text),
           if (m.text.isNotEmpty) LinkedText(m.text, style: context.text.bodyMedium!),
           for (final f in m.files) isPicture(f.name) && f.size < 1024 * 1024 ? SentFile(f, height: 200) : FileTile(f, bare: true),
@@ -923,4 +949,44 @@ class _ComposerState extends State<_Composer> {
       ),
     );
   }
+}
+
+/// Why, if they care to say. Null when they back out.
+class _ReportDialog extends StatefulWidget {
+  const _ReportDialog();
+  @override
+  State<_ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<_ReportDialog> {
+  final _why = TextEditingController();
+
+  @override
+  void dispose() {
+    _why.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: context.tones.panel,
+    scrollable: true,
+    title: Text('Report this message', style: context.text.titleLarge),
+    content: SizedBox(
+      width: 420,
+      child: TextField(
+        key: const ValueKey('why'),
+        controller: _why,
+        minLines: 2,
+        maxLines: 5,
+        maxLength: 500,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(hintText: 'What’s wrong with it? (if you like)', counterText: ''),
+      ),
+    ),
+    actions: [
+      Btn.quiet('Cancel', onTap: () => Navigator.pop(context)),
+      Btn('Report', onTap: () => Navigator.pop(context, _why.text.trim())),
+    ],
+  );
 }

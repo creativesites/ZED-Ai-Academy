@@ -286,7 +286,9 @@ export const RoomDraft = z.object({ name: text(60), about: z.string().trim().max
 /** No email here: students see each other's messages. */
 export const Author = z.object({ id, name: z.string(), avatarUrl: z.string().nullable(), staff: z.boolean() }).meta({ id: "Author" });
 export const Message = z.object({
-  id, by: Author, mine: z.boolean(), canRemove: z.boolean(), text: z.string(), files: z.array(FileRef),
+  id, by: Author, mine: z.boolean(), canRemove: z.boolean(),
+  /** Written by someone this person blocked. What it said is not sent. */
+  blocked: z.boolean(), text: z.string(), files: z.array(FileRef),
   replyTo: z.object({ id, by: z.string(), text: z.string() }).meta({ id: "Quoted" }).nullable(), at: when,
 }).meta({ id: "Message" });
 export const MessagePage = z.object({
@@ -741,6 +743,16 @@ export const PracticeDraft = z.object({
 }).meta({ id: "PracticeDraft" });
 
 
+// ── Reporting, blocking and leaving ───────────────────────────────────────────
+
+export const ReportDraft = z.object({ reason: z.string().trim().max(500).nullable() }).meta({ id: "ReportDraft" });
+export const Reported = z.object({
+  messageId: id, roomId: id, room: z.string(), text: z.string(), by: z.string(),
+  /** Everyone who reported it, and what they said. */
+  reporters: z.array(z.string()), reasons: z.array(z.string()), at: when,
+}).meta({ id: "Reported" });
+export const ReportedList = z.object({ messages: z.array(Reported) }).meta({ id: "ReportedList" });
+
 export const endpoints = define({
   getConfig: { method: "GET", path: "/config", summary: "Version check and feature switches", public: true, query: ["channel"], response: AppConfig },
   getMe: { method: "GET", path: "/me", summary: "The signed-in person and their academies", response: Me },
@@ -785,6 +797,12 @@ export const endpoints = define({
   sendMessage: { method: "POST", path: "/rooms/{roomId}/messages", summary: "Say something", body: MessageDraft, response: Message },
   readRoom: { method: "POST", path: "/rooms/{roomId}/read", summary: "Everything up to this message has been seen", body: ReadUpTo, response: Ok, repeatable: true },
   removeMessage: { method: "DELETE", path: "/messages/{messageId}", summary: "Remove your own message, or any as staff", response: Ok },
+  reportMessage: { method: "POST", path: "/messages/{messageId}/report", summary: "Tell the academy about a message", body: ReportDraft, response: Ok },
+  getReports: { method: "GET", path: "/academies/{academyId}/reports", summary: "Reported messages waiting for staff", response: ReportedList },
+  dismissReport: { method: "POST", path: "/messages/{messageId}/report/dismiss", summary: "Leave a reported message where it is", response: Ok },
+  blockPerson: { method: "POST", path: "/people/{personId}/block", summary: "Stop seeing what someone writes", response: Ok },
+  unblockPerson: { method: "DELETE", path: "/people/{personId}/block", summary: "See what they write again", response: Ok },
+  askToDeleteAccount: { method: "POST", path: "/account/deletion", summary: "Ask for this account to be deleted", response: Ok },
   addRoom: { method: "POST", path: "/academies/{academyId}/rooms", summary: "Make a room", body: RoomDraft, response: Room },
   changeRoom: { method: "PUT", path: "/rooms/{roomId}", summary: "Rename a room, or change who it is for", body: RoomDraft, response: Room },
 

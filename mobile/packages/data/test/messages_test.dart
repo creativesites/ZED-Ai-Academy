@@ -9,6 +9,7 @@ Message _m(int i) => Message(
   by: const Author(id: 'a', name: 'A', staff: false),
   mine: false,
   canRemove: false,
+  blocked: false,
   text: 'm$i',
   files: const [],
   at: _start.add(Duration(minutes: i)),
