@@ -65,7 +65,7 @@ function dart(s: Schema, hint: string): Kind {
     return {
       type: `${inner.type}?`, plain: false,
       from: (v) => `${v} == null ? null : ${inner.from(v)}`,
-      to: (v) => (inner.to("x").startsWith("x.") ? inner.to(v).replace(`${v}.`, `${v}?.`) : `${v} == null ? null : ${inner.to(v)}`),
+      to: (v) => (inner.to("x").startsWith("x.") ? inner.to(v).replace(`${v}.`, `${v}?.`) : inner.to("x") === "x" ? v : `${v} == null ? null : ${inner.to(`${v}!`)}`),
     };
   }
   if (s.$ref) {

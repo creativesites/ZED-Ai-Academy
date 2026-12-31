@@ -94,6 +94,17 @@ class _Yours extends StatelessWidget {
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Btn.quiet('Practise with your tutor', icon: Icons.mic_none_rounded, wide: true, onTap: () => context.push('/tutor')),
+              ),
+            ),
+          ),
+        ),
         if (worldsSupported)
           const SliverToBoxAdapter(
             child: Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 4), child: WorldDoor(WorldPlace.library)),

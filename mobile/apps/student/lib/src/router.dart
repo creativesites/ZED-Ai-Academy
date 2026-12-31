@@ -13,6 +13,7 @@ import 'payment.dart';
 import 'quiz.dart';
 import 'recap.dart';
 import 'timetable.dart';
+import 'tutor.dart';
 import 'world.dart';
 import 'you.dart';
 
@@ -50,6 +51,17 @@ GoRouter studentRouter() => GoRouter(
         StatefulShellBranch(
           routes: [GoRoute(path: '/you', builder: (_, _) => const YouPage())],
         ),
+      ],
+    ),
+    GoRoute(
+      path: '/tutor',
+      builder: (_, _) => const TutorPage(),
+      routes: [
+        GoRoute(
+          path: 'session',
+          builder: (_, s) => TutorSessionPage(TutorStartAt.from(s.uri.queryParameters), key: ValueKey('${s.uri}')),
+        ),
+        GoRoute(path: 'report/:id', builder: (_, s) => TutorReportPage(s.pathParameters['id']!)),
       ],
     ),
     GoRoute(

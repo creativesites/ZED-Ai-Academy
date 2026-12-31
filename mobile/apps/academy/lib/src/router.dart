@@ -19,6 +19,7 @@ import 'teach.dart';
 import 'teaching.dart';
 import 'timetable.dart';
 import 'today.dart';
+import 'tutor.dart';
 
 GoRouter academyRouter() => GoRouter(
   initialLocation: '/today',
@@ -125,6 +126,7 @@ GoRouter academyRouter() => GoRouter(
           ],
         ),
         GoRoute(path: '/person/:id', builder: (_, s) => PersonPage(s.pathParameters['id']!)),
+        GoRoute(path: '/tutor', builder: (_, _) => const TutorOverviewPage()),
         GoRoute(path: '/payment-accounts', builder: (_, _) => const AccountsPage()),
       ],
     ),

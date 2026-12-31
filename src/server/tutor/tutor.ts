@@ -11,6 +11,7 @@ import { resolvePreferMode } from "@/lib/tutor/learner/preferences";
 import { isSchemaUnavailableError } from "@/lib/tutor/mastery/server";
 import { applyModePreference, chooseStartMode } from "@/lib/tutor/mode-policy";
 import { DEFAULT_TUTOR_SETTINGS, resolveTutorAccess } from "@/lib/tutor/server/access";
+import { pendingRequiredTutorScenarios } from "@/lib/tutor/server/required-tutor-blocks";
 import { synthesizeInlineOrCachedSpeech } from "@/lib/tutor/server/gemini-calls";
 import { loadPracticeLibrary } from "@/lib/tutor/server/practice-library";
 import { finalizeTutorSession } from "@/lib/tutor/server/report";
@@ -110,7 +111,7 @@ export async function getTutorHome(db: Db, userId: string): Promise<T<typeof Tut
   const fromLessons = asked.flatMap((a) => {
     const s = byId.get(a.scenarioId);
     return s ? [{
-      scenarioId: a.scenarioId, title: a.title || (s.title as string), goal: s.goal as string, minutes: s.max_minutes as number,
+      scenarioId: a.scenarioId, title: s.title as string, goal: s.goal as string, minutes: s.max_minutes as number,
       teacher: teacherName(s.ai_personas as never), lessonId: a.lessonId, courseTitle: a.courseTitle, required: a.required,
       done: done.has(`${a.lessonId}:${a.scenarioId}`),
     }] : [];
@@ -148,9 +149,12 @@ export async function startTutor(userId: string, body: T<typeof TutorStart>): Pr
   const need = body.origin === "lesson" ? body.lessonId : body.origin === "practice" ? body.scenarioId : body.courseId;
   if (!need) throw new ApiError(400, "bad_request", "Choose what to practise and try again.");
 
+  // A lesson that insists on practice knows which one.
+  const wantedScenario = body.scenarioId
+    ?? (body.origin === "lesson" ? (await pendingRequiredTutorScenarios(createServiceClient() as never, body.lessonId!, userId))[0] : undefined);
   const access = await resolveTutorAccess({
     userId, origin,
-    scenarioId: body.scenarioId ?? undefined,
+    scenarioId: wantedScenario,
     lessonId: body.origin === "lesson" ? body.lessonId ?? undefined : undefined,
     courseId: body.origin === "revision" ? body.courseId ?? undefined : undefined,
     sprint: body.origin === "revision" || undefined,

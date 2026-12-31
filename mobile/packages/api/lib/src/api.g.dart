@@ -2612,7 +2612,7 @@ class LiveStep {
     'slide': slide?.toJson(),
     'question': question,
     'options': options,
-    'tally': tally == null ? null : tally,
+    'tally': tally,
   };
 }
 
@@ -3167,9 +3167,9 @@ class TutorEvent {
     'text': text,
     'title': title,
     'kind': kind,
-    'items': items == null ? null : items,
-    'rows': rows == null ? null : [for (final e in rows) e],
-    'options': options == null ? null : options,
+    'items': items,
+    'rows': rows == null ? null : [for (final e in rows!) e],
+    'options': options,
     'checkId': checkId,
     'detail': detail,
     'revealed': revealed,

@@ -5,6 +5,8 @@ import 'package:cs_frame/cs_frame.dart';
 import 'package:cs_lessons/cs_lessons.dart';
 import 'package:go_router/go_router.dart';
 
+import 'tutor.dart';
+
 class CoursePage extends StatelessWidget {
   const CoursePage(this.id, {super.key});
   final String id;
@@ -107,6 +109,10 @@ class _AboutState extends State<_About> {
               }),
             ),
           const SizedBox(height: 8),
+          if (c.doneCount > 0) ...[
+            Btn.quiet('Go over it with your tutor', icon: Icons.mic_none_rounded, wide: true, onTap: () => context.push(TutorStartAt.course(c.id).path)),
+            const SizedBox(height: 8),
+          ],
           _Keep(c.id),
         ] else if (c.access == CourseCardAccess.waiting)
           _Waiting(d)

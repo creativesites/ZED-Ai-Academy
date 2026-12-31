@@ -26,6 +26,24 @@ class AcademyPage extends StatelessWidget {
           style: context.quiet,
         ),
         const SizedBox(height: 20),
+        Panel(
+          onTap: () => context.push('/tutor'),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('The tutor', style: context.text.titleMedium),
+                    Text('Where students get stuck, and limits on use', style: context.quiet),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: context.tones.sub),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         if (here.membership.role.handlesMoney) ...[
           Panel(
             onTap: () => context.push('/payment-accounts'),

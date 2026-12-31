@@ -7,6 +7,7 @@ import 'package:cs_api/cs_api.dart';
 import 'content.dart';
 import 'sample_rooms.dart';
 import 'sample_timetable.dart';
+import 'sample_tutor.dart';
 import 'sample_work.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -48,6 +49,7 @@ class SampleApi extends Api {
   late final timetable = SampleTimetable(this);
   late final desk = SampleDesk(this);
   late final _talk = SampleRooms(this);
+  late final _tutor = SampleTutor(now);
 
   final _has = <String, Set<String>>{
     'chipo': {'pricing'},
@@ -218,6 +220,7 @@ class SampleApi extends Api {
         return c.answer(what, body);
     }
     return desk.answer(method, path, body) ??
+        _tutor.answer(method, path, body) ??
         _talk.answer(method, path, body) ??
         timetable.answer(method, path, body) ??
         refuse(404, 'not_found', 'This isn’t in the sample version.');

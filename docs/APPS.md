@@ -138,9 +138,15 @@ There is no payment company yet. A student sends the money, enters how, and the 
 3. Set each academy's payment numbers, in the academy app under Academy.
 4. Set the three `LIVEKIT_` values. Without them classes run with no sound or pictures.
 
+## The tutor
+
+Students practise by typing or speaking; the teacher's words, board and questions are drawn by the app, and the voice is played line by line. Sessions go through `/api/v1/tutor`, which runs the website tutor's own code, so limits, reports and mastery are shared. A recording is a 16 kHz WAV of at most 45 seconds. The live, full-duplex voice stays on the website.
+
+The local stack points Google's SDK at a stand-in model, so none of this needs a key. To build the Linux apps you also need `libgstreamer1.0-dev` and `libgstreamer-plugins-base1.0-dev`.
+
 ## Not built yet
 
-- Dr Tembo, course editing and iOS. Until then those parts open the website. The 3D places have not been tried on a real phone. `BUILD_PLAN.md` has the order.
+- Course editing and iOS. Until then those parts open the website. The tutor has not been tried against the real model from an app, or with a real microphone. The 3D places have not been tried on a real phone. `BUILD_PLAN.md` has the order.
 - Live classes have been tested on a computer and against a browser, not yet on a real phone or with many people at once.
 - Reminders and the class note have been built for Android but not seen on a phone. The iOS, macOS and Windows apps haven't been built since they were added.
 - Clerk sign-in is written but has only been compiled, because it needs a real key.

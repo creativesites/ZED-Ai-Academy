@@ -255,7 +255,7 @@ class _WorldPageState extends State<WorldPage> {
                 _canJoin ? 'Join class' : 'Open the timetable',
                 _toClass,
               ),
-      (WorldPlace.studio, _) => ('Dr Tembo arrives in a later update.', 'Go to the library', () => _go(WorldPlace.library)),
+      (WorldPlace.studio, _) => ('Speak or type, and see how you did after.', 'Practise now', () => context.push('/tutor')),
       (WorldPlace.garden, _) => ('A quiet spot after class.', 'Open messages', () => context.go('/messages')),
       (WorldPlace.you, _) => ('One plate for each course. The ring is how far you are.', 'Open your page', () => context.go('/you')),
     };

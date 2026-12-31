@@ -2,6 +2,7 @@ import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
+import 'package:go_router/go_router.dart';
 import 'package:cs_live/cs_live.dart';
 
 import 'live_class.dart';
@@ -40,6 +41,8 @@ class RecapPage extends StatelessWidget {
             ClassLog(r.log, mine: r.mine),
             if (mine.isNotEmpty) ...[head('Your questions'), for (final q in mine) _Question(q)],
             if (others.isNotEmpty) ...[head('Other questions'), for (final q in others) _Question(q)],
+            const SizedBox(height: 20),
+            Btn('Practise with your tutor', icon: Icons.mic_none_rounded, wide: true, onTap: () => context.push('/tutor')),
           ],
         );
       },

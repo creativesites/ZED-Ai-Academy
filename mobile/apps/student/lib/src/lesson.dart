@@ -6,6 +6,7 @@ import 'package:cs_lessons/cs_lessons.dart';
 import 'package:go_router/go_router.dart';
 
 import 'router.dart';
+import 'tutor.dart';
 
 /// Gives a page its course as well, from the saved copy.
 class WithCourse extends StatefulWidget {
@@ -67,6 +68,14 @@ class _Reader extends StatelessWidget {
 
   void _go(BuildContext context) => _next == null ? context.go('/course/${lesson.courseId}') : context.go('/course/${lesson.courseId}/lesson/${_next!.id}');
 
+  void _practise(BuildContext context, String? scenario) {
+    final library = context.library;
+    context.push(TutorStartAt.lesson(lesson.id, scenario).path).then((_) async {
+      // Practising may have opened the way to finish.
+      await library.refresh(Docs.lesson(lesson.id)).then((_) {}, onError: (_) {});
+    });
+  }
+
   Future<void> _finish(BuildContext context) async {
     final library = context.library;
     if (!lesson.done) await library.finishLesson(courseId: lesson.courseId, lessonId: lesson.id);
@@ -87,7 +96,7 @@ class _Reader extends StatelessWidget {
         for (final b in lesson.blocks)
           Padding(
             padding: const EdgeInsets.only(bottom: 26),
-            child: LessonBlock(b, webUrl: web),
+            child: LessonBlock(b, webUrl: web, onPractise: (scenario) => _practise(context, scenario)),
           ),
         if (lesson.blocks.isEmpty && quiz == null)
           Padding(
@@ -100,11 +109,11 @@ class _Reader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Practise with Dr Tembo first', style: context.text.titleMedium),
+                Text('Practise with your tutor first', style: context.text.titleMedium),
                 const SizedBox(height: 4),
-                Text('This lesson is finished once you’ve practised. For now that happens on the website.', style: context.quiet),
+                Text('This lesson is finished once you’ve practised. Speak or type, whichever suits you.', style: context.quiet),
                 const SizedBox(height: 14),
-                Btn('Practise on the website', icon: Icons.open_in_new_rounded, onTap: () => openLink(context, web)),
+                Btn('Practise now', icon: Icons.mic_none_rounded, onTap: () => _practise(context, null)),
               ],
             ),
           )

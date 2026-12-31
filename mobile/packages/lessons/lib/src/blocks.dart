@@ -7,9 +7,12 @@ import 'video.dart';
 
 /// One piece of a lesson. A kind this app doesn't know shows a way to open it on the website.
 class LessonBlock extends StatelessWidget {
-  const LessonBlock(this.block, {required this.webUrl, super.key});
+  const LessonBlock(this.block, {required this.webUrl, this.onPractise, super.key});
   final Block block;
   final String webUrl;
+
+  /// Opens a practice with the tutor. Without it, the part points to the website.
+  final void Function(String scenarioId)? onPractise;
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +76,17 @@ class LessonBlock extends StatelessWidget {
           children: [const _Words('This lesson has a live class.'), _Open('See it on the website', webUrl)],
         ),
         'tutor_session' => _Note(
-          title: c.or('title', 'Practise with Dr Tembo'),
-          children: [_Words(c.or('intro', 'Practise this out loud with Dr Tembo.')), _Open('Practise on the website', webUrl)],
+          title: c.or('title', 'Practise with your tutor'),
+          children: [
+            _Words(c.or('intro', 'Go over this out loud with your tutor.')),
+            if (onPractise != null && c.has('scenarioId'))
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Btn.quiet('Practise now', icon: Icons.mic_none_rounded, onTap: () => onPractise!(c.text('scenarioId'))),
+              )
+            else
+              _Open('Practise on the website', webUrl),
+          ],
         ),
         _ => _onWeb(),
       };
