@@ -86,10 +86,10 @@ library:{n:'Library',s:'Two here now',ui:'lt',bg:'#c4beb3',hue:'#cbc4b8',
       const t=paper(.6,.13,900,(x,W_,H_,n,c,dot)=>{x.fillStyle='#ece6da';x.fillRect(0,0,W_,H_);x.fillStyle='#26231f';x.textBaseline='middle';x.font='600 58px Geist,Inter,sans-serif';x.fillText(n,26,H_*.36);x.font='400 38px Geist,Inter,sans-serif';x.globalAlpha=.75;x.fillText(c,26,H_*.76);if(dot){x.globalAlpha=1;x.fillStyle='#a8552f';x.beginPath();x.arc(W_-36,H_*.35,12,0,7);x.fill();}});const l=add(d,new T.PlaneGeometry(.6,.13),new T.MeshStandardMaterial({map:t,roughness:.9}),-.16,0,.3165,{cast:false});l.userData.dyn=1;lab.push(t);return Object.assign(d,{to:0,face:l});});
     const B=[],mu=who(g,'mutale',2.9,.42,-1.2,'read'),an=who(g,'anita',2.15,-2.62,PI-.35,'think');
     /* the student's own courses on one side, the ones they could take on the other */
-    for(const k of['shelf','browse'])DATA[k].slice(0,6).forEach((c,i)=>{const q=makeBook(BOOKS.push(c)-1),s=slots[k][i],F=BAY[k],at=at_(F,s.x,.012);q.position.set(at[0],s.y,at[1]);q.quaternion.setFromEuler(new T.Euler(0,F.ry,0));q.userData.pick=['course',c.id];g.add(q);B.push(q);q.band(c.band||'',1);s.to=k=='shelf'?c.pct:0;});
+    for(const k of['shelf','browse'])DATA[k].slice(0,6).forEach((c,i)=>{const q=makeBook(BOOKS.push(c)-1),s=slots[k][i],F=BAY[k],at=at_(F,s.x,.012);q.position.set(at[0],s.y,at[1]);q.quaternion.setFromEuler(new T.Euler(0,F.ry,0));q.userData.pick=['course',c.id];q.home={p:q.position.clone(),q:q.quaternion.clone(),to:q.to,band:c.band||''};g.add(q);B.push(q);q.band(c.band||'',1);s.to=k=='shelf'?c.pct:0;});
     slots.shelf.forEach((s,i)=>{if(s.e)s.e.visible=i>=DATA.shelf.length;});
     DATA.drawers.slice(0,5).forEach((f,i)=>{lab[i].paint(f.name,f.line,f.must);dr[i].userData.pick=['files'];});for(let i=DATA.drawers.length;i<5;i++)lab[i].paint('','',false);
-    return{g,visit:[-1.0,1.7,-3.6,3.6],people:[mu,an],pc,pickables:[...B,cb],fog:[13,38],env:.62,
+    return{g,books:B,visit:[-1.0,1.7,-3.6,3.6],people:[mu,an],pc,pickables:[...B,cb],fog:[13,38],env:.62,
       tick(t,dt){for(const s of slots.shelf){s.w=lerp(s.w,s.to,1-Math.exp(-dt*3));s.b.scale.x=Math.max(.001,s.w);s.b.position.x=s.x-BW/2*(1-s.w);}B.forEach(b=>b.tick(dt));}};},
   stops:[{id:'shelf',cam:[...at3('shelf',.02,1.47,3.02)],look:[...at3('shelf',0,1.43,0)],me:[...at_(BAY.shelf,-.72,1.05),PI-.35,'idle'],hide:1},
     {id:'browse',cam:[...at3('browse',.02,1.47,3.02)],look:[...at3('browse',0,1.43,0)],me:[...at_(BAY.browse,-.72,1.05),PI+BAY.browse.ry-.35,'idle'],hide:1},

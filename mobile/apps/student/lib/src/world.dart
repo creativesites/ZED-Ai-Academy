@@ -103,6 +103,26 @@ class _WorldPageState extends State<WorldPage> {
   late WorldPlace _place = widget.place;
   late String _stop = _place.stops.keys.first;
 
+  /// The book taken off its shelf, and what's inside it once known.
+  String? _held;
+  CourseDetail? _inside;
+  StreamSubscription<CourseDetail?>? _reading;
+
+  void _take(String? id) {
+    _reading?.cancel();
+    setState(() {
+      _held = id;
+      _inside = null;
+    });
+    if (id == null) return;
+    final library = context.library, doc = Docs.course(id);
+    _reading = library.watch(doc).listen((v) {
+      if (mounted && v != null && v.course.id == _held) setState(() => _inside = v);
+    });
+    // Offline the book still opens; its pages fill in when there's a copy.
+    library.refresh(doc).then<void>((_) {}, onError: (Object _) {});
+  }
+
   List<CourseCard>? _mine;
   List<CourseCard> _catalogue = const [];
   List<ClassFile> _files = const [];
@@ -152,13 +172,21 @@ class _WorldPageState extends State<WorldPage> {
   @override
   void dispose() {
     _patience?.cancel();
+    _reading?.cancel();
     for (final s in _watching) {
       s.cancel();
     }
     super.dispose();
   }
 
+  void _stand(String stop) {
+    if (_held != null) _take(null);
+    setState(() => _stop = stop);
+  }
+
   void _go(WorldPlace place, [String? stop]) => setState(() {
+    _reading?.cancel();
+    _held = _inside = null;
     if (place != _place) {
       _shown = false;
       _wait();
@@ -186,7 +214,7 @@ class _WorldPageState extends State<WorldPage> {
       case WorldSwipe(:final dir):
         final ids = _place.stops.keys.toList();
         final to = (ids.indexOf(_stop) + dir).clamp(0, ids.length - 1);
-        setState(() => _stop = ids[to]);
+        _stand(ids[to]);
       case WorldPick(:final kind, :final id):
         _picked(kind, id);
       case WorldReady():
@@ -200,9 +228,10 @@ class _WorldPageState extends State<WorldPage> {
         final to = WorldPlace.values.asNameMap()[id];
         if (to != null) _go(to);
       case 'stop':
-        setState(() => _stop = id);
+        _stand(id);
+      // The first tap takes the book down; a tap on it in your hands opens the course.
       case 'course':
-        context.push('/course/$id');
+        id == _held ? context.push('/course/$id') : _take(id);
       case 'files':
         context.go('/library?part=files');
       case 'messages':
@@ -233,8 +262,28 @@ class _WorldPageState extends State<WorldPage> {
     return open.where((c) => c.doneCount > 0).firstOrNull ?? open.firstOrNull;
   }
 
+  CourseCard? get _bookInHand => _held == null ? null : [...?_mine, ..._catalogue].where((c) => c.id == _held).firstOrNull;
+
+  Map<String, Object?>? get _heldBook => _held == null
+      ? null
+      : {
+          'id': _held,
+          'toc': [
+            for (final ch in _inside?.chapters ?? const <Chapter>[])
+              [
+                ch.title,
+                [for (final l in ch.lessons) l.title],
+              ],
+          ],
+        };
+
   /// One line of words and the one thing to do from here.
   (String, String, VoidCallback) get _here {
+    final held = _bookInHand;
+    if (held != null) {
+      final about = held.description?.trim() ?? '';
+      return (about.isEmpty ? held.title : '${held.title}. $about', 'Open the course', () => context.push('/course/${held.id}'));
+    }
     final carry = _carry, next = _next;
     void lesson() => context.push('/course/${carry!.id}/lesson/${carry.next!.id}');
     (String, String, VoidCallback) onward() =>
@@ -270,7 +319,7 @@ class _WorldPageState extends State<WorldPage> {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, box) {
-          final card = (_place.stops.length > 1 ? 196.0 : 140.0) * media.textScaler.scale(1).clamp(1, 1.4) + media.padding.bottom;
+          final card = ((_place.stops.length > 1 ? 196.0 : 140.0) + (_held == null ? 0 : 56)) * media.textScaler.scale(1).clamp(1, 1.4) + media.padding.bottom;
           return Stack(
             children: [
               if (ready && !_failed)
@@ -282,6 +331,7 @@ class _WorldPageState extends State<WorldPage> {
                       place: _place.name,
                       stop: _stop,
                       calm: media.disableAnimations,
+                      held: _heldBook,
                       inset: (card / box.maxHeight).clamp(0, .34),
                       data: worldData(
                         mine: _mine!,
@@ -375,7 +425,7 @@ class _WorldPageState extends State<WorldPage> {
                                           selected: key == _stop,
                                           showCheckmark: false,
                                           materialTapTargetSize: MaterialTapTargetSize.padded,
-                                          onSelected: (_) => setState(() => _stop = key),
+                                          onSelected: (_) => _stand(key),
                                         ),
                                       ),
                                   ],
@@ -386,6 +436,7 @@ class _WorldPageState extends State<WorldPage> {
                             Text(line, style: context.quiet, maxLines: 2, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 10),
                             Btn(action, wide: true, onTap: onTap),
+                            if (_held != null) ...[const SizedBox(height: 8), Btn.quiet('Put it back', wide: true, onTap: () => _take(null))],
                           ],
                         ),
                       ),

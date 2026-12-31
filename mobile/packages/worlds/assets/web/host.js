@@ -26,7 +26,7 @@ function step(m,dt){const p=m.p,q=m.q[0];if(q){const turn=(a,k)=>{const d=angle(
   else if(m.last!=null&&!m.seat)m.ry+=angle(m.last-m.ry)*(1-Math.exp(-dt*6));
   p.g.position.set(m.x,0,m.z);p.g.rotation.y=m.ry;}
 
-function drop(){if(!W)return;scene.remove(W.g);W.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});W=null;}
+function drop(){held=null;if(!W)return;scene.remove(W.g);W.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});W=null;}
 function build(){const P=PLACES[state.place];drop();DATA=state.data;LIB.COURSES.length=0;
   for(const k of['shelf','browse'])for(const c of DATA[k])Object.assign(c,{c:c.colour,by:c.by||'',h:'About this course',can:c.about?[c.about]:[],ch:[],t:[c.title]});
   W=P.build(R,mark);W.me=person('me',{mood:'warm'});(W.mePar||W.g).add(W.me.g);W.M={p:W.me,x:0,z:0,ry:0,v:0,q:[],seat:null};
@@ -39,6 +39,17 @@ function stop(id,first){const P=PLACES[state.place];S=P.stops.find(s=>s.id==id)|
   spots.textContent='';for(const[at,label,kind,pid]of S.spots||[]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>send({type:'pick',kind,id:pid});b.at=at;spots.appendChild(b);}}
 const spotAt=a=>[a[0],typeof a[1]=='string'?(a[1]=='f4'?W.floor(3)+4.9:W.floor(+a[1][1])+1.5):a[1],a[2]];
 
+/* a book taken off its shelf: it comes to you, lets its band go and opens at its contents */
+let held=null;const hp=new T.Vector3(),hd=new T.Vector3();
+function take(next){const id=next&&next.id,q=id&&W&&(W.books||[]).find(b=>b.userData.pick[1]===id);
+  if(held&&held!==q){held.to=0;held.band(held.home.band,true);}
+  if(q){const b=LIB.COURSES[q.userData.book],toc=next.toc&&next.toc.length?next.toc:null;if(JSON.stringify(b.toc||null)!==JSON.stringify(toc)){b.toc=toc;q.fresh();}
+    if(held!==q){q.band('',false);if(calm){q.position.copy(heldAt());q.quaternion.copy(cam.quaternion);}}}
+  held=q||null;}
+/* far enough that the open book fits the width */
+function heldAt(){const wide=2*Math.tan(cam.fov*PI/360)*cam.aspect,d=Math.max(.95,(BW*2+.09)/wide);return hp.copy(cam.position).add(hd.set(0,.01,-d).applyQuaternion(cam.quaternion));}
+function carry(dt){const k=calm?1:1-Math.exp(-dt*6);for(const q of W.books||[]){const on=q===held,at=on?heldAt():q.home.p,to=on?cam.quaternion:q.home.q;q.position.lerp(at,k);q.quaternion.slerp(to,k);
+  if(on)q.to=q.position.distanceTo(at)<.25?1:0;}}
 function frame(now){if(paused){running=false;return;}requestAnimationFrame(frame);const raw=Math.min(1,(now-last)/1000);last=now;if(!W||!S)return;
   if(raw<.4&&!document.hidden){slow=slow*.95+raw*.05;if(++frames>70&&slow>.032&&dpr>.8){dpr=Math.max(.8,dpr-.3);frames=0;}}
   tick(Math.min(raw,.05),now/1000);}
@@ -55,7 +66,7 @@ function tick(dt,t){age+=dt;U.time.value=calm?0:t;const w=innerWidth,h=innerHeig
   /* lift the room above whatever the app lays over the bottom of it */
   cam.setViewOffset(w,h,0,Math.round(h*inset*.45),w,h);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   for(const b of spots.children){v.set(...spotAt(b.at)).project(cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;const on=shown&&v.z<1&&age>1;b.style.visibility=on?'visible':'hidden';if(on){const half=b.offsetWidth/2+8;b.style.transform=`translate(${clamp(x,half,w-half)}px,${clamp(y,72,h*(1-inset)-28)}px) translate(-50%,-50%)`;}}
-  R.render(scene,cam);}
+  carry(dt);R.render(scene,cam);}
 
 function tap(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);for(const hit of ray.intersectObjects(W.pickables||[],true)){let o=hit.object;while(o&&!o.userData.pick)o=o.parent;if(o){const[kind,id]=o.userData.pick;return send({type:'pick',kind,id:id||''});}}}
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,t:performance.now(),far:0};cv.setPointerCapture(e.pointerId);});
@@ -65,9 +76,9 @@ cv.addEventListener('pointercancel',()=>drag=null);
 
 function run(){if(!running&&!paused){running=true;last=performance.now();requestAnimationFrame(frame);}}
 window.cs={
-  /* state: {place, stop, data, calm, inset} */
+  /* state: {place, stop, data, calm, inset, held} */
   async show(next){await ready;calm=!!next.calm;inset=next.inset||0;const key=next.place+JSON.stringify(next.data);const fresh=key!==built;state=next;
-    if(fresh){built=key;try{build();}catch(e){built='';send({type:'error',message:String(e&&e.stack||e)});return;}stop(next.stop,true);W.me.tick(0,2);for(const q of W.people)q.tick(0,2);tick(1/60,performance.now()/1000);send({type:'shown',place:next.place});}else if(!S||next.stop!==S.id)stop(next.stop);run();},
+    if(fresh){built=key;try{build();}catch(e){built='';send({type:'error',message:String(e&&e.stack||e)});return;}stop(next.stop,true);W.me.tick(0,2);for(const q of W.people)q.tick(0,2);tick(1/60,performance.now()/1000);send({type:'shown',place:next.place});}else if(!S||next.stop!==S.id)stop(next.stop);take(next.held);run();},
   pause(on){paused=!!on;run();},
 };
 ready=(async()=>{const face=new FontFace('Geist',`url(${FONT})`,{weight:'100 900'});document.fonts.add(await face.load());

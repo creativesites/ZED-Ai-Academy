@@ -123,6 +123,7 @@ PostgREST sees two links between `class_schedules` and `companies`, so write `co
 - `mobile/packages/worlds` has the one widget, `WorldView`, and the web page it shows. `apps/student/lib/src/world.dart` is the screen around it and `worldData`, which decides what is written in the rooms.
 - The scene code is in `assets/web`. `kit.js`, `people.js`, `people.rig.js`, `worlds.js` and `mark.js` are links to `design/worlds`, so build on a system where git keeps links (on Windows, turn on `core.symlinks`). `places.js`, `book.js`, `data.js` and `host.js` belong to the app.
 - `three.min.js` is three.js 0.160 (MIT), and the font is Inter (OFL). Both are in the app, so a room needs no connection.
+- In the library, a tap takes a book off its shelf and opens it at the course's contents; a second tap opens the course. The app says which book through `WorldState.held`.
 - To look at a room without a phone, open `assets/web/index.html` in a browser and call `cs.show({place:'library', stop:'shelf', data:…})`. `apps/student/test/world_test.dart` writes real `data` from the sample academy when `WORLD_JSON` names a file.
 - `integration_test/world_test.dart` walks the screens with a stand-in for the picture.
 - The people in the rooms are scenery with no names. Nobody else is there yet.

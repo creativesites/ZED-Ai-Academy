@@ -55,10 +55,25 @@ void main() {
     expect(seen!.stop, 'browse');
     await s.see(find.text('Search all courses'));
 
-    // A book tapped in the room opens its course, and back returns to the room.
+    // A tap takes a book down, with its contents inside it, and another opens the course.
+    room(const WorldPick('course', 'whatsapp'));
+    await s.see(find.text('Put it back'));
+    expect(seen!.held!['id'], 'whatsapp');
+    for (var i = 0; i < 30 && (seen!.held!['toc']! as List).isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(seen!.held!['toc'], isNotEmpty);
+    await s.shot('y1b-held');
+    await s.tap('Put it back');
+    await s.gone(find.text('Put it back'));
+    expect(seen!.held, isNull);
+    room(const WorldPick('course', 'whatsapp'));
+    await s.see(find.text('Put it back'));
     room(const WorldPick('course', 'whatsapp'));
     await s.see(find.text('Sell on WhatsApp'));
     await s.tap(find.byTooltip('Back'));
+    // Still in your hands when you come back.
+    await s.tap('Put it back');
     await s.see(find.text('Search all courses'));
 
     await s.tap(find.byTooltip('All floors'));

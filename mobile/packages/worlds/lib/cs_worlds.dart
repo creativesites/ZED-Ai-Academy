@@ -15,7 +15,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 /// What to draw. [data] is what gets written in the room.
 @immutable
 class WorldState {
-  const WorldState({required this.place, required this.stop, required this.data, this.calm = false, this.inset = 0});
+  const WorldState({required this.place, required this.stop, required this.data, this.calm = false, this.inset = 0, this.held});
 
   final String place, stop;
   final Map<String, Object?> data;
@@ -26,7 +26,10 @@ class WorldState {
   /// How much of the height, from the bottom, the app covers.
   final double inset;
 
-  String get json => jsonEncode({'place': place, 'stop': stop, 'data': data, 'calm': calm, 'inset': inset});
+  /// A book taken off its shelf: `{id, toc: [[chapter, [lesson, …]], …]}`.
+  final Map<String, Object?>? held;
+
+  String get json => jsonEncode({'place': place, 'stop': stop, 'data': data, 'calm': calm, 'inset': inset, 'held': held});
 }
 
 sealed class WorldEvent {

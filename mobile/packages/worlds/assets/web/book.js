@@ -4,7 +4,13 @@ const paper=(w,h,k,f)=>{const c=document.createElement('canvas');c.width=w*k;c.h
 const BANDT=(x,w,h,t,on)=>{x.fillStyle=on?'#c9a877':'#e9e3d7';x.fillRect(0,0,w,h);x.fillStyle='#26231f';x.font=`600 ${h*.48}px Geist,Inter,sans-serif`;x.textBaseline='middle';x.fillText(t,w*.085,h*.53);};
 const BW=.23,BH=.32;
 /* b.flow: a course being written. Its words run once, from the left page on to the right; b.from is the lesson it's open at */
-function pageTex(b,ch,part){ch+=b.from||0;const c=document.createElement('canvas');c.width=460;c.height=640;const x=c.getContext('2d');x.fillStyle='#e9e4d9';x.fillRect(0,0,460,640);const C=b.ch.length?b.ch[ch%b.ch.length]:['Your first lesson goes here',[]];let y=b.flow&&part?-432:74;x.fillStyle='#2b2824';
+function contentsTex(b,n,part){const c=document.createElement('canvas');c.width=460;c.height=640;const x=c.getContext('2d');x.fillStyle='#e9e4d9';x.fillRect(0,0,460,640);
+  const C=b.toc[n];if(C){let y=72;const wrap=(t,f,lh,left)=>{x.font=f;let l='';for(const w of t.split(' ')){if(l&&x.measureText(l+w).width>424-left){if(y<612)x.fillText(l,left,y);y+=lh;l='';}l+=w+' ';}if(y<612)x.fillText(l,left,y);y+=lh;};
+    /* big enough to read on a phone, where a page is a third of this size */
+    x.fillStyle='#26231f';x.globalAlpha=.62;wrap('Chapter '+(n+1),'500 30px Geist,sans-serif',52,36);x.globalAlpha=1;wrap(C[0],'600 46px Geist,sans-serif',52,36);y+=18;
+    for(const t of C[1]){if(y>560)break;wrap(t,'500 36px Geist,sans-serif',44,36);y+=18;}}
+  const g=x.createLinearGradient(part?0:460,0,part?80:380,0);g.addColorStop(0,'rgba(60,48,36,.28)');g.addColorStop(1,'rgba(60,48,36,0)');x.fillStyle=g;x.fillRect(0,0,460,640);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;}
+function pageTex(b,ch,part){if(b.toc)return contentsTex(b,ch*2+part,part);ch+=b.from||0;const c=document.createElement('canvas');c.width=460;c.height=640;const x=c.getContext('2d');x.fillStyle='#e9e4d9';x.fillRect(0,0,460,640);const C=b.ch.length?b.ch[ch%b.ch.length]:['Your first lesson goes here',[]];let y=b.flow&&part?-432:74;x.fillStyle='#2b2824';
   const wrap=(t,f,lh)=>{x.font=f;let l='';for(const w of t.split(' ')){if(x.measureText(l+w).width>356&&l){if(y<580&&y>60)x.fillText(l,52,y);y+=lh;l='';}l+=w+' ';}if(y<580&&y>60)x.fillText(l,52,y);y+=lh;};
   if(!part||b.flow){x.globalAlpha=.6;wrap('Chapter '+(ch%Math.max(1,b.ch.length)+1),'500 15px Geist,sans-serif',34);x.globalAlpha=1;wrap(C[0],'500 34px Geist,sans-serif',40);y+=20;}const P=part&&!b.flow?[...C[1]].reverse():C[1];for(const p of b.flow?P:[...P,...P]){wrap(p,b.flow?'400 21px Geist,sans-serif':'400 18px Geist,sans-serif',b.flow?31:27);y+=12;if(y>570)break;}
   const R=b.flow?!part:part,g=x.createLinearGradient(R?460:0,0,R?380:80,0);g.addColorStop(0,'rgba(60,48,36,.28)');g.addColorStop(1,'rgba(60,48,36,0)');x.fillStyle=g;x.fillRect(0,0,460,640);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;}

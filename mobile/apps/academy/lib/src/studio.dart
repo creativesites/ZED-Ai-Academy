@@ -208,13 +208,13 @@ class _StudioState extends State<_Studio> {
               Btn.quiet(
                 'Take it back',
                 onTap: () async {
-                  if (!await askFirst(
+                  final sure = await askFirst(
                     context,
                     'Stop showing this course?',
                     'New students won’t see it. People already on it keep what they have.',
                     yes: 'Take it back',
-                  ))
-                    return;
+                  );
+                  if (!sure) return;
                   await _change((api) => api.setPublished(c.id, const Publishing(published: false)), 'Taken back.');
                 },
               )
