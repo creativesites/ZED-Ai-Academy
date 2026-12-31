@@ -47,7 +47,8 @@ classroom:{n:'Classroom',s:'Pricing and break-even',ui:'dk',bg:'#2a2b2d',hue:'#3
   build(R1,mark){const g=new T.Group();setting(R1,g,{top:'#17181a',hor:'#38393b',low:'#1c1d1f',floor:'#2c2d2f',dir:[-5,11,5],i:.75,hemi:.3});const a=grp(g);plate(a,13.5,12,M.felt2,2);bake(a);const pc=[],ti=[];const C=-3.2;
     for(let i=0;i<3;i++){const q=grp(g);add(q,G.ring(3.5+i*1.15,4.65+i*1.15,.32+i*.32,PI*1.12,PI*1.88,48),M.ash,0,0,C);add(q,G.ring(3.55+i*1.15,4.15+i*1.15,.11,PI*1.14,PI*1.86,48),M.fab,0,.32+i*.32,C);bake(q);pc.push([q,.1+i*.14]);}
     const s=grp(g);add(s,G.box(6.4,3,.12),M.blk,0,1.9,-5.3);add(s,G.cyl(1.9,1.95,.1,72),M.dark,0,.05,C);add(s,G.slab(2.5,.07,.85,.3,.02),M.ash,0,.86,C);add(s,G.cyl(.16,.4,.8,36),M.al2,0,.46,C);bake(s);pc.push([s,.25]);
-    const sc=document.createElement('canvas');sc.width=1612;sc.height=728;const st=new T.CanvasTexture(sc);st.colorSpace=T.SRGBColorSpace;st.anisotropy=8;{const x=sc.getContext('2d'),n=DATA.next;x.fillStyle='#1a1b1d';x.fillRect(0,0,1612,728);x.fillStyle='#ebe9e4';x.textAlign='center';const F=(t,y,s,a=1,w=500)=>{x.globalAlpha=a;x.font=`${w} ${s}px Geist`;x.fillText(fit(x,t,610),745,y);};if(n){F(n.title,210,68,1,600);F(n.topic||'',290,40,.8);F(n.teacher||'',355,34,.65);F(n.when,450,46,1,600);}else{F('No class coming up',290,54,1,600);F('New classes show here',365,36,.65);}}
+    const sc=document.createElement('canvas');sc.width=1612;sc.height=728;const st=new T.CanvasTexture(sc);st.colorSpace=T.SRGBColorSpace;st.anisotropy=8;{const x=sc.getContext('2d'),n=DATA.next;x.fillStyle='#1a1b1d';x.fillRect(0,0,1612,728);x.fillStyle='#ebe9e4';x.textAlign='center';/* centred where the seat's camera looks, inside what a narrow phone sees; long words shrink, then are cut */
+      const F=(t,y,s,a=1,w=500)=>{x.globalAlpha=a;x.font=`${w} ${s}px Geist`;const k=Math.max(.72,Math.min(1,600/x.measureText(t).width));x.font=`${w} ${s*k}px Geist`;x.fillText(fit(x,t,600),640,y);};if(n){F(n.title,210,68,1,600);F(n.topic||'',290,40,.8);F(n.teacher||'',355,34,.65);F(n.when,450,46,1,600);}else{F('No class coming up',290,54,1,600);F('New classes show here',365,36,.65);}}
     const scr=add(g,new T.PlaneGeometry(6.2,2.8),new T.MeshBasicMaterial({map:st,color:'#d8d6d2'}),0,1.92,-5.23,{cast:false});scr.userData.pick=['class'];pc.push([scr,.45]);
     const key=new T.SpotLight('#ffe9cc',150,14,.5,.85,1.7);key.position.set(1.4,6.4,.6);key.target.position.set(0,.6,C);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;key.shadow.radius=4;g.add(key,key.target);const f1=new T.PointLight('#ffe2bf',26,9,1.7);f1.position.set(-2.6,3.2,-1.6);g.add(f1);const f2=new T.PointLight('#dfe6ee',16,10,1.6);f2.position.set(2.5,3.4,3.6);g.add(f2);const f3=new T.PointLight('#ffe9cc',12,8,1.6);f3.position.set(0,2.4,-2);g.add(f3);
     const seat=(i,an,id,pose)=>{const r=3.5+i*1.15+.27;return who(g,id,Math.sin(an)*r,C+Math.cos(an)*r,an+PI,pose,i*.32);};
@@ -55,7 +56,7 @@ classroom:{n:'Classroom',s:'Pricing and break-even',ui:'dk',bg:'#2a2b2d',hue:'#3
     const me_=grp(g);chair(me_,.42,.55,PI+.11);bake(me_);
     return{g,people:ppl,pc,pickables:[scr],fog:[14,40],env:.3,exp:1.12,tick(){}};},
   stops:[{id:'seat',cam:[1.15,1.95,3.9],look:[-.35,1.22,-3.6],me:[.42,.55,PI+.11,'sit']},
-    {id:'wall',cam:[0,2.1,2.4],look:[0,1.85,-5.2],me:[.42,.55,PI+.11,'sit'],hide:1}]},
+    {id:'wall',cam:[-.64,2.1,3.6],look:[-.64,1.85,-5.2],me:[.42,.55,PI+.11,'sit'],hide:1}]},
 
 studio:{n:'Tutor studio',s:'Just you and Dr Tembo',ui:'lt',bg:'#bdb6ab',hue:'#c4bcb0',
   build(R1){const g=new T.Group();setting(R1,g,{top:'#9d978d',hor:'#c9c1b5',low:'#a59d91',floor:'#a69e92',dir:[6,7,4],i:2.7,sun:'#ffe9cb',r:7});const a=grp(g);plate(a,8.8,7.4,M.ash,1.6);add(a,G.cyl(2.1,2.1,.02,72),M.felt,0,.004,0);bake(a);
