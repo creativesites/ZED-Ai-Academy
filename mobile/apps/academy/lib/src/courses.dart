@@ -2,8 +2,10 @@ import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
+import 'package:go_router/go_router.dart';
 
 import 'router.dart';
+import 'studio.dart';
 
 class CoursesPage extends StatelessWidget {
   const CoursesPage({super.key});
@@ -18,11 +20,12 @@ class CoursesPage extends StatelessWidget {
         children: [
           Semantics(header: true, child: Text('Courses', style: context.text.headlineMedium)),
           const SizedBox(height: 20),
-          if (list.courses.isEmpty) const Empty('No courses yet', body: 'Courses you make on the website show here.'),
+          if (list.courses.isEmpty) const Empty('No courses yet', body: 'Start one and add lessons as you go.'),
           for (final c in list.courses)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Panel(
+                onTap: () => context.push('/courses/${c.id}'),
                 child: MergeSemantics(
                   child: Row(
                     children: [
@@ -59,11 +62,8 @@ class CoursesPage extends StatelessWidget {
                 ),
               ),
             ),
-          if (list.courses.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text('Make and change courses on the website for now.', style: context.quiet),
-            ),
+          const SizedBox(height: 10),
+          Btn('New course', icon: Icons.add_rounded, wide: true, onTap: () => newCourse(context)),
         ],
       ),
     ),

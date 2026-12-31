@@ -144,9 +144,15 @@ Students practise by typing or speaking; the teacher's words, board and question
 
 The local stack points Google's SDK at a stand-in model, so none of this needs a key. To build the Linux apps you also need `libgstreamer1.0-dev` and `libgstreamer-plugins-base1.0-dev`.
 
+## Making courses
+
+The academy app starts courses, arranges chapters and lessons, sets the price, publishes, and writes lessons: text, YouTube video, steps, checklist, key points, a note, a session with the tutor, and a quiz. Other parts (images, tables, files and so on) are shown as they look and can be moved or removed, but their words are changed on the website. So is text holding links, tables or pictures, so nothing is lost by opening it on a phone.
+
+The server refuses a save made against an old copy, and won't delete a lesson that students have started.
+
 ## Not built yet
 
-- Course editing and iOS. Until then those parts open the website. The tutor has not been tried against the real model from an app, or with a real microphone. The 3D places have not been tried on a real phone. `BUILD_PLAN.md` has the order.
+- iOS, and editing the lesson parts listed under "Making courses". Those open the website. The tutor has not been tried against the real model from an app, or with a real microphone. The 3D places have not been tried on a real phone. `BUILD_PLAN.md` has the order.
 - Live classes have been tested on a computer and against a browser, not yet on a real phone or with many people at once.
 - Reminders and the class note have been built for Android but not seen on a phone. The iOS, macOS and Windows apps haven't been built since they were added.
 - Clerk sign-in is written but has only been compiled, because it needs a real key.

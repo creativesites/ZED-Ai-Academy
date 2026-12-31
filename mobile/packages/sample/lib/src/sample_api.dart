@@ -6,6 +6,7 @@ import 'package:cs_api/cs_api.dart';
 
 import 'content.dart';
 import 'sample_rooms.dart';
+import 'sample_studio.dart';
 import 'sample_timetable.dart';
 import 'sample_tutor.dart';
 import 'sample_work.dart';
@@ -50,6 +51,7 @@ class SampleApi extends Api {
   late final desk = SampleDesk(this);
   late final _talk = SampleRooms(this);
   late final _tutor = SampleTutor(now);
+  final _studio = SampleStudio();
 
   final _has = <String, Set<String>>{
     'chipo': {'pricing'},
@@ -183,7 +185,7 @@ class SampleApi extends Api {
         return p;
       case ('GET', ['academies', _, 'courses']):
         return {
-          'courses': [
+          'courses': _studio.listed([
             for (final c in courses)
               {
                 'id': c.id,
@@ -194,7 +196,7 @@ class SampleApi extends Api {
                 'studentCount': _has.values.where((x) => x.contains(c.id)).length,
                 'waitingCount': _payments.where((p) => p['courseId'] == c.id && p['status'] == 'waiting').length,
               },
-          ],
+          ]),
         };
       case ('GET', ['academies', _, 'people']):
         final q = (query['q'] ?? '').toLowerCase(), skip = int.tryParse(query['skip'] ?? '') ?? 0;
@@ -221,6 +223,7 @@ class SampleApi extends Api {
     }
     return desk.answer(method, path, body) ??
         _tutor.answer(method, path, body) ??
+        _studio.answer(method, path, body) ??
         _talk.answer(method, path, body) ??
         timetable.answer(method, path, body) ??
         refuse(404, 'not_found', 'This isn’t in the sample version.');

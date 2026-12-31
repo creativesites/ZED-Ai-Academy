@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 /// A page above the main screens, with a way back that also works when it was opened directly.
 class SubPage extends StatelessWidget {
-  const SubPage({required this.back, required this.child, this.title = '', this.heading, this.actions = const [], this.bottom, super.key});
+  const SubPage({required this.back, required this.child, this.title = '', this.heading, this.actions = const [], this.bottom, this.mayLeave, super.key});
   final String back, title;
 
   /// In place of [title], for a page whose name must stay in view.
@@ -11,6 +11,9 @@ class SubPage extends StatelessWidget {
   final Widget child;
   final List<Widget> actions;
   final Widget? bottom;
+
+  /// Asked before the back button leaves, for a page that may hold unsaved work.
+  final Future<bool> Function()? mayLeave;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -22,7 +25,10 @@ class SubPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: Row(
               children: [
-                SquareButton(Icons.arrow_back_rounded, 'Back', () => context.canPop() ? context.pop() : context.go(back)),
+                SquareButton(Icons.arrow_back_rounded, 'Back', () async {
+                  if (mayLeave != null && !await mayLeave!()) return;
+                  if (context.mounted) context.canPop() ? context.pop() : context.go(back);
+                }),
                 const SizedBox(width: 12),
                 Expanded(
                   child: heading ?? Text(title, style: context.quiet, maxLines: 1, overflow: TextOverflow.ellipsis),

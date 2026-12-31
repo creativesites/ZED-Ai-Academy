@@ -54,6 +54,8 @@ abstract final class Docs {
   static Doc<Today> today(String academy) => Doc('today:$academy', Today.fromJson, (a) async => (await a.getToday(academy)).toJson());
   static Doc<AcademyCourseList> academyCourses(String academy) =>
       Doc('academy-courses:$academy', AcademyCourseList.fromJson, (a) async => (await a.getAcademyCourses(academy)).toJson());
+  static Doc<StudioCourse> studioCourse(String id) => Doc('studio:$id', StudioCourse.fromJson, (a) async => (await a.getStudioCourse(id)).toJson());
+  static Doc<StudioLesson> studioLesson(String id) => Doc('studio-lesson:$id', StudioLesson.fromJson, (a) async => (await a.getStudioLesson(id)).toJson());
   static Doc<PeoplePage> people(String academy) => Doc('people:$academy', PeoplePage.fromJson, (a) async => (await a.getPeople(academy)).toJson());
   static Doc<PersonDetail> person(String academy, String id) =>
       Doc('person:$academy:$id', PersonDetail.fromJson, (a) async => (await a.getPerson(academy, id)).toJson());

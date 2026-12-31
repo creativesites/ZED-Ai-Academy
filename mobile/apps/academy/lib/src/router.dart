@@ -14,7 +14,9 @@ import 'marking.dart';
 import 'more.dart';
 import 'people.dart';
 import 'registers.dart';
+import 'lesson_editor.dart';
 import 'rooms.dart';
+import 'studio.dart';
 import 'teach.dart';
 import 'teaching.dart';
 import 'timetable.dart';
@@ -101,7 +103,24 @@ GoRouter academyRouter() => GoRouter(
             ),
           ],
         ),
-        GoRoute(path: '/courses', builder: (_, _) => const CoursesPage()),
+        GoRoute(
+          path: '/courses',
+          builder: (_, _) => const CoursesPage(),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (_, s) => CourseStudioPage(s.pathParameters['id']!, key: ValueKey(s.pathParameters['id'])),
+              routes: [
+                GoRoute(path: 'details', builder: (_, s) => CourseDetailsPage(s.pathParameters['id']!)),
+                GoRoute(
+                  path: 'lessons/:lesson',
+                  builder: (_, s) =>
+                      LessonEditorPage(key: ValueKey(s.pathParameters['lesson']), courseId: s.pathParameters['id']!, lessonId: s.pathParameters['lesson']!),
+                ),
+              ],
+            ),
+          ],
+        ),
         GoRoute(path: '/files', builder: (_, _) => const FilesPage()),
         GoRoute(
           path: '/homework',
