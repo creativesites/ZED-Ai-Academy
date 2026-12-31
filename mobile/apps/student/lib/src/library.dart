@@ -2,12 +2,18 @@ import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
+import 'package:cs_worlds/cs_worlds.dart';
 import 'package:go_router/go_router.dart';
 
 import 'files.dart';
+import 'world.dart';
 
 class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key});
+  const LibraryPage({this.part, super.key});
+
+  /// `files` or `find`, to open on that part.
+  final String? part;
+
   @override
   State<LibraryPage> createState() => _LibraryPageState();
 }
@@ -15,7 +21,15 @@ class LibraryPage extends StatefulWidget {
 enum _Part { yours, files, find }
 
 class _LibraryPageState extends State<LibraryPage> {
-  _Part _on = _Part.yours;
+  late _Part _on = _partNamed(widget.part);
+
+  static _Part _partNamed(String? name) => _Part.values.asNameMap()[name] ?? _Part.yours;
+
+  @override
+  void didUpdateWidget(LibraryPage old) {
+    super.didUpdateWidget(old);
+    if (old.part != widget.part) _on = _partNamed(widget.part);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +94,10 @@ class _Yours extends StatelessWidget {
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        if (worldsSupported)
+          const SliverToBoxAdapter(
+            child: Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 4), child: WorldDoor(WorldPlace.library)),
+          ),
         if (carry != null)
           SliverToBoxAdapter(
             child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 12), child: _CarryOn(carry)),

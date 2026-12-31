@@ -11,7 +11,7 @@ The order the apps get built in, and why. `APPS_ARCHITECTURE.md` says how they a
 | Now | **3. Everyday work** | Files, homework, messages, reminders on the phone, a class that carries on when the phone is locked | Files, marking, timetable, register history | One academy can run a week without the website |
 | | **4. Dr Tembo** | Text, voice, the board, practice after a class | What students are stuck on, limits on use | The tutor's server side exists, so this is mostly screens |
 | | **5. Making courses** | | Course studio with the book, lesson editor, tutor lesson setup | The last thing that still needs the website |
-| | **6. The worlds** | Library, classroom, hallway, studio, garden | | They sit on finished screens, so every room has something real in it |
+| Started early | **6. The worlds** | Campus, library, classroom, hallway, garden and your page are in. The tutor studio waits for Dr Tembo | | They sit on finished screens, so every room has something real in it |
 | | **7. Stores and iPhone** | Google Play, Windows, iPhone | The same | Needs accounts, a signing key and a Mac build service |
 | | **8. The website** | Redesigned to match | The same | Last, as agreed |
 

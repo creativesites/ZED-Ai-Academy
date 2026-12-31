@@ -65,7 +65,7 @@ npm run test:api
 ```
 
 ```bash
-cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/frame packages/lessons packages/live packages/sample; do (cd $p && flutter test) || break; done
+cd mobile && flutter analyze && for p in packages/api packages/data packages/design packages/frame packages/lessons packages/live packages/sample apps/student; do (cd $p && flutter test) || break; done
 ```
 
 `npm run test:api` needs a freshly started `dev:local`. Each app also has `integration_test/journey_test.dart`, `work_test.dart` (homework and files), `talk_test.dart` (messages), `remind_test.dart` and `class_test.dart` (a whole live class), which drive the real app against it, and `sample_test.dart`, which needs no server. The class tests need a local LiveKit too, and each needs a fresh `dev:local`.
@@ -118,6 +118,15 @@ PostgREST sees two links between `class_schedules` and `companies`, so write `co
 - An iPhone needs none of this: its `audio` background mode does it.
 - Google asks why an app has the two foreground service permissions, media playback and microphone, when it is sent to the store.
 
+## The 3D places
+
+- `mobile/packages/worlds` has the one widget, `WorldView`, and the web page it shows. `apps/student/lib/src/world.dart` is the screen around it and `worldData`, which decides what is written in the rooms.
+- The scene code is in `assets/web`. `kit.js`, `people.js`, `people.rig.js`, `worlds.js` and `mark.js` are links to `design/worlds`, so build on a system where git keeps links (on Windows, turn on `core.symlinks`). `places.js`, `book.js`, `data.js` and `host.js` belong to the app.
+- `three.min.js` is three.js 0.160 (MIT), and the font is Inter (OFL). Both are in the app, so a room needs no connection.
+- To look at a room without a phone, open `assets/web/index.html` in a browser and call `cs.show({place:'library', stop:'shelf', data:…})`. `apps/student/test/world_test.dart` writes real `data` from the sample academy when `WORLD_JSON` names a file.
+- `integration_test/world_test.dart` walks the screens with a stand-in for the picture.
+- The people in the rooms are scenery with no names. Nobody else is there yet.
+
 ## Payments
 
 There is no payment company yet. A student sends the money, enters how, and the order waits as `pending`. The owner or an admin confirms it in Today, which opens the course, or says it can't be found. Both can be undone. Teachers never see payments. To add a company later, implement `Gateway` in `src/lib/payments/gateway.ts`.
@@ -131,7 +140,7 @@ There is no payment company yet. A student sends the money, enters how, and the 
 
 ## Not built yet
 
-- Dr Tembo, the 3D worlds, course editing and iOS. Until then those parts open the website. `BUILD_PLAN.md` has the order.
+- Dr Tembo, course editing and iOS. Until then those parts open the website. The 3D places have not been tried on a real phone. `BUILD_PLAN.md` has the order.
 - Live classes have been tested on a computer and against a browser, not yet on a real phone or with many people at once.
 - Reminders and the class note have been built for Android but not seen on a phone. The iOS, macOS and Windows apps haven't been built since they were added.
 - Clerk sign-in is written but has only been compiled, because it needs a real key.

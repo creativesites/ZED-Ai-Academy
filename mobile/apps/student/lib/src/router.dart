@@ -13,6 +13,7 @@ import 'payment.dart';
 import 'quiz.dart';
 import 'recap.dart';
 import 'timetable.dart';
+import 'world.dart';
 import 'you.dart';
 
 GoRouter studentRouter() => GoRouter(
@@ -25,7 +26,12 @@ GoRouter studentRouter() => GoRouter(
       builder: (context, state, shell) => _Frame(shell),
       branches: [
         StatefulShellBranch(
-          routes: [GoRoute(path: '/library', builder: (_, _) => const LibraryPage())],
+          routes: [
+            GoRoute(
+              path: '/library',
+              builder: (_, s) => LibraryPage(part: s.uri.queryParameters['part']),
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [GoRoute(path: '/timetable', builder: (_, _) => const TimetablePage())],
@@ -45,6 +51,10 @@ GoRouter studentRouter() => GoRouter(
           routes: [GoRoute(path: '/you', builder: (_, _) => const YouPage())],
         ),
       ],
+    ),
+    GoRoute(
+      path: '/world/:place',
+      builder: (_, s) => WorldPage(WorldPlace.values.asNameMap()[s.pathParameters['place']] ?? WorldPlace.campus, key: ValueKey(s.pathParameters['place'])),
     ),
     GoRoute(
       path: '/messages/:id',

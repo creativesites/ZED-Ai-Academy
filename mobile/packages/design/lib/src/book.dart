@@ -28,6 +28,9 @@ class BookCover extends StatelessWidget {
 
   static Color colourOf(String id) => _colours[_hash(id) % _colours.length];
 
+  /// Which of the seven drawings is on the cover. The 3D library draws the same one.
+  static int patternOf(String id) => _hash(id) ~/ 9 % _patterns.length;
+
   @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: 46 / 64,
@@ -46,7 +49,7 @@ class BookCover extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.horizontal(left: Radius.circular(10 * u), right: Radius.circular(16 * u)),
               child: CustomPaint(
-                painter: _Cover(colourOf(id), _hash(id) ~/ 9 % _patterns.length),
+                painter: _Cover(colourOf(id), patternOf(id)),
                 child: Stack(
                   children: [
                     Positioned(

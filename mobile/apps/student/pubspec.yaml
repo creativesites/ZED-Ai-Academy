@@ -14,8 +14,10 @@ dependencies:
   cs_frame:
   cs_live:
   cs_lessons:
+  cs_worlds:
   go_router: ^18.2.1
 dev_dependencies:
+  cs_sample:
   flutter_test:
     sdk: flutter
   integration_test:

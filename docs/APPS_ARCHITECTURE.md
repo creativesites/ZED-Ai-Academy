@@ -30,17 +30,16 @@ One Dart workspace with shared packages, and two thin apps on top. A student nev
 
 This replaces the earlier plan of Godot for students and Flutter for academies. That meant two languages, two UI systems and two copies of sign-in, offline storage, library and live class, for one person to maintain.
 
-### 2. 3D worlds inside Flutter
+### 2. 3D worlds inside the app
 
-`flutter_scene` 0.25 runs on Android, iOS, macOS, Windows, Linux and web, and has glTF models, shadows and character animation. Our design suits it: small guided rooms with fixed camera spots, not an open world.
+The places are drawn by the three.js scenes of the approved design, run from the app's own files in a web view (`mobile/packages/worlds`). Nothing is loaded from the internet.
 
-The risk is real. Flutter's documentation still calls Flutter GPU, which it is built on, an early preview, and the package is before 1.0 and warns of breaking changes. So:
+This replaces the first plan, `flutter_scene`. That would have meant rewriting every scene and the characters in Dart before anyone could see one, on an engine whose base Flutter still calls an early preview. The web view shows the design as it was approved, and could be checked without a phone.
 
-- Every world screen has a complete 2D version. That is also the academy's "classic" mode and the mode for weak phones.
-- Worlds sit behind one interface (`WorldView`), so the engine can be replaced.
-- We test on a cheap Android phone before committing to it.
-
-If the test fails: ship 2D with pre-rendered backdrops, and try again later. Embedding Godot is not a good fallback today. The two Flutter packages for it were last updated in August 2025 and are barely used.
+- Every place has a complete ordinary screen. A place is never required.
+- The app owns every button and word around the picture. The room only draws, and reports taps (`WorldView`, `WorldState`, `WorldEvent`), so another engine can take its place.
+- Android and iOS (macOS should work too). On Windows and Linux the doors to the places don't show.
+- Still to do: measure it on a cheap Android phone. If it is too slow there, offer it only where it runs well.
 
 ### 3. The backend stays in Next.js, with a real API
 
@@ -181,7 +180,7 @@ Plan, teach and finish for the teacher. Class, poll, groups and recap for the st
 
 ### Stage 6: the worlds
 
-Library first, then classroom, hallway, studio and the rest. Characters and meeting other students come last, because they need moderation and reporting. If the 3D test passes easily, the library room can move up into stage 3.
+Brought forward, ahead of Dr Tembo: the campus and its places are in the student app, filled with the student's own courses, files, classes and messages. The figures in them are scenery. Meeting other students comes last, because it needs moderation and reporting.
 
 ### Stage 7: course making in the app, iOS, and the new website
 

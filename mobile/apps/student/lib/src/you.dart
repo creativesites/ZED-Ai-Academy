@@ -2,9 +2,11 @@ import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
 import 'package:cs_frame/cs_frame.dart';
+import 'package:cs_worlds/cs_worlds.dart';
 import 'package:go_router/go_router.dart';
 
 import 'live_class.dart';
+import 'world.dart';
 
 class YouPage extends StatefulWidget {
   const YouPage({super.key});
@@ -56,6 +58,7 @@ class _YouPageState extends State<YouPage> {
           ),
           const SizedBox(height: 14),
         ],
+        if (worldsSupported) const Padding(padding: EdgeInsets.only(bottom: 14), child: WorldDoor(WorldPlace.campus)),
         const _News(),
         const RemindSwitch(),
         const KeptFiles(),
