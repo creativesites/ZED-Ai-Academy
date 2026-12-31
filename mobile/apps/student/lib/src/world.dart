@@ -330,7 +330,7 @@ class _WorldPageState extends State<WorldPage> {
                 top: media.padding.top + 8,
                 child: Row(
                   children: [
-                    SquareButton(Icons.arrow_back_rounded, 'Back', () => context.canPop() ? context.pop() : context.go(_plain)),
+                    _Solid(SquareButton(Icons.arrow_back_rounded, 'Back', () => context.canPop() ? context.pop() : context.go(_plain))),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Align(
@@ -344,7 +344,7 @@ class _WorldPageState extends State<WorldPage> {
                         ),
                       ),
                     ),
-                    if (_place != WorldPlace.campus) SquareButton(Icons.layers_outlined, 'All floors', () => _go(WorldPlace.campus)),
+                    if (_place != WorldPlace.campus) _Solid(SquareButton(Icons.layers_outlined, 'All floors', () => _go(WorldPlace.campus))),
                   ],
                 ),
               ),
@@ -398,6 +398,18 @@ class _WorldPageState extends State<WorldPage> {
       ),
     );
   }
+}
+
+/// Backing for a button over the picture, which may be light or dark.
+class _Solid extends StatelessWidget {
+  const _Solid(this.child);
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: context.tones.panel, borderRadius: BorderRadius.circular(14)),
+    child: child,
+  );
 }
 
 /// The way in from an ordinary screen. Nothing shows where 3D can't run.
