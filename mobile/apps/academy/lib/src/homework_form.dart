@@ -239,17 +239,23 @@ class _FormState extends State<_Form> {
                     ],
                   ),
                 ),
-              Row(
-                children: [
-                  if (_lines.length < 12)
-                    Btn.quiet(
-                      _lines.isEmpty ? 'Split the mark into parts' : 'Add a part',
-                      icon: Icons.add_rounded,
-                      onTap: () => setState(() => _lines.add(_Line())),
-                    ),
-                  const Spacer(),
-                  if (_sum != null) Text('Out of $_sum', style: context.text.titleMedium),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    if (_lines.length < 12)
+                      Btn.quiet(
+                        _lines.isEmpty ? 'Split the mark into parts' : 'Add a part',
+                        icon: Icons.add_rounded,
+                        onTap: () => setState(() => _lines.add(_Line())),
+                      ),
+                    if (_sum != null) Text('Out of $_sum', style: context.text.titleMedium),
+                  ],
+                ),
               ),
               if (_sum == null) ...[
                 const SizedBox(height: 12),

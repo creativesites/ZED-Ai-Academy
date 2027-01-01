@@ -109,28 +109,26 @@ class Segments<T> extends StatelessWidget {
       decoration: BoxDecoration(color: t.soft, borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(3),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        // Choices that don't fit on a line go onto the next, whole words and all.
+        child: Wrap(
           children: [
             for (final MapEntry(:key, value: label) in items.entries)
-              Flexible(
-                child: Semantics(
-                  button: true,
-                  selected: key == value,
-                  child: Material(
-                    color: key == value ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF45474B) : t.panel) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(11),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onChanged(key),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          child: Center(
-                            widthFactor: 1,
-                            child: Text(label, style: context.text.labelLarge!.copyWith(color: key == value ? t.ink : t.sub)),
-                          ),
+              Semantics(
+                button: true,
+                selected: key == value,
+                child: Material(
+                  color: key == value ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF45474B) : t.panel) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(11),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onChanged(key),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(label, style: context.text.labelLarge!.copyWith(color: key == value ? t.ink : t.sub)),
                         ),
                       ),
                     ),
@@ -159,18 +157,19 @@ class Fact extends StatelessWidget {
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(label, style: context.quiet),
-          const SizedBox(width: 16),
-          Expanded(
-            child: copy
-                ? SelectableText(value, cursorWidth: 0, textAlign: TextAlign.end, style: context.text.labelLarge)
-                : Text(value, textAlign: TextAlign.end, style: context.text.labelLarge),
-          ),
-        ],
+      // The value goes under its label when both don't fit on a line.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 2,
+          children: [
+            Text(label, style: context.quiet),
+            copy ? SelectableText(value, cursorWidth: 0, style: context.text.labelLarge) : Text(value, style: context.text.labelLarge),
+          ],
+        ),
       ),
     ),
   );

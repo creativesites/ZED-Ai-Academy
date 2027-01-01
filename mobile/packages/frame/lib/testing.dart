@@ -8,8 +8,10 @@ import 'package:cs_api/cs_api.dart';
 import 'package:cs_data/cs_data.dart';
 import 'package:cs_design/cs_design.dart';
 import 'package:cs_sample/cs_sample.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 
 import 'cs_frame.dart';
@@ -93,6 +95,38 @@ class Stage {
     t.view.physicalSize = Size(w * 2, h * 2);
     t.view.devicePixelRatio = 2;
     t.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
+  }
+
+  /// Goes to each screen, scrolls to the end of it, and notes what didn't fit or broke.
+  Future<void> walk(List<String> paths, {String name = 'fit'}) async {
+    final found = <String>{};
+    var here = '';
+    final before = FlutterError.onError;
+    FlutterError.onError = (e) {
+      final all = TextTreeRenderer(wrapWidthProperties: 300).render(e.toDiagnosticsNode(style: DiagnosticsTreeStyle.error));
+      final where = RegExp(r'[\w/]+\.dart:\d+:\d+').firstMatch(all)?.group(0) ?? '';
+      found.add('$here: ${e.exceptionAsString().split('\n').first} $where');
+    };
+    try {
+      for (final (i, path) in paths.indexed) {
+        here = path;
+        GoRouter.of(t.element(find.byType(Scaffold).hitTestable().first)).go(path);
+        for (var n = 0; n < 12; n++) {
+          await t.pump(const Duration(milliseconds: 150));
+        }
+        await shot('$name-$i');
+        for (var n = 0; n < 8; n++) {
+          final page = find.byType(Scrollable).hitTestable();
+          if (page.evaluate().isEmpty) break;
+          await t.drag(page.last, const Offset(0, -500), warnIfMissed: false);
+          await t.pump(const Duration(milliseconds: 200));
+        }
+        await shot('$name-$i-end');
+      }
+    } finally {
+      FlutterError.onError = before;
+    }
+    expect(found, isEmpty, reason: found.join('\n'));
   }
 
   /// Waits for the real server, up to ten seconds.

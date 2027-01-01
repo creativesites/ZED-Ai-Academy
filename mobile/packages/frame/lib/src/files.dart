@@ -396,26 +396,31 @@ class _KeptFilesState extends State<KeptFiles> {
       : Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Panel(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
+            child: SizedBox(
+              width: double.infinity,
+              // The button goes underneath when the words need the line.
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Files on this device', style: context.text.titleMedium),
                       Text('${fileSize(_size)}. They open with no connection.', style: context.quiet),
                     ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                Btn.quiet(
-                  'Remove',
-                  onTap: () async {
-                    await context.library.files.clear();
-                    await _look();
-                  },
-                ),
-              ],
+                  Btn.quiet(
+                    'Remove',
+                    onTap: () async {
+                      await context.library.files.clear();
+                      await _look();
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         );

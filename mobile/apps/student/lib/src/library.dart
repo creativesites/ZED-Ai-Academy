@@ -137,18 +137,21 @@ class _CarryOn extends StatelessWidget {
         onTap: () => context.go('/course/${course.id}/lesson/${course.next!.id}'),
         child: Row(
           children: [
-            SizedBox(
-              width: 76,
-              child: BookCover(id: course.id, title: course.title),
-            ),
-            const SizedBox(width: 18),
+            // With large text the words need the room more than the cover does.
+            if (MediaQuery.textScalerOf(context).scale(1) <= 1.3) ...[
+              SizedBox(
+                width: 76,
+                child: BookCover(id: course.id, title: course.title),
+              ),
+              const SizedBox(width: 18),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(course.doneCount == 0 ? 'Start with' : 'Carry on with', style: context.text.bodySmall!.copyWith(color: context.tones.sub)),
                   const SizedBox(height: 2),
-                  Text(course.next!.title, style: context.text.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(course.next!.title, style: context.text.titleLarge, maxLines: 3, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 4),
                   Text(course.title, style: context.quiet, maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 12),
