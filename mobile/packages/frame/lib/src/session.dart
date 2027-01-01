@@ -84,14 +84,11 @@ class Session extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _changed(String? id) async {
     if (id == _library?.userId) return;
-    final before = _library?.userId;
     await store.setLastUser(id);
     if (id == null) {
+      // A sign-in that ran out lands here too. What they had stays, unsent work included,
+      // for when they sign in again. Only leave() removes it.
       _library = null;
-      if (before != null) {
-        await store.forget(before);
-        await Files(api, before).forget();
-      }
     } else {
       _enter(id);
     }
@@ -100,8 +97,12 @@ class Session extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Signs out, and removes what this person had on the device.
   Future<void> leave() async {
+    final who = _library?.userId;
     if (auth.userId != null) await auth.signOut();
     await _changed(null);
+    if (who == null) return;
+    await store.forget(who);
+    await Files(api, who).forget();
   }
 
   void _enter(String id) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:clerk_auth/clerk_auth.dart' as clerk;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -83,8 +84,22 @@ class ClerkAuth implements Auth {
         if (!'${e.errors?.errors?.map((x) => x.code)}'.contains('form_identifier_not_found')) rethrow;
         _signingUp = true;
         await _clerk.attemptSignUp(strategy: clerk.Strategy.emailCode, emailAddress: address);
+        // The website's accounts have passwords, so Clerk won't finish the account without one, even with
+        // the right code. The apps sign in by code, so this one is never typed. "Forgot password" replaces it.
+        if (_clerk.signUp?.missingFields.contains(clerk.Field.password) ?? false) {
+          final password = _unguessable();
+          await _clerk.attemptSignUp(strategy: clerk.Strategy.emailCode, password: password, passwordConfirmation: password);
+        }
       }
+      final waiting = _signingUp ? _clerk.signUp?.isVerifying(clerk.Strategy.emailCode) ?? false : _clerk.signIn != null;
+      if (!waiting) throw const AuthProblem('A code couldn\'t be sent to that address. Try signing up on the website.');
     });
+  }
+
+  static String _unguessable() {
+    final random = Random.secure();
+    // One of each kind first, in case the settings ever ask for them.
+    return 'aA1!${base64Url.encode([for (var i = 0; i < 24; i++) random.nextInt(256)])}';
   }
 
   @override

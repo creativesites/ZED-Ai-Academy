@@ -162,5 +162,5 @@ The stores also want a privacy policy at a public address and terms that ban abu
 - iOS, and editing the lesson parts listed under "Making courses". Those open the website. The tutor has not been tried against the real model from an app, or with a real microphone. The 3D places have not been tried on a real phone. `BUILD_PLAN.md` has the order.
 - Live classes have been tested on a computer and against a browser, not yet on a real phone or with many people at once.
 - Reminders and the class note have been built for Android but not seen on a phone. The iOS, macOS and Windows apps haven't been built since they were added.
-- Clerk sign-in is written but has only been compiled, because it needs a real key.
+- Clerk sign-in has been tried against the development instance up to the code: a new address gets one. No account has been created from an app, and no phone has done it. Clerk ends a session after 7 days unless its settings say otherwise; the app then asks for a new code and keeps what is on the device.
 - Release builds are signed with the debug key. Make a real one before giving an Android file to anyone.
