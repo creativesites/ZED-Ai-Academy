@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -40,11 +42,24 @@ android {
     // The sample version is sent as a file, so it is squeezed. A store does that itself.
     packaging { jniLibs { useLegacyPackaging = sample } }
 
+    signingConfigs {
+        val file = rootProject.file("key.properties")
+        if (file.exists()) {
+            val keys = Properties().apply { file.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = rootProject.file(keys.getProperty("storeFile"))
+                storePassword = keys.getProperty("storePassword")
+                keyAlias = keys.getProperty("keyAlias")
+                keyPassword = keys.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Your own key when android/key.properties names one (see docs/APPS.md). Without it the debug
+            // key, which is fine for trying on your own phone and no use for a store.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             // Shrinking can remove code the call library needs, and only a real phone shows it. Turn on once tested on one.
             isMinifyEnabled = false
             isShrinkResources = false

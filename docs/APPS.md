@@ -157,10 +157,27 @@ Stores require all three. Anyone can report another person's message; staff are 
 
 The stores also want a privacy policy at a public address and terms that ban abuse. The website has neither page yet.
 
+## Signing Android releases
+
+A store, and any update to an app already on someone's phone, needs the same key every time. Make it once, on your own computer, and keep it and its password somewhere safe. Never commit either.
+
+```bash
+keytool -genkeypair -v -keystore cs-learn.jks -keyalg RSA -keysize 4096 -validity 10000 -alias cs-learn
+```
+
+Then put `mobile/apps/student/android/key.properties` (and the same in `academy`) next to it. Git ignores the file.
+
+```
+storeFile=/full/path/to/cs-learn.jks
+storePassword=...
+keyAlias=cs-learn
+keyPassword=...
+```
+
 ## Not built yet
 
 - iOS, and editing the lesson parts listed under "Making courses". Those open the website. The tutor has not been tried against the real model from an app, or with a real microphone. The 3D places have not been tried on a real phone. `BUILD_PLAN.md` has the order.
 - Live classes have been tested on a computer and against a browser, not yet on a real phone or with many people at once.
 - Reminders and the class note have been built for Android but not seen on a phone. The iOS, macOS and Windows apps haven't been built since they were added.
 - Clerk sign-in has been tried against the development instance up to the code: a new address gets one. No account has been created from an app, and no phone has done it. Clerk ends a session after 7 days unless its settings say otherwise; the app then asks for a new code and keeps what is on the device.
-- Release builds are signed with the debug key. Make a real one before giving an Android file to anyone.
+- Release builds are signed with the debug key until you make your own (below).
