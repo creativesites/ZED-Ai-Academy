@@ -6,6 +6,9 @@ import { currentUser } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendEnrollmentConfirmation } from "@/lib/email/emailjs";
 import { ensureTenantMembership } from "@/actions/tenants";
+import { serverDb } from "@/server/db";
+import { ApiError } from "@/server/errors";
+import { sendPayment } from "@/server/payments/manual";
 import { BRAND } from "@/lib/brand";
 
 export type ManualEnrollResult =
@@ -54,27 +57,13 @@ export async function enrollManual(
     updated_at: new Date().toISOString(),
   }, { onConflict: "id", ignoreDuplicates: true });
 
-  const { data: enrollment, error } = await supabase
-    .from("enrollments")
-    .insert({
-      user_id: userId,
-      course_id: courseId,
-      company_id: course.company_id,
-      source: "individual_purchase",
-      status: "pending_payment",
-      student_phone: studentPhone,
-    })
-    .select("id")
-    .single();
-
-  if (error || !enrollment) {
-    if (error) console.error("[enrollments] insert failed", error);
+  let paymentId: string;
+  try {
+    paymentId = (await sendPayment(serverDb(), userId, courseId, { method: null, phone: studentPhone, reference: null })).id;
+  } catch (e) {
+    if (e instanceof ApiError) return { success: false, error: e.message };
+    console.error("[enrollments] could not record payment", e);
     return { success: false, error: "Enrollment failed. Please try again." };
-  }
-
-  // AUTOMATIC TENANT JOIN ON ENROLLMENT
-  if (course.company_id) {
-    await ensureTenantMembership(userId, course.company_id, "learner");
   }
 
   const priceLabel = course.price_amount
@@ -84,7 +73,7 @@ export async function enrollManual(
   revalidatePath(`/courses/${courseSlug}`);
   revalidatePath("/dashboard");
 
-  return { success: true, enrollmentId: enrollment.id, courseTitle: course.title, priceLabel };
+  return { success: true, enrollmentId: paymentId, courseTitle: course.title, priceLabel };
 }
 
 export async function enrollFree(courseId: string, courseSlug: string) {

@@ -1,0 +1,1 @@
+../../../../../design/worlds/guided/people.rig.js

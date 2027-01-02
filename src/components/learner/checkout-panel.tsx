@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { CouponInput } from "./coupon-input";
+
+/** What the coupon box above the form worked out. */
+const CheckoutPrice = createContext<{ finalPrice: number; couponCode: string | null }>({ finalPrice: 0, couponCode: null });
+export const useCheckoutPrice = () => useContext(CheckoutPrice);
 
 export function CheckoutPanel({
   courseId,
@@ -10,7 +14,7 @@ export function CheckoutPanel({
 }: {
   courseId: string;
   originalPrice: number;
-  children: (finalPrice: number, couponCode: string | null) => React.ReactNode;
+  children: React.ReactNode;
 }) {
   const [finalPrice, setFinalPrice] = useState(originalPrice);
   const [couponCode, setCouponCode] = useState<string | null>(null);
@@ -44,7 +48,7 @@ export function CheckoutPanel({
       />
 
       <div style={{ marginTop: "16px" }}>
-        {children(finalPrice, couponCode)}
+        <CheckoutPrice.Provider value={{ finalPrice, couponCode }}>{children}</CheckoutPrice.Provider>
       </div>
     </div>
   );

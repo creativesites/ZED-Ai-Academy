@@ -4,7 +4,7 @@ import { ensureTenantMembership } from "@/actions/tenants";
 import { sendPaymentConfirmation } from "@/lib/email/emailjs";
 import type { OrderStatus } from "@/types/database";
 import { BRAND } from "@/lib/brand";
-import { decideSettlement, verifyTransaction } from "@/lib/payments/paychangu";
+import { activeGateway, decideSettlement } from "@/lib/payments/gateway";
 
 type InsertOrderParams = {
   userId: string;
@@ -18,6 +18,8 @@ type InsertOrderParams = {
   couponCode?: string | null;
   discountAmount?: number;
   paidAt?: string | null;
+  /** The gateway's name, or "manual" when the academy confirms the money itself. */
+  provider?: string;
 };
 
 function isMissingColumnError(err: { code?: string; message?: string } | null): boolean {
@@ -39,6 +41,7 @@ export async function insertOrder(params: InsertOrderParams) {
     payment_reference: params.paymentReference,
     payment_method: params.paymentMethod ?? null,
     paid_at: params.paidAt ?? null,
+    provider: params.provider ?? "manual",
   };
 
   const { error } = await serviceClient.from("orders").insert({
@@ -104,7 +107,7 @@ export type SettleResult =
   | { state: "pending" | "failed" | "mismatch" | "not_found"; courseId: string | null };
 
 /**
- * Bring a single order up to date with PayChangu. Safe to call any number of times, from the
+ * Bring a single order up to date with the payment gateway. Safe to call any number of times, from the
  * webhook, the buyer's return page or a reconcile job: only one caller can move an order from
  * `pending` to `paid`, so enrollment, coupon usage and the receipt happen exactly once.
  */
@@ -121,7 +124,9 @@ export async function settleOrder(txRef: string): Promise<SettleResult> {
   if (order.status === "paid") return { state: "paid", courseId: order.course_id, alreadyProcessed: true };
   if (order.status !== "pending") return { state: "failed", courseId: order.course_id };
 
-  const tx = await verifyTransaction(txRef);
+  const gateway = activeGateway();
+  if (!gateway) return { state: "pending", courseId: order.course_id };
+  const tx = await gateway.verify(txRef);
   const decision = decideSettlement(
     { paymentReference: order.payment_reference, amount: Number(order.amount), currency: order.currency ?? "ZMW" },
     tx
@@ -219,12 +224,15 @@ async function grantPaidAccess(order: OrderRow) {
 
 /** Re-check every order that has been pending longer than `olderThanMinutes`. */
 export async function reconcilePendingOrders(olderThanMinutes = 10, limit = 50) {
+  const gateway = activeGateway();
+  if (!gateway) return { checked: 0, summary: {} };
   const supabase = createServiceClient();
   const cutoff = new Date(Date.now() - olderThanMinutes * 60_000).toISOString();
   const { data: pending } = await supabase
     .from("orders")
     .select("payment_reference")
     .eq("status", "pending")
+    .eq("provider", gateway.name)
     .lt("created_at", cutoff)
     .order("created_at", { ascending: true })
     .limit(limit);

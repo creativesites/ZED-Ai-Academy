@@ -73,7 +73,7 @@ export default async function LearnerSchedulePage() {
       .from("class_schedules")
       .select(`
         *,
-        companies (
+        companies!company_id (
           id,
           name,
           slug,

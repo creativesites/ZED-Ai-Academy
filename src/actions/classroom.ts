@@ -807,7 +807,7 @@ export async function sendScheduleReminder(companyId: string, scheduleId: string
 
   const { data: rawSchedule } = await supabase
     .from("class_schedules")
-    .select("*, companies(name)")
+    .select("*, companies!company_id(name)")
     .eq("id", scheduleId)
     .eq("company_id", companyId)
     .maybeSingle();
@@ -889,7 +889,7 @@ export async function getUpcomingUserClasses(): Promise<any[]> {
 
   const { data: schedules } = await supabase
     .from("class_schedules")
-    .select("*, companies(id, name, slug, is_session_active, active_room_name)")
+    .select("*, companies!company_id(id, name, slug, is_session_active, active_room_name)")
     .in("company_id", companyIds)
     .order("day_of_week", { ascending: true })
     .order("start_time_only", { ascending: true });

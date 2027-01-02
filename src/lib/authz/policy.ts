@@ -47,7 +47,11 @@ export type TenantAction =
   /** Preview a draft flow that is not tied to a course. */
   | "tenant.preview"
   /** Read the academy's tutor insights. */
-  | "tenant.insights.read";
+  | "tenant.insights.read"
+  /** See people and today's work in the academy app. */
+  | "tenant.run"
+  /** See and decide payments, and change where money is sent. Teachers can't. */
+  | "tenant.money";
 
 /** Actions authorised against one course. */
 export type CourseAction =
@@ -61,6 +65,8 @@ export const TENANT_POLICY: Readonly<Record<TenantAction, readonly TenantRole[]>
   "tenant.author": TENANT_STAFF,
   "tenant.preview": TENANT_STAFF,
   "tenant.insights.read": TENANT_STAFF,
+  "tenant.run": TENANT_STAFF,
+  "tenant.money": ["super_admin", "owner", "company_admin"],
 };
 
 /** Role × action table for course actions. A role not listed is denied. */

@@ -1,0 +1,16 @@
+name: cs_worlds
+description: The 3D places of CS Learn. For students only; everything they lead to also works without them.
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.14.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  assets:
+    - assets/web/

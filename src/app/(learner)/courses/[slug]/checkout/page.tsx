@@ -1,25 +1,29 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect, notFound } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { checkoutCurrency, initiatePayment } from "@/lib/payments/paychangu";
+import { activeGateway, CHECKOUT_CURRENCY } from "@/lib/payments/gateway";
+import { serverDb } from "@/server/db";
+import { ApiError } from "@/server/errors";
+import { getCheckout, sendPayment } from "@/server/payments/manual";
+import { PaymentRequest } from "@/server/contract";
 import { isFreeAfterDiscount } from "@/lib/payments/pricing";
 import { insertOrder, incrementCouponUsage } from "@/lib/payments/orders";
 import { resolveCouponForCourse } from "@/actions/coupons";
 import { ensureTenantMembership } from "@/actions/tenants";
 import { randomUUID } from "crypto";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, BookOpen, CheckCircle, Lock, Shield } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle, Shield } from "lucide-react";
 import type { Metadata } from "next";
+import { CheckoutForm } from "@/components/learner/checkout-form";
 import { CheckoutPanel } from "@/components/learner/checkout-panel";
 import { BRAND } from "@/lib/brand";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; sent?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -98,7 +102,7 @@ async function startCheckout(slug: string, courseId: string, formData: FormData)
       courseId: course.id,
       companyId: course.company_id,
       amount: 0,
-      currency: checkoutCurrency(),
+      currency: CHECKOUT_CURRENCY,
       status: "paid",
       paymentReference: txRef,
       paymentMethod: "coupon",
@@ -138,17 +142,37 @@ async function startCheckout(slug: string, courseId: string, formData: FormData)
     redirect(`/courses/${course.slug}/learn?enrolled=1`);
   }
 
+  const gateway = activeGateway();
+  if (!gateway) {
+    // No gateway: the student has sent the money themselves, and the academy confirms it.
+    const field = (name: string) => String(formData.get(name) ?? "") || null;
+    const sent = PaymentRequest.safeParse({ method: field("method"), phone: field("phone"), reference: field("reference") });
+    const back = (message: string): never => redirect(`/courses/${course.slug}/checkout?error=${encodeURIComponent(message)}`);
+    if (!sent.success) return back("Check the payment details and try again.");
+    let problem: string | null = null;
+    try {
+      await sendPayment(serverDb(), userId, course.id, sent.data,
+        validatedCouponCode ? { code: validatedCouponCode, amount: discountAmount, finalPrice: finalAmount } : undefined);
+    } catch (e) {
+      if (!(e instanceof ApiError)) console.error("[checkout] could not record payment", e);
+      problem = e instanceof ApiError ? e.message : "We couldn't save that. Please try again.";
+    }
+    if (problem) return back(problem);
+    redirect(`/courses/${course.slug}/checkout?sent=1`);
+  }
+
   // Create pending order with server-computed discounted amount
   const { error: orderError } = await insertOrder({
     userId,
     courseId: course.id,
     companyId: course.company_id,
     amount: finalAmount,
-    currency: checkoutCurrency(),
+    currency: CHECKOUT_CURRENCY,
     status: "pending",
     paymentReference: txRef,
     couponCode: validatedCouponCode,
     discountAmount,
+    provider: gateway.name,
   });
 
   if (orderError) {
@@ -156,29 +180,17 @@ async function startCheckout(slug: string, courseId: string, formData: FormData)
     redirect(`/courses/${course.slug}/checkout?error=${encodeURIComponent("We couldn't start your order. Please try again.")}`);
   }
 
-  if (process.env.NODE_ENV !== "production") {
-    console.info("[checkout] Initiating PayChangu payment", {
-      txRef,
-      courseId: course.id,
-      originalPrice: course.price_amount,
-      finalAmount,
-      discountAmount,
-      couponCode: validatedCouponCode,
-    });
-  }
-
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || BRAND.url;
 
-  const result = await initiatePayment({
+  const result = await gateway.start({
     txRef,
     amount: finalAmount,
-    currency: checkoutCurrency(),
+    currency: CHECKOUT_CURRENCY,
     email: primaryEmail,
     firstName: clerkUser.firstName ?? "",
     lastName: clerkUser.lastName ?? "",
     courseTitle: course.title,
     returnUrl: `${appUrl}/courses/${course.slug}/checkout/return?tx_ref=${encodeURIComponent(txRef)}`,
-    callbackUrl: `${appUrl}/api/webhooks/paychangu`,
   });
 
   if (!result.success) {
@@ -192,7 +204,7 @@ async function startCheckout(slug: string, courseId: string, formData: FormData)
 
 export default async function CheckoutPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { error: checkoutError } = await searchParams;
+  const { error: checkoutError, sent } = await searchParams;
   const { userId } = await auth();
   if (!userId) redirect(`/sign-in?redirect_url=/courses/${slug}/checkout`);
 
@@ -239,6 +251,8 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
 
   if (existing) redirect(`/courses/${slug}/learn`);
 
+  const { accounts, payment } = await getCheckout(serverDb(), userId, course.id);
+  const waiting = payment?.status === "waiting";
   const startCheckoutForCourse = startCheckout.bind(null, slug, course.id);
 
   return (
@@ -257,7 +271,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
       </Link>
 
       <div className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-text mb-1">Secure Checkout</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-text mb-1">Checkout</p>
         <h1 className="text-3xl font-bold tracking-tight text-ink">Complete your enrollment</h1>
       </div>
 
@@ -330,11 +344,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
           <div className="flex flex-wrap gap-4 px-2 text-xs font-medium text-slate-400">
             <span className="flex items-center gap-1.5">
               <Shield className="h-3.5 w-3.5" />
-              Secure payment via PayChangu
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5" />
-              End-to-end encrypted
+              The academy checks every payment before your course opens
             </span>
           </div>
         </div>
@@ -356,28 +366,21 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
             </div>
           )}
 
-          <CheckoutPanel courseId={course.id} originalPrice={course.price_amount}>
-            {(finalPrice, couponCode) => (
-              <form action={startCheckoutForCourse}>
-                <input type="hidden" name="couponCode" value={couponCode ?? ""} />
-                <Button
-                  type="submit"
-                  className="w-full rounded-full bg-brand py-7 text-base font-bold text-white hover:bg-brand-hover transition-all hover:scale-[1.02] active:scale-95 shadow-xl"
-                >
-                  {finalPrice <= 0 ? "Enrol now — Free with coupon" : "Pay with PayChangu"}
-                </Button>
-              </form>
-            )}
-          </CheckoutPanel>
-
-          <p className="mt-4 text-center text-xs font-medium text-white/40">
-            MTN MoMo · Airtel Money · Visa / Mastercard
-          </p>
-
-          <div className="mt-6 rounded-2xl bg-white/5 p-4 text-xs leading-relaxed text-white/50">
-            You&apos;ll be redirected to PayChangu to complete payment securely.
-            Instant access granted after confirmation.
-          </div>
+          {waiting ? (
+            <div className="rounded-2xl bg-white/5 p-4 text-sm leading-relaxed text-white/80" role={sent ? "status" : undefined}>
+              <p className="font-bold text-white">Waiting for the academy to confirm</p>
+              <p className="mt-2">
+                {payment.currency} {payment.amount.toLocaleString()}
+                {payment.reference ? `, reference ${payment.reference}` : ""}. The full course opens when they see it. The first
+                part is open now.
+              </p>
+              <Link href={`/courses/${slug}/learn`} className="mt-4 inline-block font-bold text-white underline">Start the first part</Link>
+            </div>
+          ) : (
+            <CheckoutPanel courseId={course.id} originalPrice={course.price_amount}>
+              <CheckoutForm action={startCheckoutForCourse} accounts={accounts} />
+            </CheckoutPanel>
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { BrandLogo } from "@/components/shared/brand-logo"
+import { legalPublished } from "@/lib/legal"
 
 export default function Footer1() {
     return (
@@ -131,6 +132,9 @@ export default function Footer1() {
                     <div className="footer-one__bottom-inner">
                         <div className="footer-one__bottom-text">
                             <p>© Copyright {new Date().getFullYear()} <Link href="/">CreativeSites Learn.</Link> All Rights Reserved.</p>
+                            {legalPublished() && (
+                                <p><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
+                            )}
                         </div>
                         <div className="footer-one__social-links">
                             <ul>

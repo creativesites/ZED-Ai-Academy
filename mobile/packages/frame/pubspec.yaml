@@ -1,0 +1,26 @@
+name: cs_frame
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  cs_api:
+  cs_data:
+  cs_design:
+  cs_lessons:
+  cs_sample:
+  file_selector: ^1.0.3
+  flutter_local_notifications: ^23.2.0
+  go_router: ^18.2.1
+  timezone: ^0.11.0
+  image_picker: ^1.2.4
+  pdf: ^3.11.0
+  open_filex: ^5.0.0
+  flutter_test:
+    sdk: flutter
+  http: ^1.5.0
+
+dev_dependencies:
+  drift: ^2.36.0

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CS Learn guided campus</title>
+<meta name="claude:search" content="Playable first batch of screens for the CS Learn student app in the Object direction. Seven separate worlds (campus, hallway, classroom, tutor studio, library, roof garden, you) that a learner moves between like pages in an app, with guided stops, conversations, a timetable, a live class where the video call sits on the classroom wall, a library where courses are books you can enrol in, and a one-to-one tutor who teaches on a blackboard with hands-on components. Includes the form an academy uses to set the lesson up.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main>
+<section class="stage lt" id="stage" aria-label="Playable campus">
+  <canvas id="world" tabindex="0" aria-label="The current place in 3D. Swipe or use the left and right arrow keys to change stop."></canvas>
+  <div class="wrap"><div class="panel"><div class="brand"><img src="mark.png" alt="" width="30" height="30">CS Learn</div><h1>A guided campus</h1><p>Every place is its own world. You move between them the way you move between pages.</p>
+    <button class="btn" id="play" aria-pressed="false">Guide me through the day</button>
+    <div id="route"><button data-act="campus">Open the campus</button><button data-act="hallway">Arrive in the hallway</button><button data-act="hallway/board">Join the discussion</button><button data-act="hallway/times">Check the timetable</button><button data-act="classroom">Take your seat</button><button data-act="c:to-slides">Join the live class</button><button data-act="studio/lesson">Learn with Dr Tembo</button><button data-act="library/shelf">Open your courses</button><button data-act="library/browse">Find a new course</button><button data-act="garden/sit">Sit with friends</button><button data-act="you">Check your progress</button></div>
+    <div class="fr"><b>Academy finish</b><div id="fins"></div></div></div>
+  <div class="device" id="device"><div class="screen"><div id="hud"></div></div></div></div>
+  <div class="corner"><button id="sound" aria-pressed="false">Sound</button><button id="full">Full view</button></div>
+  <canvas id="cut" width="1" height="1" aria-hidden="true"></canvas>
+  <div id="veil">Opening the campus</div>
+</section>
+<section class="band libb"><h2>A course is a book</h2><p class="lead">Yours stand on your shelf. The rest wear a paper band that says what it takes to open them. Enrol, and the band slides off.</p>
+<div class="szs"><figure><button data-act="library/shelf" aria-label="Open my courses"><img src="s-lib-shelf.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>My courses</b>The line under each cover is how far you’ve read.</figcaption></figure><figure><button data-act="library/browse" aria-label="Browse courses"><img src="s-lib-browse.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>Browse</b>Free, one price or with a plan, at a glance.</figcaption></figure><figure><button data-act="library/files" aria-label="Open class files"><img src="s-lib-files.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>Class files</b>A drawer for each folder. A dot means there’s something to read.</figcaption></figure><figure><button data-act="b:lib" aria-label="Search the library"><img src="s-lib-search.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>Search</b>Courses, lessons and files in one place, one tap away.</figcaption></figure></div>
+<div class="jump"><h3>See it as another student</h3><div class="opts"><button data-act="b:as-cohort">Cohort 4 student</button><button data-act="b:as-fresh">New, no courses yet</button><button data-act="b:as-plan">Has a monthly plan</button></div></div>
+<div class="tw"><table><thead><tr><th>In the library</th><th>In your site today</th><th>What this design adds</th></tr></thead><tbody>
+<tr><th>Your courses</th><td>Enrolments and lesson progress</td><td>A shelf, one tap back to your next lesson</td></tr>
+<tr><th>Courses to take</th><td>Free, one price, with a plan, or both. Search and filters</td><td>A band on each cover. Take a book down, turn it over, look inside</td></tr>
+<tr><th>Free lessons</th><td>Preview lessons on the course page</td><td>Read one before you enrol, in the same reader</td></tr>
+<tr><th>Paying</th><td>Mobile money by hand, codes, “waiting for payment”</td><td>The book is held for you, and opens by itself when payment is confirmed</td></tr>
+<tr><th>Courses given to a class</th><td>Enrolled by the academy</td><td>Already on the shelf. Never shown to anyone outside that class</td></tr>
+<tr><th>Class files</th><td>Folders, pinned, must-read, versions, saved</td><td>Drawers, sorted by week, with what’s due first</td></tr>
+<tr><th>New</th><td></td><td>One search across everything, and lessons kept on the phone</td></tr></tbody></table></div></section>
+<section class="band meetb"><h2>The call becomes part of the room</h2><p class="lead">Your live classes already run on Jitsi Meet. Here it’s the screen on the classroom wall, and it changes size as you need it.</p>
+<div class="szs"><figure><button data-act="c:to-slides" aria-label="Open the class on the wall"><img src="s-live-slides.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>On the wall</b>You sit with your class.</figcaption></figure><figure><button data-act="c:to-slides" aria-label="Open the class"><img src="s-live-tools.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>Above your notes</b>Write and ask without losing the lecturer.</figcaption></figure><figure><button data-act="c:to-hands" aria-label="Open the hands-on part of class"><img src="s-live-hands.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>In the corner</b>It follows you to the table, or to the library.</figcaption></figure><figure><button data-act="c:to-slides" aria-label="Open the class"><img src="s-live-full.jpg" alt="" loading="lazy" width="366" height="776"></button><figcaption><b>Full screen</b>For a small phone or a detailed slide.</figcaption></figure></div>
+<div class="jump"><h3>Jump to a moment</h3><div class="opts"><button data-act="c:to-seat">Before class</button><button data-act="c:to-hello">Welcome</button><button data-act="c:to-slides">Slides</button><button data-act="c:to-poll">Quick poll</button><button data-act="c:to-hands">Hands-on</button><button data-act="c:to-pairs">Small groups</button><button data-act="c:to-ask">Questions</button><button data-act="c:to-weak">Weak connection</button><button data-act="c:to-exit">Before you go</button><button data-act="c:to-recap">Recap</button></div></div>
+<div class="tw"><table><thead><tr><th>In class</th><th>In your site today</th><th>What this design adds</th></tr></thead><tbody>
+<tr><th>The call</th><td>Jitsi in the page, with a device check and data saver</td><td>Four sizes, and it stays with you between places</td></tr>
+<tr><th>Timetable</th><td>Weekly classes, live status, reminders, calendar export</td><td>One list shown in the hallway, on the wall and as a page</td></tr>
+<tr><th>Polls, questions, class board</th><td>All three, in a side panel</td><td>They arrive at the right moment. Questions can be asked quietly</td></tr>
+<tr><th>Hands and attendance</th><td>Raised hands, automatic attendance, roll call</td><td>Your place in the queue, and a clear “you’re on”</td></tr>
+<tr><th>After class</th><td>A class capsule with notes, polls and questions</td><td>Chapters, moments you saved, and practice from your weak spot</td></tr>
+<tr><th>New</th><td></td><td>I’m lost, Catch me up, Save this, hands-on moments, small groups, how sure you feel</td></tr></tbody></table></div></section>
+<section class="band"><h2>One bubble, as big as the idea needs</h2><div class="rg">
+  <div><h3>Words, then something to do</h3><p>The tutor speaks, and the bubble opens to hold a question, a keypad or a sentence to finish. When an idea needs room, the tutor walks to the blackboard.</p></div>
+  <div><h3>Mistakes get a real answer</h3><p>Each wrong answer has its own reply. Then comes a hint, then another way of seeing it, and after three tries the tutor works it through with you.</p></div>
+  <div><h3>Ask anything, any time</h3><p>Claude answers in the tutor’s voice and can put a picture on the board. It never marks your work and can’t give the answer away. Without it, the lesson still runs from start to finish.</p></div></div></section>
+<section class="band acad"><h2>What the academy sets up</h2><p class="lead">Up to five steps, written in plain words. Change anything and try it straight away.</p><div id="setuphome"><div id="setup"></div></div></section>
+<section class="band screens"><h2>The screens so far</h2><p class="lead">Tap a screen to open it live. People are samples. The tutor can answer live. The class, the call and classmates are scripted.</p><div id="gallery"></div></section>
+<section class="band"><h2>What changes from world to world</h2><div class="tw"><table><thead><tr><th>World</th><th>Feels like</th><th>What you do there</th></tr></thead><tbody>
+<tr><th>Campus</th><td>An object in your hands</td><td>Open it, turn it, tap a floor</td></tr>
+<tr><th>Hallway</th><td>Low sun through metal ribs</td><td>Meet people, scroll the discussion screen, walk through a door</td></tr>
+<tr><th>Classroom</th><td>Dark, everyone facing one screen</td><td>Join the live class, vote, ask, build the model together</td></tr>
+<tr><th>Tutor studio</th><td>Warm, close, a real blackboard</td><td>Take a lesson: answer, draw, move a graph, ask, explain it back</td></tr>
+<tr><th>Library</th><td>Wood, paper, one lamp</td><td>Carry on a course, enrol in a new one, open class files, read at the table</td></tr>
+<tr><th>Roof garden</th><td>Last light of the day</td><td>Gesture, sit down, plan a study night</td></tr>
+<tr><th>You</th><td>A plain porcelain stand</td><td>Change your jacket; courses are the plates you stand on</td></tr></tbody></table></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="mark.js"></script><script src="kit.js"></script><script src="people.js"></script><script src="people.rig.js"></script><script src="worlds.js"></script><script src="library.js"></script><script src="book.js"></script><script src="content.js"></script><script src="components.js"></script><script src="lesson.js"></script><script src="slides.js"></script><script src="live.js"></script><script src="places.js"></script><script src="gallery.js"></script><script src="setup.js"></script><script src="app.js"></script>
+</body></html>

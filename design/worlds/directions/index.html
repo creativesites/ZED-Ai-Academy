@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CS Learn world directions</title>
+<meta name="claude:search" content="An interactive art direction board for the CS Learn student app. It shows three walkable 3D campus styles inside a phone frame: Pop-Up (a paper book), Woven (a rolling printed cloth) and Lamplight (islands at dusk). Switch style, swap academy colours, tap to walk, open the in-world phone and compare characters and app screens.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bowlby+One&family=Figtree:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body class="paper">
+<header class="top band">
+  <div class="brandrow"><img src="emblem.png" alt="CreativeSites Learn" width="52" height="52"><div><h1>Three worlds for CS Learn</h1><p>Each one is a playable sketch of the student app. Pick a world, then tap the ground to walk.</p></div></div>
+  <div class="tabs" role="tablist" aria-label="Design direction" id="tabs"></div>
+</header>
+<main>
+<section class="stage" id="stage" aria-label="Playable world">
+  <canvas id="world" tabindex="0" aria-label="3D campus. Tap the ground to walk, or use W A S D."></canvas>
+  <div class="wrap">
+    <div class="panel" id="panel"></div>
+    <div class="device" id="device"><div class="screen" id="screen">
+      <div class="hud" id="hud"></div><div class="over" id="over"></div><div class="load" id="load">Building the campus…</div>
+    </div></div>
+  </div>
+</section>
+<section class="band" id="rules"></section>
+<section class="cast" id="cast">
+  <div class="castcopy"><h2>One rig, three kinds of people</h2><p id="castline"></p>
+    <h3>Tutor mood</h3><div class="chips" id="moods"></div><h3>Student action</h3><div class="chips" id="poses"></div></div>
+  <div class="caststage"><canvas id="people" role="img" aria-label="Student, AI tutor and world character"></canvas><div class="names"><span>Student in academy hoodie</span><span>AI tutor</span><span>Lab assistant</span></div></div>
+</section>
+<section class="band" id="screens"><h2>The student app in this style</h2><p class="lead" id="uiline"></p><div class="phones" id="phones"></div></section>
+<section class="swatches" id="swatches" aria-label="Palette"></section>
+<section class="band choose" id="choose"></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="emblem.js"></script><script src="kit.js"></script><script src="worlds.js"></script><script src="ui.js"></script><script src="app.js"></script>
+</body></html>

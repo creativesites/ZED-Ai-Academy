@@ -1,0 +1,12 @@
+name: cs_sample
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  cs_api:
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

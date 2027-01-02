@@ -1,0 +1,17 @@
+name: cs_learn_workspace
+publish_to: none
+environment:
+  sdk: ^3.14.0
+workspace:
+  - apps/student
+  - apps/academy
+  - packages/api
+  - packages/data
+  - packages/design
+  - packages/frame
+  - packages/lessons
+  - packages/live
+  - packages/sample
+  - packages/worlds
+dev_dependencies:
+  flutter_lints: ^6.0.0
