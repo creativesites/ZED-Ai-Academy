@@ -19,6 +19,9 @@ const isMarketingBrowseRoute = createRouteMatcher([
 const isPublicRoute = createRouteMatcher([
   '/',
   '/about(.*)',
+  '/privacy',
+  '/terms',
+  '/account-deletion',
   '/courses(.*)',
   '/contact',
   '/pricing(.*)',
@@ -63,7 +66,7 @@ const RESERVED_SUBDOMAINS = new Set([
  */
 function isPlatformOnlyPath(pathname: string): boolean {
   if (/^\/courses\/[^/]+\/(learn|checkout)(\/|$)/.test(pathname)) return true;
-  if (/^\/(live-sessions|certificates|dashboard|practice)(\/|$)/.test(pathname)) return true;
+  if (/^\/(live-sessions|certificates|dashboard|practice|privacy|terms|account-deletion)(\/|$)/.test(pathname)) return true;
   return false;
 }
 

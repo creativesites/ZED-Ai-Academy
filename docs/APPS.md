@@ -155,7 +155,7 @@ The server refuses a save made against an old copy, and won't delete a lesson th
 
 Stores require all three. Anyone can report another person's message; staff are told once, and remove it or leave it under Academy, Reported messages. Blocking hides what a person writes from the one who blocked them, on the server. "Delete my account" records a request in `account_deletion_requests`. **Nothing is deleted by itself: the platform owner has to act on each request within the 30 days the app promises.**
 
-The stores also want a privacy policy at a public address and terms that ban abuse. The website has neither page yet.
+The stores also want a privacy policy, terms that ban abuse, and a web address for asking to delete an account. Drafts are at `/privacy`, `/terms` and `/account-deletion`. They show on previews only, until `effective` in `src/lib/legal.ts` is given a date; have them checked first.
 
 ## Signing Android releases
 
